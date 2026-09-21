@@ -1,0 +1,488 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "contract_version": {
+      "enum": [
+        "0.1"
+      ]
+    },
+    "project_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "task_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "task_revision": {
+      "type": "string",
+      "minLength": 1
+    },
+    "asset_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "design_revision": {
+      "type": "string",
+      "minLength": 1
+    },
+    "plan_ref": {
+      "$ref": "common.schema.json#/$defs/plan_ref"
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1
+    },
+    "category": {
+      "type": "string",
+      "minLength": 1
+    },
+    "priority": {
+      "enum": [
+        "A",
+        "B",
+        "C"
+      ]
+    },
+    "batch_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "intent": {
+      "enum": [
+        "reconstruct",
+        "design"
+      ]
+    },
+    "target_dimensions": {
+      "type": "object",
+      "properties": {
+        "width": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "measure_ref": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "measure_ref"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "$ref": "common.schema.json#/$defs/measure"
+            }
+          ]
+        },
+        "depth": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "measure_ref": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "measure_ref"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "$ref": "common.schema.json#/$defs/measure"
+            }
+          ]
+        },
+        "height": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "measure_ref": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "measure_ref"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "$ref": "common.schema.json#/$defs/measure"
+            }
+          ]
+        }
+      },
+      "required": [
+        "width",
+        "depth",
+        "height"
+      ],
+      "additionalProperties": false
+    },
+    "parts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "part_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "route": {
+            "enum": [
+              "direct_blender",
+              "external_manual",
+              "existing_asset",
+              "hybrid"
+            ]
+          }
+        },
+        "required": [
+          "part_id",
+          "label"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "asset_anchors": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/anchor"
+      }
+    },
+    "installation": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "relation": {
+            "enum": [
+              "align_opening",
+              "fit_corner",
+              "on_floor",
+              "align_plane"
+            ]
+          },
+          "source_anchor": {
+            "type": "string",
+            "minLength": 1
+          },
+          "target_anchor": {
+            "type": "string",
+            "minLength": 1
+          },
+          "method": {
+            "type": "string",
+            "minLength": 1
+          },
+          "tolerance": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "value": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "unit": {
+                    "enum": [
+                      "m",
+                      "mm",
+                      "cm"
+                    ]
+                  },
+                  "basis": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "value",
+                  "unit",
+                  "basis"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "relation",
+          "source_anchor",
+          "target_anchor",
+          "method",
+          "tolerance"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "protected_dimensions": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "width",
+          "depth",
+          "height"
+        ]
+      }
+    },
+    "references": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "reference_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source_ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "view": {
+            "enum": [
+              "hero",
+              "front",
+              "side",
+              "top",
+              "back",
+              "material",
+              "parts"
+            ]
+          },
+          "design_revision": {
+            "type": "string",
+            "minLength": 1
+          },
+          "origin": {
+            "enum": [
+              "original",
+              "generated"
+            ]
+          },
+          "status": {
+            "enum": [
+              "available",
+              "needs_revision",
+              "checked"
+            ]
+          }
+        },
+        "required": [
+          "reference_id",
+          "source_ref",
+          "view",
+          "design_revision",
+          "origin",
+          "status"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "reference_generation": {
+      "type": "object",
+      "properties": {
+        "choice": {
+          "enum": [
+            "off",
+            "on",
+            "undecided"
+          ]
+        },
+        "specificity": {
+          "enum": [
+            "project",
+            "batch",
+            "asset"
+          ]
+        },
+        "effective_choice": {
+          "enum": [
+            "off",
+            "on",
+            "undecided"
+          ]
+        },
+        "requested_views": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "hero",
+              "front",
+              "side",
+              "top",
+              "back",
+              "material",
+              "parts"
+            ]
+          }
+        },
+        "execution": {
+          "enum": [
+            "agent_tool",
+            "user_handoff"
+          ]
+        },
+        "status": {
+          "enum": [
+            "not_requested",
+            "planned",
+            "waiting_user",
+            "generated",
+            "needs_revision",
+            "checked"
+          ]
+        }
+      },
+      "required": [
+        "choice",
+        "specificity",
+        "effective_choice",
+        "requested_views",
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "production": {
+      "type": "object",
+      "properties": {
+        "route": {
+          "enum": [
+            "direct_blender",
+            "external_manual",
+            "existing_asset",
+            "hybrid"
+          ]
+        },
+        "tool_preference": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "enum": [
+            "planned",
+            "waiting_external",
+            "received",
+            "checked",
+            "needs_revision",
+            "assembled"
+          ]
+        }
+      },
+      "required": [
+        "route",
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "deliverables": {
+      "type": "object",
+      "properties": {
+        "required": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "preferred": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": [
+        "required",
+        "preferred"
+      ],
+      "additionalProperties": false
+    },
+    "acceptance": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "check_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "method": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "check_id",
+          "description",
+          "required",
+          "method"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "exclusions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "unresolved": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/issue"
+      }
+    }
+  },
+  "required": [
+    "contract_version",
+    "project_id",
+    "task_id",
+    "task_revision",
+    "asset_id",
+    "design_revision",
+    "plan_ref",
+    "label",
+    "category",
+    "priority",
+    "batch_id",
+    "intent",
+    "target_dimensions",
+    "parts",
+    "asset_anchors",
+    "installation",
+    "protected_dimensions",
+    "references",
+    "reference_generation",
+    "production",
+    "deliverables",
+    "acceptance",
+    "exclusions",
+    "unresolved"
+  ],
+  "additionalProperties": false
+}

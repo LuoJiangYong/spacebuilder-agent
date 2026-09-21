@@ -1,0 +1,66 @@
+{
+  "config_version": "0.1",
+  "plan_ref": {
+    "project_id": "synthetic-building",
+    "scene_id": "room-build",
+    "scene_revision": "r1"
+  },
+  "bindings": [
+    {
+      "element_id": "south",
+      "type": "wall",
+      "dimensions": {
+        "length": "long",
+        "thickness": "wall-thickness",
+        "height": "wall-height"
+      }
+    },
+    {
+      "element_id": "east",
+      "type": "wall",
+      "dimensions": {
+        "length": "short",
+        "thickness": "wall-thickness",
+        "height": "wall-height"
+      }
+    },
+    {
+      "element_id": "north",
+      "type": "wall",
+      "dimensions": {
+        "length": "long",
+        "thickness": "wall-thickness",
+        "height": "wall-height"
+      }
+    },
+    {
+      "element_id": "west",
+      "type": "wall",
+      "dimensions": {
+        "length": "short",
+        "thickness": "wall-thickness",
+        "height": "wall-height"
+      }
+    },
+    {
+      "element_id": "floor",
+      "type": "slab",
+      "dimensions": {
+        "length": "long",
+        "width": "short",
+        "thickness": "slab-thickness"
+      }
+    },
+    {
+      "element_id": "door",
+      "type": "opening",
+      "dimensions": {
+        "width": "door-width",
+        "height": "door-height",
+        "offset": "door-offset",
+        "sill": "door-sill"
+      },
+      "host_id": "south"
+    }
+  ]
+}

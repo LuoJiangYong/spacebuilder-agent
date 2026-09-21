@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "config_version": {
+      "const": "0.1"
+    },
+    "plan_ref": {
+      "type": "object",
+      "properties": {
+        "project_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "scene_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "scene_revision": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "project_id",
+        "scene_id",
+        "scene_revision"
+      ],
+      "additionalProperties": false
+    },
+    "bindings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "element_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "type": {
+            "enum": [
+              "wall",
+              "slab",
+              "opening"
+            ]
+          },
+          "dimensions": {
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "host_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "display_name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "space_label": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "element_id",
+          "type",
+          "dimensions"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "geometry_route": {
+      "enum": [
+        "geometry_nodes",
+        "driver_mesh"
+      ]
+    },
+    "ui_language": {
+      "enum": [
+        "zh-CN",
+        "en"
+      ]
+    },
+    "route_reason": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "required": [
+    "config_version",
+    "plan_ref",
+    "bindings"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,4 @@
+interface:
+  display_name: "spacebuilder agent"
+  short_description: "从空间资料与资产拆分，到独立生产、回收检查和可编辑场景交付"
+  default_prompt: "使用 $spacebuilder-agent，根据我提供的资料和当前进度，继续空间规划、资产生产或Blender组装，并说明实际完成与待验证项。"

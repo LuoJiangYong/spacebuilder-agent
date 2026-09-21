@@ -1,0 +1,20 @@
+# spacebuilder agent
+
+基于统一空间规划组织核心建模资产：资料分析 → 拆分 → 可选参考图 → 独立生产 → 回收检查 → Blender组装与可编辑交付。
+
+当前首版候选0.1.0-rc1。入口见[SKILL.md](skills/spacebuilder-agent/SKILL.md)，环境及能力边界见[运行说明](skills/spacebuilder-agent/references/runtime.md)，开发进度见[实施计划](docs/implementation-plan.md)。复杂校准由AI结合Blender具体执行；不宣称已有万能自动建模、Web或动画系统。
+
+## 本地验证
+
+Python依赖位于skills/spacebuilder-agent/scripts/requirements.txt。已有兼容依赖时运行：
+
+```text
+python -X utf8 -m unittest discover -s tests
+python -X utf8 tests/package_skill.py --output dist/new-candidate
+```
+
+Blender专项测试接受显式--blender路径，见tests/workflow_check.py和tests/blender_pipeline_check.py。测试环境与证据见docs/contracts/V1-B-review.md。
+
+## 源码与私有输入
+
+仓库不包含test/中的图纸、照片、模型和本地实验，dist/候选包由显式清单重建。文档中的本地测试链接在远端可能不可访问，是本地证据定位而非随仓库交付的附件。

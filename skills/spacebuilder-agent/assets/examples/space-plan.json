@@ -1,0 +1,63 @@
+{
+  "contract_version": "0.1",
+  "project_id": "demo",
+  "scene_id": "room-demo",
+  "scene_revision": "r1",
+  "intent": "reconstruct",
+  "scope": {
+    "spaces": [
+      "room-a"
+    ],
+    "result": "asset_plan"
+  },
+  "sources": [
+    {
+      "source_id": "photo-a",
+      "kind": "image",
+      "local_ref": "references/photo-a.jpg"
+    }
+  ],
+  "coordinate_frame": {
+    "frame_id": "scene",
+    "right_handed": true,
+    "up": "Z",
+    "forward": "-Y",
+    "unit": "relative",
+    "scale_status": "unknown"
+  },
+  "measures": [
+    {
+      "measure_id": "wall-width",
+      "value": null,
+      "unit": "m",
+      "basis": "unknown",
+      "source_refs": [],
+      "confirmation": "unconfirmed",
+      "quantity": "length"
+    }
+  ],
+  "spaces": [
+    {
+      "space_id": "room-a",
+      "label": "可见房间",
+      "boundary": null,
+      "frame_id": "scene",
+      "source_refs": [
+        "photo-a"
+      ]
+    }
+  ],
+  "elements": [],
+  "anchors": [],
+  "unresolved": [
+    {
+      "issue_id": "scale-missing",
+      "object_id": "room-a",
+      "reason": "无可靠尺度",
+      "blocks": [
+        "metric_placement"
+      ],
+      "resolution": "补一个可靠尺寸或明确采用暂估尺度"
+    }
+  ]
+}

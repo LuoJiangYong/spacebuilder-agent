@@ -1,0 +1,63 @@
+{
+  "contract_version": "0.1",
+  "project_id": "demo",
+  "task_id": "asset-task",
+  "task_revision": "t1",
+  "asset_id": "asset-a",
+  "design_revision": "d1",
+  "plan_ref": {
+    "scene_id": "room-demo",
+    "scene_revision": "r1"
+  },
+  "label": "合成可见物件",
+  "category": "decor",
+  "priority": "A",
+  "batch_id": "batch-a",
+  "intent": "reconstruct",
+  "target_dimensions": {
+    "width": {
+      "measure_ref": "wall-width"
+    },
+    "depth": {
+      "measure_ref": "wall-width"
+    },
+    "height": {
+      "measure_ref": "wall-width"
+    }
+  },
+  "parts": [],
+  "asset_anchors": [],
+  "installation": [],
+  "protected_dimensions": [],
+  "references": [],
+  "reference_generation": {
+    "choice": "off",
+    "specificity": "asset",
+    "effective_choice": "off",
+    "requested_views": [],
+    "status": "not_requested"
+  },
+  "production": {
+    "route": "external_manual",
+    "tool_preference": "Hi3D",
+    "status": "waiting_external"
+  },
+  "deliverables": {
+    "required": [
+      "independent_glb"
+    ],
+    "preferred": [
+      "editable_blend"
+    ]
+  },
+  "acceptance": [
+    {
+      "check_id": "file_read",
+      "description": "读取文件",
+      "required": true,
+      "method": "file_read"
+    }
+  ],
+  "exclusions": [],
+  "unresolved": []
+}

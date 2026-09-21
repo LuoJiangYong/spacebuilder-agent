@@ -1,0 +1,38 @@
+{
+  "contract_version": "0.1",
+  "project_id": "demo",
+  "receipt_id": "receipt-a",
+  "task_ref": {
+    "task_id": "asset-task",
+    "task_revision": "t1",
+    "design_revision": "d1"
+  },
+  "asset_id": "asset-a",
+  "asset_revision": "a1",
+  "source_files": [
+    {
+      "file_ref": "models/synthetic.glb",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "format": "glb"
+    }
+  ],
+  "instances": [],
+  "checks": [
+    {
+      "check_id": "file_read",
+      "status": "not_checked",
+      "reason": "仅合成契约样例，不提供模型文件",
+      "plan_ref": {
+        "scene_id": "room-demo",
+        "scene_revision": "r1"
+      },
+      "asset_revision": "a1"
+    }
+  ],
+  "user_review": {
+    "status": "pending"
+  },
+  "outputs": [],
+  "issues": [],
+  "lifecycle": "received"
+}

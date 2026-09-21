@@ -1,0 +1,160 @@
+{
+  "contract_version": "0.1",
+  "project_id": "synthetic-handoff",
+  "scene_id": "room-demo",
+  "scene_revision": "r1",
+  "intent": "reconstruct",
+  "scope": {
+    "spaces": [
+      "room-a"
+    ],
+    "result": "asset_plan"
+  },
+  "sources": [
+    {
+      "source_id": "design",
+      "kind": "user_statement",
+      "description": "合成设计要求：浅木色双侧柜体，中间保留通行开口；另一资产为黑色金属壁灯。不对应实际房屋。"
+    }
+  ],
+  "coordinate_frame": {
+    "frame_id": "scene",
+    "right_handed": true,
+    "up": "Z",
+    "forward": "-Y",
+    "unit": "m",
+    "scale_status": "known"
+  },
+  "measures": [
+    {
+      "measure_id": "cabinet-width",
+      "value": 3.2,
+      "unit": "m",
+      "quantity": "length",
+      "basis": "design",
+      "source_refs": [
+        "design"
+      ],
+      "confirmation": "unconfirmed"
+    },
+    {
+      "measure_id": "cabinet-depth",
+      "value": 0.6,
+      "unit": "m",
+      "quantity": "length",
+      "basis": "design",
+      "source_refs": [
+        "design"
+      ],
+      "confirmation": "unconfirmed"
+    },
+    {
+      "measure_id": "cabinet-height",
+      "value": 2.5,
+      "unit": "m",
+      "quantity": "length",
+      "basis": "design",
+      "source_refs": [
+        "design"
+      ],
+      "confirmation": "unconfirmed"
+    },
+    {
+      "measure_id": "door-width",
+      "value": 0.9,
+      "unit": "m",
+      "quantity": "length",
+      "basis": "design",
+      "source_refs": [
+        "design"
+      ],
+      "confirmation": "unconfirmed"
+    },
+    {
+      "measure_id": "door-height",
+      "value": 2.1,
+      "unit": "m",
+      "quantity": "length",
+      "basis": "design",
+      "source_refs": [
+        "design"
+      ],
+      "confirmation": "unconfirmed"
+    },
+    {
+      "measure_id": "lamp-width",
+      "value": null,
+      "unit": "m",
+      "quantity": "length",
+      "basis": "unknown",
+      "source_refs": [],
+      "confirmation": "unconfirmed"
+    },
+    {
+      "measure_id": "lamp-depth",
+      "value": null,
+      "unit": "m",
+      "quantity": "length",
+      "basis": "unknown",
+      "source_refs": [],
+      "confirmation": "unconfirmed"
+    },
+    {
+      "measure_id": "lamp-height",
+      "value": null,
+      "unit": "m",
+      "quantity": "length",
+      "basis": "unknown",
+      "source_refs": [],
+      "confirmation": "unconfirmed"
+    }
+  ],
+  "spaces": [
+    {
+      "space_id": "room-a",
+      "label": "可见房间",
+      "boundary": null,
+      "frame_id": "scene",
+      "source_refs": [
+        "design"
+      ]
+    }
+  ],
+  "elements": [],
+  "anchors": [
+    {
+      "anchor_id": "door-opening",
+      "owner_id": "room-a",
+      "kind": "opening",
+      "frame_id": "scene",
+      "geometry": {
+        "type": "opening",
+        "center": [
+          1.6,
+          0,
+          1.05
+        ],
+        "right": [
+          1,
+          0,
+          0
+        ],
+        "up": [
+          0,
+          0,
+          1
+        ],
+        "width_ref": "door-width",
+        "height_ref": "door-height"
+      },
+      "measure_refs": [
+        "door-width",
+        "door-height"
+      ],
+      "source_refs": [
+        "design"
+      ]
+    }
+  ],
+  "unresolved": []
+}

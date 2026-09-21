@@ -1,0 +1,81 @@
+{
+  "contract_version": "0.1",
+  "project_id": "synthetic-handoff",
+  "task_id": "lamp-task",
+  "task_revision": "t1",
+  "asset_id": "lamp",
+  "design_revision": "d1",
+  "plan_ref": {
+    "scene_id": "room-demo",
+    "scene_revision": "r1"
+  },
+  "label": "合成壁灯",
+  "category": "lighting",
+  "priority": "B",
+  "batch_id": "batch-b",
+  "intent": "design",
+  "target_dimensions": {
+    "width": {
+      "measure_ref": "lamp-width"
+    },
+    "depth": {
+      "measure_ref": "lamp-depth"
+    },
+    "height": {
+      "measure_ref": "lamp-height"
+    }
+  },
+  "parts": [],
+  "asset_anchors": [],
+  "installation": [],
+  "protected_dimensions": [],
+  "references": [
+    {
+      "reference_id": "design-brief",
+      "source_ref": "design",
+      "view": "hero",
+      "design_revision": "d1",
+      "origin": "original",
+      "status": "available"
+    }
+  ],
+  "reference_generation": {
+    "choice": "off",
+    "specificity": "asset",
+    "effective_choice": "off",
+    "requested_views": [],
+    "status": "not_requested"
+  },
+  "production": {
+    "route": "direct_blender",
+    "status": "planned"
+  },
+  "deliverables": {
+    "required": [
+      "independent_glb"
+    ],
+    "preferred": [
+      "editable_blend"
+    ]
+  },
+  "acceptance": [
+    {
+      "check_id": "mesh",
+      "description": "独立灯具网格及黑色金属材质",
+      "required": true,
+      "method": "visual_review"
+    }
+  ],
+  "exclusions": [],
+  "unresolved": [
+    {
+      "issue_id": "lamp-size",
+      "object_id": "lamp",
+      "reason": "尺寸待设计",
+      "blocks": [
+        "metric_production"
+      ],
+      "resolution": "先提出尺寸建议"
+    }
+  ]
+}

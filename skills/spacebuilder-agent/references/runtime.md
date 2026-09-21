@@ -1,0 +1,41 @@
+# 首版候选的运行与范围
+
+包版本：0.1.0-rc1；C1/C2/C3契约仍为0.1。目标为Codex Skill，不承诺其他平台自动兼容。候选包解压后的spacebuilder-agent目录包含SKILL.md、agents、references、scripts和assets；不能只复制入口文件。
+
+## 运行环境
+
+已验证Windows、Python 3.11、Blender 5.1。其他Python/Blender或操作系统版本尚未验证；几何节点接口可能随版本不同。无需Hi3D API、数据库或常驻服务。
+
+普通Python运行validate_contracts.py、build_handoff.py、prepare_references.py、receive_asset.py及build_space.py/enhance_scene.py的启动端。依赖见[requirements.txt](../scripts/requirements.txt)。在用户允许的隔离环境可安装：
+
+```text
+python -m pip install -r scripts/requirements.txt
+```
+
+不要将普通Python依赖装进Blender当作默认要求。inspect_asset.py、control_panel.py、blender_editability.py的场景操作在Blender Python执行；bpy不是需要另行pip安装的依赖。build_space和enhance_scene通过显式--blender路径启动后台子进程。带空格的路径加引号，Windows控制台可用python -X utf8。
+
+需要DWG读取/转换、图片理解、生图或外部模型生产时，由当前环境的真实工具承担；本包没有附带DWG转换器、生图API或外部供应商密钥。工具不可用时交付可复制任务材料和明确缺口，不假装生产完成。
+
+## 从任意位置启动
+
+先定位Skill实际目录，使用脚本绝对路径；项目输入与输出使用各自实际路径，不依赖开发仓库。仅做契约自检时可用包内合成示例：
+
+```text
+python scripts/validate_contracts.py assets/examples/space-plan.json --task assets/examples/asset-task.json --assembly assets/examples/asset-assembly.json
+```
+
+这些示例的未知值和零hash用于契约演示，不是已读真实文件。生产工作应换成用户项目事实；不要将合成尺寸或图片路径填入真实工程。
+
+## 初次使用与面板
+
+先从用户的当前目标选择[路由](intake-routing.md)，未拆分资产走[分批交接](asset-handoff.md)，已回收资产走[组装](scene-assembly.md)。明确“先讨论”时不创建模型。新增资产保留独立任务和文件，回收后沿同一空间规划组装。
+
+安装到目标环境前明确Skill目录和现有版本；不覆盖用户已修改安装。Codex自动发现及真实调用需要安装后验证，包格式通过不代表已发现。本候选的显示元数据提供名称和默认提示，不是运行权限。
+
+Blender统一面板可手动执行工程内嵌脚本；自动启动模块是单独的本机安装，不随Skill复制自动启用，也不要求全局允许blend脚本自动执行。详见[Blender可编辑性](blender-editability.md)。
+
+## 能力边界
+
+已提供资料/任务路由、契约和交接工具、参考图任务准备、有限规则基模、显式映射增强、资产检查及初始C3登记。组装、校准、修改接续和导出由AI按指引结合Blender具体执行；没有通用自动校准、编辑冲突合并、视觉验收、Web、摆放编辑器或动画执行器。
+
+首版工作流和隔离案例通过不等于所有真实资产都已验证。后续按实践问题修订Skill，用户项目文件和原始模型留在项目输出目录，不放进Skill安装目录。

@@ -1,0 +1,10 @@
+# User-owned inputs and previous local experiments; never sync to remote.
+/test/
+/outputs/
+
+# Local Python interpreter caches
+__pycache__/
+*.pyc
+
+# Generated local candidate packages; reproducible from reviewed source list.
+/dist/

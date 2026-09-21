@@ -1,0 +1,128 @@
+{
+  "contract_version": "0.1",
+  "project_id": "synthetic-handoff",
+  "task_id": "cabinet-task",
+  "task_revision": "t1",
+  "asset_id": "cabinet",
+  "design_revision": "d1",
+  "plan_ref": {
+    "scene_id": "room-demo",
+    "scene_revision": "r1"
+  },
+  "label": "合成通行柜体",
+  "category": "built_in",
+  "priority": "A",
+  "batch_id": "batch-a",
+  "intent": "design",
+  "target_dimensions": {
+    "width": {
+      "measure_ref": "cabinet-width"
+    },
+    "depth": {
+      "measure_ref": "cabinet-depth"
+    },
+    "height": {
+      "measure_ref": "cabinet-height"
+    }
+  },
+  "parts": [],
+  "asset_anchors": [
+    {
+      "anchor_id": "cabinet-opening",
+      "owner_id": "cabinet",
+      "kind": "opening",
+      "frame_id": "asset-local",
+      "geometry": {
+        "type": "opening",
+        "center": [
+          1.6,
+          0,
+          1.05
+        ],
+        "right": [
+          1,
+          0,
+          0
+        ],
+        "up": [
+          0,
+          0,
+          1
+        ],
+        "width_ref": "door-width",
+        "height_ref": "door-height"
+      },
+      "measure_refs": [
+        "door-width",
+        "door-height"
+      ],
+      "source_refs": [
+        "design"
+      ]
+    }
+  ],
+  "installation": [
+    {
+      "relation": "align_opening",
+      "source_anchor": "cabinet-opening",
+      "target_anchor": "door-opening",
+      "method": "anchor_distance",
+      "tolerance": {
+        "value": 0.01,
+        "unit": "m",
+        "basis": "synthetic_design_only"
+      }
+    }
+  ],
+  "protected_dimensions": [
+    "height"
+  ],
+  "references": [
+    {
+      "reference_id": "design-brief",
+      "source_ref": "design",
+      "view": "hero",
+      "design_revision": "d1",
+      "origin": "original",
+      "status": "available"
+    }
+  ],
+  "reference_generation": {
+    "choice": "off",
+    "specificity": "asset",
+    "effective_choice": "off",
+    "requested_views": [],
+    "status": "not_requested"
+  },
+  "production": {
+    "route": "external_manual",
+    "tool_preference": "Hi3D",
+    "status": "planned"
+  },
+  "deliverables": {
+    "required": [
+      "independent_glb"
+    ],
+    "preferred": [
+      "editable_blend"
+    ]
+  },
+  "acceptance": [
+    {
+      "check_id": "file_read",
+      "description": "读取文件",
+      "required": true,
+      "method": "file_read"
+    },
+    {
+      "check_id": "opening",
+      "description": "比较开口中心、方向及净宽净高",
+      "required": true,
+      "method": "anchor_distance"
+    }
+  ],
+  "exclusions": [
+    "不得封闭中间通行开口"
+  ],
+  "unresolved": []
+}
