@@ -74,6 +74,29 @@ class Contracts(unittest.TestCase):
     def test_assembled_draft_with_unchecked_item(self):
         self.assertEqual(validator.validate(*assembled()), [])
 
+    def test_metric_dimension_pass_rejects_draft_and_missing_observation(self):
+        for method in ('dimension_measurement', 'protected_dimension_measurement'):
+            p,t,a=assembled()
+            for axis in ('width','depth','height'):
+                p['measures'].append(dict(measure_id='target-'+axis,value=1,unit='m',quantity='length',basis='design',source_refs=[],confirmation='unconfirmed',reason='synthetic design'))
+                t['target_dimensions'][axis] = dict(measure_ref='target-'+axis)
+            t['protected_dimensions']=['height']
+            t['acceptance'][0]['method']=method
+            a['checks'][0].update(status='passed',method=method,evidence_ref='resource:synthetic')
+            a['observed']['dimensions']=dict(width=1,depth=1,height=1)
+            self.assertEqual(validator.validate(p,t,a), [])
+            for basis in ('assumed','inferred','unknown'):
+                b=deepcopy([p,t,a]);b[0]['measures'][-1].update(basis=basis,value=None if basis=='unknown' else 1,reason='draft')
+                self.assertTrue(any('evidenced targets' in e for e in validator.validate(*b)),basis)
+            b=deepcopy([p,t,a]);b[0]['measures'][-1]['unit']='relative'
+            self.assertTrue(any('evidenced targets' in e for e in validator.validate(*b)))
+            b=deepcopy([p,t,a]);b[0]['coordinate_frame']['scale_status']='assumed'
+            self.assertTrue(validator.validate(*b))
+            b=deepcopy([p,t,a]);b[2]['observed']['dimensions']['height']=None
+            self.assertTrue(validator.validate(*b))
+            b[2]['checks'][0]['status']='not_checked'
+            self.assertEqual(validator.validate(*b), [])
+
     def test_generation_handoff(self):
         p,t,a=bundle()
         t['reference_generation'].update(choice='on',effective_choice='on',requested_views=['front'],execution='user_handoff',status='waiting_user')

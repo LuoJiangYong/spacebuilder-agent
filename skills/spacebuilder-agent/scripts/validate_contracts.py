@@ -118,7 +118,8 @@ def validate(plan, task=None, assembly=None):
     require(task['project_id'] == plan['project_id'], 'task project mismatch')
     require(task['plan_ref'] == pref, 'task plan revision mismatch')
     local_measures = dict(measures)
-    for d in task['target_dimensions'].values():
+    target_measures = {}
+    for axis, d in task['target_dimensions'].items():
         if 'measure_ref' in d:
             refs([d['measure_ref']], measures, 'target dimension')
         else:
@@ -127,6 +128,7 @@ def validate(plan, task=None, assembly=None):
             require(d['measure_id'] not in local_measures, 'inline measure ID collision')
             local_measures[d['measure_id']] = d
         m = measures.get(d.get('measure_ref'), d)
+        target_measures[axis] = m
         require(m.get('quantity') == 'length', 'target dimension requires length measure')
     parts = unique(task['parts'], 'part_id', 'parts')
     aa = unique(task['asset_anchors'], 'anchor_id', 'asset anchors')
@@ -203,6 +205,17 @@ def validate(plan, task=None, assembly=None):
         require(c['plan_ref'] == pref and c['asset_revision'] == assembly['asset_revision'], 'stale check version')
         if c['status'] in ('passed', 'failed'):
             require(c['method'] == acceptance.get(c['check_id'], {}).get('method'), 'check method mismatch')
+        method = acceptance.get(c['check_id'], {}).get('method')
+        if c['status'] == 'passed' and method in ('dimension_measurement', 'protected_dimension_measurement'):
+            axes = task['protected_dimensions'] if method == 'protected_dimension_measurement' else list(target_measures)
+            require(bool(axes), 'dimension pass requires explicit target dimensions')
+            require(plan['coordinate_frame']['scale_status'] == 'known', 'metric dimension pass requires known scale')
+            for axis in axes:
+                m = target_measures[axis]
+                require(m['value'] is not None and m['unit'] != 'relative' and m['basis'] in ('measured', 'drawing', 'design'),
+                        'metric dimension pass requires evidenced targets: '+axis)
+                require(assembly.get('observed', {}).get('dimensions', {}).get(axis) is not None,
+                        'dimension pass requires observed dimension: '+axis)
         if c['status'] == 'passed' and acceptance.get(c['check_id'], {}).get('method') in ('anchor_distance','fit_corner','align_opening'):
             require(plan['coordinate_frame']['scale_status'] == 'known', 'precise installation cannot pass unknown/assumed scale')
             require(bool(task['installation']) and 'observed' in assembly, 'installation pass requires installation and observations')
