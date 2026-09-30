@@ -6,6 +6,8 @@
 
 ## 当前执行顺序：首版工作流优先
 
+七资产规划后用户已批准生产，完成7类独立资产、13实例联合试摆及a2/r8交付，见[七资产实证](contracts/189-seven-assets-review.md)。真实吊顶、尺寸/现场安装、开启/通行与用户视觉仍未验；本批不进入下一资产批次。
+
 2026-09-30追加：用户要求先完成CI验证，再规划单批更多独立3D资产。CI新增Windows/Linux普通Python测试和Skill包检查，边界见[CI复核](contracts/CI-review.md)；189下一批仅规划，暂不生成或组装，不重装运行Skill。
 
 用户已批准[ADR-003](decisions/ADR-003-v1-workflow-first.md)。V1-A首版流程闭环已完成，见[验收](contracts/V1-A-review.md)。V1-B于2026-09-21完成0.1.0-rc1候选打包及隔离验证，见[V1-B验收](contracts/V1-B-review.md)。本批不修改189，不把原P2-C精细校准作为首版前置。
