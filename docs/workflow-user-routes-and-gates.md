@@ -4,6 +4,8 @@
 
 职责：说明用户在哪里选择、看到什么、决定什么，以及已有决定何时继续有效。路线定义与实施阶段以[主实施方案](skill-full-workflow-implementation-analysis-2026-10-28.md)§4—§11为准；本页负责用户旅程与确认触发，不另建尺寸、验收标准或机器枚举。下文U/E编号仅为文档定位。
 
+2026-10-29补充落位：[工作台](task-workbench-implementation-plan.md)将本页决定分配到全流程14工作区；[网站预览](web-preview-implementation-plan.md)仅浏览/临时反馈，反馈经工作台U5再写源；[闭环审查](workbench-web-workflow-closure-review-2026-10-29.md)核对输入输出与断点。显示剖切/相机/白模不是源变更，家具配置替换不能冒称仅换配色。W/V切片不增加新的用户门禁；已有有效决定仍沿用。
+
 ## 1. 三种动作分开表达
 
 |类型|它回答什么|处理方式|
