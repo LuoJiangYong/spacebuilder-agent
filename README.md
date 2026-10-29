@@ -6,6 +6,8 @@
 
 工作台与下游预览的设计准备见[DESIGN.md](DESIGN.md)，其中统一苹果美学启发、瑞士式信息组织与有限磨砂层，链接各自页面设计。当前为设计初稿，尚未实现界面或完成视觉验收。
 
+后续开工顺序、当前基线与首批F0建议见[分步实施计划](docs/stepwise-implementation-plan-2026-10-29.md)；各功能按实际缺口开展案例检索和小样验证，规划不等于已授权实现。
+
 ## 本地验证
 
 Python依赖位于skills/spacebuilder-agent/scripts/requirements.txt。已有兼容依赖时运行：
