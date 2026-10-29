@@ -6,6 +6,8 @@
 
 ## 当前执行顺序：首版工作流优先
 
+2026-10-29用户明确工作台采用苹果美学＋瑞士风格、包含磨砂玻璃，并要求分析两组桌面资料。已形成[DESIGN设计初稿](../DESIGN.md)、[资料采用分析](design-reference-analysis-2026-10-29.md)、[工作台页面设计](design/workbench.md)和[预览页面设计](design/web-preview.md)，接入主方案§16及W/V规划。实际核查41文件，包含27关键帧及三视频33个间隔采样；发现整理数量/帧名偏差，按实际内容取舍。后续UI批次先读共用规范与相应专项；本轮仅设计文档，不新增Schema/前端/执行器，不启动F0—F8，不把风格方向当成样张或运行验收。
+
 2026-10-29用户要求逐素材深读工作台/网站参考，分别规划并复核全流程闭环。新增[逐素材分析](workbench-web-reference-analysis-2026-10-29.md)、[全流程工作台](task-workbench-implementation-plan.md)、[网站预览](web-preview-implementation-plan.md)及[闭环审查](workbench-web-workflow-closure-review-2026-10-29.md)，接入主分析§2.3/§7/§9/§11/§15。F2细分A—D覆盖资料、空间、资产/参考、执行/协作、回收/安装、质量、下游和交付；F7分A网站与B照片级静帧，W/V是功能切片而非新机器状态。仅规划与证据更新，尚未完成软件执行闭环，未启动F0或新建模/网页/生成。
 
 2026-10-28用户要求先转入Skill完善的实施分析。已形成[户型全流程、单任务工作台与下游应用讨论稿](skill-full-workflow-implementation-analysis-2026-10-28.md)，包含citybuilder/AI-3D-Game-Agent吸收、输入与参考路线、多智能体调度、拖拽吸附/配色、确认后回写及分阶段验收。本轮仅分析和文档落盘，F0—F8仍为候选开发批次，停止讨论；没有实现工作台、调度器或新模型。

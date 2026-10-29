@@ -4,6 +4,8 @@
 
 当前首版候选0.1.0-rc1。入口见[SKILL.md](skills/spacebuilder-agent/SKILL.md)，环境及能力边界见[运行说明](skills/spacebuilder-agent/references/runtime.md)，开发进度见[实施计划](docs/implementation-plan.md)。复杂校准由AI结合Blender具体执行；不宣称已有万能自动建模、Web或动画系统。
 
+工作台与下游预览的设计准备见[DESIGN.md](DESIGN.md)，其中统一苹果美学启发、瑞士式信息组织与有限磨砂层，链接各自页面设计。当前为设计初稿，尚未实现界面或完成视觉验收。
+
 ## 本地验证
 
 Python依赖位于skills/spacebuilder-agent/scripts/requirements.txt。已有兼容依赖时运行：
