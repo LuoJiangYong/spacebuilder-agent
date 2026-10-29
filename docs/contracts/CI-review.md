@@ -2,6 +2,8 @@
 
 2026-09-30用户要求执行CI验证。新增 `.github/workflows/ci.yml`，main推送、PR和手动触发；Windows/Linux、Python 3.11分别运行现有unittest及白名单打包/引用检查。仅只读仓库权限，无发布、部署或客户资料上传步骤。
 
+2026-10-29最新安排：用户要求先启动F0，并将远端CI后续集中核验；具体本地证据见[F0验收](F0-review.md)。本批及后续明确获批微批次可在本地检查通过后按持续授权提交/推送，逐批保留SHA，CI记延后而非通过；真实本地失败先修。既有工作流配置未改，推送可能自动触发平台任务，本批不手动重跑/轮询或改账户费用。集中核验时再查届时确切SHA、jobs及原始annotations，不引用历史成功替代。
+
 本地34项测试通过；36文件打包及diff检查通过。远端结果须按具体提交SHA查询Actions运行、jobs和check-run annotations，不以本地通过代替远端通过。运行入口： https://github.com/LuoJiangYong/spacebuilder-agent/actions/workflows/ci.yml 。
 
 CI不安装Blender，不覆盖真实模型几何、安装、视觉或Web运行端。Blender验证继续单独提供本地后台证据；Windows/Linux的普通Python通过也不代表Blender跨平台通过。
