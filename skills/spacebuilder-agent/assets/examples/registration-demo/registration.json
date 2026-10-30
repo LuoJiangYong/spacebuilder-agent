@@ -1,0 +1,17 @@
+{
+  "registration_version": "1",
+  "registration_id": "room-plan-reg-r1",
+  "plan_ref": {"project_id": "synthetic-registration", "scene_id": "plan-room", "scene_revision": "drawing-r0"},
+  "input_frame_id": "drawing-plane",
+  "source_ref": "drawing",
+  "source_y_axis": "down",
+  "origin": [100,300],
+  "x_axis_point": [500,300],
+  "calibration": {"measure_ref": "room-width", "from": [100,300], "to": [500,300]},
+  "dimension_checks": [
+    {"check_id": "depth-chain", "measure_ref": "room-depth", "from": [100,300], "to": [100,100], "tolerance_m": 0.005},
+    {"check_id": "door-span", "measure_ref": "door-width", "from": [150,300], "to": [240,300], "tolerance_m": 0.005}
+  ],
+  "output_revision": "r1",
+  "output_frame_id": "scene"
+}

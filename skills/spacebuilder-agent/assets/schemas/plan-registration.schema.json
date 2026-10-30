@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["registration_version", "registration_id", "plan_ref", "input_frame_id", "source_ref", "source_y_axis", "origin", "x_axis_point", "calibration", "dimension_checks", "output_revision", "output_frame_id"],
+  "properties": {
+    "registration_version": {"const": "1"},
+    "registration_id": {"type": "string", "minLength": 1},
+    "plan_ref": {
+      "type": "object", "additionalProperties": false,
+      "required": ["project_id", "scene_id", "scene_revision"],
+      "properties": {
+        "project_id": {"type": "string", "minLength": 1},
+        "scene_id": {"type": "string", "minLength": 1},
+        "scene_revision": {"type": "string", "minLength": 1}
+      }
+    },
+    "input_frame_id": {"type": "string", "minLength": 1},
+    "source_ref": {"type": "string", "minLength": 1},
+    "source_y_axis": {"enum": ["up", "down"]},
+    "origin": {"$ref": "#/$defs/point"},
+    "x_axis_point": {"$ref": "#/$defs/point"},
+    "calibration": {
+      "anyOf": [
+        {"type": "null"},
+        {"type": "object", "additionalProperties": false,
+         "required": ["measure_ref", "from", "to"],
+         "properties": {
+           "measure_ref": {"type": "string", "minLength": 1},
+           "from": {"$ref": "#/$defs/point"},
+           "to": {"$ref": "#/$defs/point"}
+         }}
+      ]
+    },
+    "dimension_checks": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["check_id", "measure_ref", "from", "to", "tolerance_m"],
+        "properties": {
+          "check_id": {"type": "string", "minLength": 1},
+          "measure_ref": {"type": "string", "minLength": 1},
+          "from": {"$ref": "#/$defs/point"},
+          "to": {"$ref": "#/$defs/point"},
+          "tolerance_m": {"type": "number", "exclusiveMinimum": 0}
+        }
+      }
+    },
+    "output_revision": {"type": "string", "minLength": 1},
+    "output_frame_id": {"type": "string", "minLength": 1}
+  },
+  "$defs": {
+    "point": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}
+  }
+}

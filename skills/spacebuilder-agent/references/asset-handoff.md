@@ -22,6 +22,8 @@
 
 每个C2绑定同一C1的scene_revision。不要只改提示词数字：尺寸来源更改先更新C1，再更新受影响C2版本。同资产换工具保留asset_id，任务要求变更更新task_revision，参考设计变化同步design_revision。
 
+使用[配准后的C1](plan-registration.md)时，多件资产共用该新空间版本；旧C2显式更新plan_ref和受影响task_revision再校验，原ID和来源/未知保留。来源副本已随新包重定位，迁移后核路径/hash，不拿旧图上坐标作米制安装。
+
 1. 宽深高分别引用真实对应的measure；未确定各自保留unknown。独立设计值可内联design。其他关键长度放C1 measures，由锚点measure_refs引用。
 2. 参考图逐项关联source_ref、view、design_revision和origin。把“什么形状/材质/颜色、哪些部件可见、哪些是设计/推断”写入关联来源的description，供接收方与图片一起阅读；不要把文件名当外观说明。无图的设计意图也可用有description的user_statement来源。禁止项放exclusions，实际验收要求放acceptance。
 3. 柜体用align_opening；卡座用fit_corner及两面完成面；活动物件按需on_floor。目标锚点属于C1，资产锚点属于C2 asset-local。缺几何或容差允许准备稿，不能称已具备精确安装条件。

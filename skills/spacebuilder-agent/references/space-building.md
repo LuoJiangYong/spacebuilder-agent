@@ -2,6 +2,8 @@
 
 当前支持水平直墙、矩形楼板和矩形墙洞，使用独立Blender后台进程生成新.blend。默认使用几何节点控制尺寸及局部变换，自定义属性与驱动器连接尺寸和世界位置；洞口保留Boolean修改器与独立切割体。材质采用着色器节点组，统一面板连接原生参数。详见[可编辑性路由](blender-editability.md)，不执行任意生成代码。
 
+输入仍在图上坐标时，可先用[平面资料配准](plan-registration.md)得到新C1。配准不生成build-config或实际基底，不补高度/厚度/门洞等未知；本构建器的显式绑定、单位和unresolved限制继续有效。
+
 配置geometry_route默认为geometry_nodes；选择driver_mesh必须提供非空route_reason。ui_language支持zh-CN/en；绑定可提供display_name和space_label，稳定element_id不变。局部更新不支持切换路由或语言，应创建新草稿版本。
 
 ## 构建绑定

@@ -1,10 +1,12 @@
 # spacebuilder agent — 开发实施规划
 
 日期：2026-09-15
-状态：既有P0/P1、有限P2-A/P2-B、V1-A/V1-B首版候选、G0私有同步/本机试装与189实证有验收；真实尺寸/现场安装、完整参考生图和用户视觉仍有未验项。2026-10-29 F0源码知识批次已本地验收，远端CI按用户要求延后集中核验；F1—F8、工作台和新下游仍待实施。原盘点基线见[分步计划](stepwise-implementation-plan-2026-10-29.md)§2；历史P/G与前轮讨论不代替实时状态。
+状态：既有首版及189实证有验收，真实尺寸/现场安装、完整参考生图与用户视觉仍有未验项。F0源码知识与F1-A受限平面配准接入统一C1已本地验收，状态/证据见下文，F1-B/C及后续仍待实施。远端CI按用户要求集中后验。原盘点快照见[分步计划](stepwise-implementation-plan-2026-10-29.md)§2，历史不代替实时检查。
 依赖：../AGENTS.md、../CONSTITUTION.md、decisions/ADR-001-spatialforge-skill.md。
 
 ## 当前执行顺序：首版工作流优先
+
+2026-10-30用户批准F1-A。按[ADR-005](decisions/ADR-005-plan-registration.md)实现register_plan.py、配准说明Schema与合成平面例：原图字节/hash＋显式平面C1草稿＋方向/尺度/尺寸链说明→新0.1 C1、冻结来源/输入、正逆变换、逐对象点位/检查报告和2D诊断。保持ID、原Measure/依据/confirmation与未决项，缺尺度relative_only、暂估draft、冲突needs_review，旧C2可绑定同一新C1。具体本地验收见[F1-A记录](contracts/F1-A-review.md)；未解析任意DWG/OCR、未建3D基底/模型、未改安装版/当前Blender。提交推送沿持续授权，CI后续集中核验；完成后停在F1-A，下一建议F1-B。
 
 2026-10-29用户要求不再只停留文档，先启动首批F0并将远端CI留后集中核验。当前按[ADR-004](decisions/ADR-004-full-workflow-routes.md)实施源码Skill入口、双路由/批次选择、共同空间接续、协作/审稿/有界修复和工作台/下游交接知识，新增四份按需参考并同步白名单。本地验收与停止点见[F0记录](contracts/F0-review.md)；本批不改Schema/执行脚本、安装版、模型或UI，不派子代理。此最新安排覆盖前文“先恢复CI才实施F0”的开发顺序；CI保留延后状态，本地验证失败仍先修，commit/push继续按持续授权。后续建议F1-A，不自动进入。
 
