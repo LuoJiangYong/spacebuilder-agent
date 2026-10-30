@@ -1,0 +1,520 @@
+{
+  "anchors": [
+    {
+      "anchor_id": "door-plan-axis",
+      "frame_id": "scene",
+      "geometry": {
+        "direction": [
+          1.0,
+          -0.0,
+          0
+        ],
+        "origin": [
+          0.5,
+          -0.1,
+          0.3
+        ],
+        "type": "axis"
+      },
+      "kind": "axis",
+      "measure_refs": [
+        "door-width"
+      ],
+      "owner_id": "door",
+      "source_refs": [
+        "drawing",
+        "room-plan-reg-r1-config",
+        "space-base-spec"
+      ]
+    },
+    {
+      "anchor_id": "floor-top",
+      "frame_id": "scene",
+      "geometry": {
+        "normal": [
+          0,
+          0,
+          1
+        ],
+        "point": [
+          0,
+          0,
+          0.3
+        ],
+        "type": "plane"
+      },
+      "kind": "plane",
+      "measure_refs": [
+        "floor-level"
+      ],
+      "owner_id": "floor",
+      "source_refs": [
+        "space-base-spec"
+      ]
+    }
+  ],
+  "contract_version": "0.1",
+  "coordinate_frame": {
+    "forward": "-Y",
+    "frame_id": "scene",
+    "right_handed": true,
+    "scale_status": "known",
+    "unit": "m",
+    "up": "Z"
+  },
+  "elements": [
+    {
+      "element_id": "south-wall",
+      "geometry": {
+        "direction": [
+          1,
+          0,
+          0
+        ],
+        "origin": [
+          -0.2,
+          -0.1,
+          0.3
+        ],
+        "type": "axis"
+      },
+      "kind": "wall",
+      "measure_refs": [
+        "long-axis",
+        "wall-thickness",
+        "wall-height",
+        "floor-level"
+      ],
+      "space_refs": [
+        "room-a"
+      ]
+    },
+    {
+      "element_id": "east-wall",
+      "geometry": {
+        "direction": [
+          0,
+          1,
+          0
+        ],
+        "origin": [
+          4.1,
+          0,
+          0.3
+        ],
+        "type": "axis"
+      },
+      "kind": "wall",
+      "measure_refs": [
+        "short-axis",
+        "wall-thickness",
+        "wall-height",
+        "floor-level"
+      ],
+      "space_refs": [
+        "room-a"
+      ]
+    },
+    {
+      "element_id": "north-wall",
+      "geometry": {
+        "direction": [
+          -1,
+          0,
+          0
+        ],
+        "origin": [
+          4.2,
+          2.1,
+          0.3
+        ],
+        "type": "axis"
+      },
+      "kind": "wall",
+      "measure_refs": [
+        "long-axis",
+        "wall-thickness",
+        "wall-height",
+        "floor-level"
+      ],
+      "space_refs": [
+        "room-a"
+      ]
+    },
+    {
+      "element_id": "west-wall",
+      "geometry": {
+        "direction": [
+          0,
+          -1,
+          0
+        ],
+        "origin": [
+          -0.1,
+          2,
+          0.3
+        ],
+        "type": "axis"
+      },
+      "kind": "wall",
+      "measure_refs": [
+        "short-axis",
+        "wall-thickness",
+        "wall-height",
+        "floor-level"
+      ],
+      "space_refs": [
+        "room-a"
+      ]
+    },
+    {
+      "element_id": "floor",
+      "geometry": {
+        "direction": [
+          1,
+          0,
+          0
+        ],
+        "origin": [
+          -0.2,
+          -0.2,
+          0.3
+        ],
+        "type": "axis"
+      },
+      "kind": "slab",
+      "measure_refs": [
+        "slab-length",
+        "slab-width",
+        "slab-thickness",
+        "floor-level"
+      ],
+      "space_refs": [
+        "room-a"
+      ]
+    },
+    {
+      "element_id": "door",
+      "geometry": null,
+      "kind": "opening",
+      "measure_refs": [
+        "door-width",
+        "door-height",
+        "door-offset",
+        "door-sill"
+      ],
+      "space_refs": [
+        "room-a"
+      ]
+    },
+    {
+      "element_id": "window",
+      "geometry": null,
+      "kind": "opening",
+      "measure_refs": [
+        "window-width",
+        "window-height",
+        "window-offset",
+        "window-sill"
+      ],
+      "space_refs": [
+        "room-a"
+      ]
+    },
+    {
+      "element_id": "ceiling",
+      "geometry": null,
+      "kind": "slab",
+      "measure_refs": [],
+      "space_refs": [
+        "room-a"
+      ]
+    }
+  ],
+  "intent": "design",
+  "measures": [
+    {
+      "basis": "drawing",
+      "confirmation": "unconfirmed",
+      "measure_id": "room-width",
+      "quantity": "length",
+      "source_refs": [
+        "drawing"
+      ],
+      "unit": "mm",
+      "value": 4000
+    },
+    {
+      "basis": "drawing",
+      "confirmation": "unconfirmed",
+      "measure_id": "room-depth",
+      "quantity": "length",
+      "source_refs": [
+        "drawing"
+      ],
+      "unit": "mm",
+      "value": 2000
+    },
+    {
+      "basis": "drawing",
+      "confirmation": "unconfirmed",
+      "measure_id": "door-width",
+      "quantity": "length",
+      "source_refs": [
+        "drawing"
+      ],
+      "unit": "mm",
+      "value": 900
+    },
+    {
+      "basis": "design",
+      "confirmation": "unconfirmed",
+      "measure_id": "wall-height",
+      "quantity": "length",
+      "source_refs": [
+        "space-base-spec"
+      ],
+      "unit": "m",
+      "value": 2.8
+    },
+    {
+      "basis": "design",
+      "confirmation": "unconfirmed",
+      "measure_id": "wall-thickness",
+      "quantity": "length",
+      "source_refs": [
+        "space-base-spec"
+      ],
+      "unit": "m",
+      "value": 0.2
+    },
+    {
+      "basis": "design",
+      "confirmation": "unconfirmed",
+      "measure_id": "door-height",
+      "quantity": "length",
+      "source_refs": [
+        "space-base-spec"
+      ],
+      "unit": "m",
+      "value": 2.1
+    },
+    {
+      "basis": "design",
+      "confirmation": "unconfirmed",
+      "measure_id": "long-axis",
+      "quantity": "length",
+      "source_refs": [
+        "drawing",
+        "space-base-spec"
+      ],
+      "unit": "m",
+      "value": 4.4
+    },
+    {
+      "basis": "design",
+      "confirmation": "unconfirmed",
+      "measure_id": "short-axis",
+      "quantity": "length",
+      "source_refs": [
+        "drawing",
+        "space-base-spec"
+      ],
+      "unit": "m",
+      "value": 2.0
+    },
+    {
+      "basis": "design",
+      "confirmation": "unconfirmed",
+      "measure_id": "slab-length",
+      "quantity": "length",
+      "source_refs": [
+        "drawing",
+        "space-base-spec"
+      ],
+      "unit": "m",
+      "value": 4.4
+    },
+    {
+      "basis": "design",
+      "confirmation": "unconfirmed",
+      "measure_id": "slab-width",
+      "quantity": "length",
+      "source_refs": [
+        "drawing",
+        "space-base-spec"
+      ],
+      "unit": "m",
+      "value": 2.4
+    },
+    {
+      "basis": "design",
+      "confirmation": "unconfirmed",
+      "measure_id": "slab-thickness",
+      "quantity": "length",
+      "source_refs": [
+        "space-base-spec"
+      ],
+      "unit": "m",
+      "value": 0.15
+    },
+    {
+      "basis": "design",
+      "confirmation": "unconfirmed",
+      "measure_id": "floor-level",
+      "quantity": "offset",
+      "source_refs": [
+        "space-base-spec"
+      ],
+      "unit": "m",
+      "value": 0.3
+    },
+    {
+      "basis": "design",
+      "confirmation": "unconfirmed",
+      "measure_id": "door-offset",
+      "quantity": "offset",
+      "source_refs": [
+        "space-base-spec"
+      ],
+      "unit": "m",
+      "value": 0.7
+    },
+    {
+      "basis": "design",
+      "confirmation": "unconfirmed",
+      "measure_id": "door-sill",
+      "quantity": "offset",
+      "source_refs": [
+        "space-base-spec"
+      ],
+      "unit": "m",
+      "value": 0
+    },
+    {
+      "basis": "design",
+      "confirmation": "unconfirmed",
+      "measure_id": "window-width",
+      "quantity": "length",
+      "source_refs": [
+        "space-base-spec"
+      ],
+      "unit": "m",
+      "value": 1.2
+    },
+    {
+      "basis": "design",
+      "confirmation": "unconfirmed",
+      "measure_id": "window-height",
+      "quantity": "length",
+      "source_refs": [
+        "space-base-spec"
+      ],
+      "unit": "m",
+      "value": 1.1
+    },
+    {
+      "basis": "design",
+      "confirmation": "unconfirmed",
+      "measure_id": "window-offset",
+      "quantity": "offset",
+      "source_refs": [
+        "space-base-spec"
+      ],
+      "unit": "m",
+      "value": 0.4
+    },
+    {
+      "basis": "design",
+      "confirmation": "unconfirmed",
+      "measure_id": "window-sill",
+      "quantity": "offset",
+      "source_refs": [
+        "space-base-spec"
+      ],
+      "unit": "m",
+      "value": 0.9
+    }
+  ],
+  "project_id": "synthetic-registration",
+  "scene_id": "plan-room",
+  "scene_revision": "space-r3",
+  "scope": {
+    "result": "synthetic editable room base; unfinished ceiling/frame/furniture excluded",
+    "spaces": [
+      "room-a"
+    ]
+  },
+  "sources": [
+    {
+      "description": "合成平面尺寸图，仅用于验证，不是189或现场资料",
+      "kind": "dimension_document",
+      "local_ref": "inputs/drawing.svg",
+      "sha256": "171b1b90fb161bd9f36c84c5efc2112eaa6b890ab9e9da9d3905d644cd17edc8",
+      "source_id": "drawing"
+    },
+    {
+      "description": "上游C1规范化快照，非现场测绘",
+      "kind": "user_statement",
+      "local_ref": "input-plan.json",
+      "sha256": "2e9a70ac9007a95f50106b6105a6b3fbc0b3c9a1421ee489096173b9c861ff2b",
+      "source_id": "room-plan-reg-r1-input"
+    },
+    {
+      "description": "明确控制点与统一缩放的平面配准说明，非实测认证",
+      "kind": "user_statement",
+      "local_ref": "registration.json",
+      "sha256": "0c9f98cb36800f2fae8073f174f0fd65065933417bfcb78d994e9956767b7def",
+      "source_id": "room-plan-reg-r1-config"
+    },
+    {
+      "description": "F1-A配准后的同身份父C1，scene_revision=r1；旧未知/问题保留",
+      "kind": "user_statement",
+      "local_ref": "registered-plan.json",
+      "sha256": "bc5ddc174c177759e6b1fd81f1a657c2c931caefe023a06125d56ee43f42d001",
+      "source_id": "space-base-parent"
+    },
+    {
+      "description": "合成设计补充；非189或现场/用户确认，解决height-and-finishes-missing的设计限定见本文件",
+      "kind": "dimension_document",
+      "local_ref": "design-spec.md",
+      "sha256": "43e05955787b7c9150efbc7c91007e30fd089744b99e4a15afe73bd5af11da4d",
+      "source_id": "space-base-spec"
+    }
+  ],
+  "spaces": [
+    {
+      "boundary": [
+        [
+          0.0,
+          0.0,
+          0.3
+        ],
+        [
+          4.0,
+          0.0,
+          0.3
+        ],
+        [
+          4.0,
+          2.0,
+          0.3
+        ],
+        [
+          0.0,
+          2.0,
+          0.3
+        ]
+      ],
+      "frame_id": "scene",
+      "label": "合成房间A",
+      "source_refs": [
+        "drawing",
+        "room-plan-reg-r1-config",
+        "space-base-spec"
+      ],
+      "space_id": "room-a"
+    }
+  ],
+  "unresolved": []
+}

@@ -6,9 +6,11 @@
 
 F1-A新增[显式平面配准](skills/spacebuilder-agent/references/plan-registration.md)：以原图hash、已识读平面C1和控制点/尺度说明生成统一C1、来源副本、正逆变换及尺寸链报告。未知保持未知，冲突保留问题；不包含OCR/任意DWG解析或三维基底构建。证据见[F1-A验收](docs/contracts/F1-A-review.md)。
 
+F1-B已贯通同一C1到[有界可编辑空间基底](skills/spacebuilder-agent/references/space-building.md)：冻结框架/输入、实际后台构建和独立求值/参数扰动/重开；完成单房间合成例，见[F1-B验收](docs/contracts/F1-B-review.md)。尚无任意户型自动布墙/封角、真实现场验收或共享编辑协议。
+
 工作台与下游预览的设计准备见[DESIGN.md](DESIGN.md)，其中统一苹果美学启发、瑞士式信息组织与有限磨砂层，链接各自页面设计。当前为设计初稿，尚未实现界面或完成视觉验收。
 
-后续顺序、F0/F1-A状态及待实施范围见[分步计划](docs/stepwise-implementation-plan-2026-10-29.md)；各功能按实际缺口开展案例检索和小样验证，规划不等于授权。当前按用户要求逐批本地验收，远端CI后续集中核验，不能记作已通过。
+后续顺序、F0/F1-A/B状态及待实施范围见[分步计划](docs/stepwise-implementation-plan-2026-10-29.md)；各功能按实际缺口开展案例检索和小样验证，规划不等于授权。当前按用户要求逐批本地验收，远端CI后续集中核验，不能记作已通过。
 
 ## 本地验证
 

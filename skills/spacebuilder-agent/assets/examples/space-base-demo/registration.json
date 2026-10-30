@@ -1,0 +1,61 @@
+{
+  "calibration": {
+    "from": [
+      100,
+      300
+    ],
+    "measure_ref": "room-width",
+    "to": [
+      500,
+      300
+    ]
+  },
+  "dimension_checks": [
+    {
+      "check_id": "depth-chain",
+      "from": [
+        100,
+        300
+      ],
+      "measure_ref": "room-depth",
+      "to": [
+        100,
+        100
+      ],
+      "tolerance_m": 0.005
+    },
+    {
+      "check_id": "door-span",
+      "from": [
+        150,
+        300
+      ],
+      "measure_ref": "door-width",
+      "to": [
+        240,
+        300
+      ],
+      "tolerance_m": 0.005
+    }
+  ],
+  "input_frame_id": "drawing-plane",
+  "origin": [
+    100,
+    300
+  ],
+  "output_frame_id": "scene",
+  "output_revision": "r1",
+  "plan_ref": {
+    "project_id": "synthetic-registration",
+    "scene_id": "plan-room",
+    "scene_revision": "drawing-r0"
+  },
+  "registration_id": "room-plan-reg-r1",
+  "registration_version": "1",
+  "source_ref": "drawing",
+  "source_y_axis": "down",
+  "x_axis_point": [
+    500,
+    300
+  ]
+}

@@ -2,6 +2,8 @@
 
 当前C1/C2/C3机器版本0.1，未知版本拒绝；不自动迁移历史草稿。只在需要结构化规划/验证时加载对应资源。[平面配准](plan-registration.md)另用registration_version=1的执行侧说明，输出仍为0.1 C1，不给封闭契约新增字段。
 
+[空间构建](space-building.md)的manifest/report版本为1，用于冻结框架/尺寸依据及输入/模型回读追溯；build-config仍0.1。旧.blend缺少版本化框架证据时拒绝局部更新，可保留原件另建副本，不自动迁移或视为C1/C3安装通过。
+
 `dimension_measurement`与`protected_dimension_measurement`表示目标米制尺寸验收：passed要求场景尺度known、对应目标有数值且依据为measured/drawing/design，并有观察值。assumed/inferred/unknown或relative目标不能通过这两类验收；相对参数行为和暂估摆放的数值检查另记证据，不冒充实测或现场安装。此检查只判断声明前提，不自动核实证据真实性、换算单位或比较误差。旧0.1稿件若错误标passed会被拒绝，应更正状态，不自动提升尺寸依据。
 
 |数据|资源|输入依赖|

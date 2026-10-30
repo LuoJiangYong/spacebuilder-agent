@@ -18,6 +18,8 @@ python -m pip install -r scripts/requirements.txt
 
 register_plan.py也运行于普通Python，复用既有jsonschema依赖；[显式平面配准](plan-registration.md)可输出新C1/来源副本/诊断/回读报告，无需Blender/GDAL/QGIS，不承担OCR或DWG转换。原C1/C2/C3仍为0.1，配准说明另为1；后续空间基底/安装另验。
 
+build_space.py在后台Blender保存C1/绑定快照及版本化框架证据，最后产出回读报告；详见[空间基底接续](space-building.md)。当前本地实证为Blender5.1.1的有界合成房间，不能推广为所有版本/图纸、现场安装或工作台运行通过；旧无框架基底须保留并另建，不静默更新。
+
 需要DWG读取/转换、图片理解、生图或外部模型生产时，由当前环境的真实工具承担；本包没有附带DWG转换器、生图API或外部供应商密钥。工具不可用时交付可复制任务材料和明确缺口，不假装生产完成。
 
 ## 从任意位置启动

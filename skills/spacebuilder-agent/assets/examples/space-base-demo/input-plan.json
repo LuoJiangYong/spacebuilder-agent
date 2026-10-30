@@ -1,0 +1,202 @@
+{
+  "anchors": [
+    {
+      "anchor_id": "door-plan-axis",
+      "frame_id": "drawing-plane",
+      "geometry": {
+        "direction": [
+          1,
+          0,
+          0
+        ],
+        "origin": [
+          150,
+          300,
+          0
+        ],
+        "type": "axis"
+      },
+      "kind": "axis",
+      "measure_refs": [
+        "door-width"
+      ],
+      "owner_id": "door",
+      "source_refs": [
+        "drawing"
+      ]
+    }
+  ],
+  "contract_version": "0.1",
+  "coordinate_frame": {
+    "forward": "-Y",
+    "frame_id": "drawing-plane",
+    "right_handed": true,
+    "scale_status": "unknown",
+    "unit": "relative",
+    "up": "Z"
+  },
+  "elements": [
+    {
+      "element_id": "south-wall",
+      "geometry": {
+        "direction": [
+          1,
+          0,
+          0
+        ],
+        "origin": [
+          100,
+          300,
+          0
+        ],
+        "type": "axis"
+      },
+      "kind": "wall",
+      "measure_refs": [
+        "room-width",
+        "wall-height",
+        "wall-thickness"
+      ],
+      "space_refs": [
+        "room-a"
+      ]
+    },
+    {
+      "element_id": "door",
+      "geometry": null,
+      "kind": "opening",
+      "measure_refs": [
+        "door-width",
+        "door-height"
+      ],
+      "space_refs": [
+        "room-a"
+      ]
+    }
+  ],
+  "intent": "reconstruct",
+  "measures": [
+    {
+      "basis": "drawing",
+      "confirmation": "unconfirmed",
+      "measure_id": "room-width",
+      "quantity": "length",
+      "source_refs": [
+        "drawing"
+      ],
+      "unit": "mm",
+      "value": 4000
+    },
+    {
+      "basis": "drawing",
+      "confirmation": "unconfirmed",
+      "measure_id": "room-depth",
+      "quantity": "length",
+      "source_refs": [
+        "drawing"
+      ],
+      "unit": "mm",
+      "value": 2000
+    },
+    {
+      "basis": "drawing",
+      "confirmation": "unconfirmed",
+      "measure_id": "door-width",
+      "quantity": "length",
+      "source_refs": [
+        "drawing"
+      ],
+      "unit": "mm",
+      "value": 900
+    },
+    {
+      "basis": "unknown",
+      "confirmation": "unconfirmed",
+      "measure_id": "wall-height",
+      "quantity": "length",
+      "source_refs": [],
+      "unit": "m",
+      "value": null
+    },
+    {
+      "basis": "unknown",
+      "confirmation": "unconfirmed",
+      "measure_id": "wall-thickness",
+      "quantity": "length",
+      "source_refs": [],
+      "unit": "m",
+      "value": null
+    },
+    {
+      "basis": "unknown",
+      "confirmation": "unconfirmed",
+      "measure_id": "door-height",
+      "quantity": "length",
+      "source_refs": [],
+      "unit": "m",
+      "value": null
+    }
+  ],
+  "project_id": "synthetic-registration",
+  "scene_id": "plan-room",
+  "scene_revision": "drawing-r0",
+  "scope": {
+    "result": "registered spatial plan; no 3D geometry",
+    "spaces": [
+      "room-a"
+    ]
+  },
+  "sources": [
+    {
+      "description": "合成平面尺寸图，仅用于验证，不是189或现场资料",
+      "kind": "dimension_document",
+      "local_ref": "drawing.svg",
+      "sha256": "171b1b90fb161bd9f36c84c5efc2112eaa6b890ab9e9da9d3905d644cd17edc8",
+      "source_id": "drawing"
+    }
+  ],
+  "spaces": [
+    {
+      "boundary": [
+        [
+          100,
+          300,
+          0
+        ],
+        [
+          500,
+          300,
+          0
+        ],
+        [
+          500,
+          100,
+          0
+        ],
+        [
+          100,
+          100,
+          0
+        ]
+      ],
+      "frame_id": "drawing-plane",
+      "label": "合成房间A",
+      "source_refs": [
+        "drawing"
+      ],
+      "space_id": "room-a"
+    }
+  ],
+  "unresolved": [
+    {
+      "blocks": [
+        "space_building",
+        "installation"
+      ],
+      "issue_id": "height-and-finishes-missing",
+      "object_id": "room-a",
+      "reason": "墙厚/净高/门洞高度/完成面未给；z=0仅为平面图投影基准",
+      "resolution": "补真实依据或明确限定设计草稿，不从图上线宽推墙厚"
+    }
+  ]
+}

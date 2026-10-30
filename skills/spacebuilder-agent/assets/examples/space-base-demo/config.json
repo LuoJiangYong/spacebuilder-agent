@@ -1,0 +1,93 @@
+{
+  "bindings": [
+    {
+      "dimensions": {
+        "height": "wall-height",
+        "length": "long-axis",
+        "thickness": "wall-thickness"
+      },
+      "display_name": "南墙",
+      "element_id": "south-wall",
+      "space_label": "合成房间A",
+      "type": "wall"
+    },
+    {
+      "dimensions": {
+        "height": "wall-height",
+        "length": "short-axis",
+        "thickness": "wall-thickness"
+      },
+      "display_name": "东墙",
+      "element_id": "east-wall",
+      "space_label": "合成房间A",
+      "type": "wall"
+    },
+    {
+      "dimensions": {
+        "height": "wall-height",
+        "length": "long-axis",
+        "thickness": "wall-thickness"
+      },
+      "display_name": "北墙",
+      "element_id": "north-wall",
+      "space_label": "合成房间A",
+      "type": "wall"
+    },
+    {
+      "dimensions": {
+        "height": "wall-height",
+        "length": "short-axis",
+        "thickness": "wall-thickness"
+      },
+      "display_name": "西墙",
+      "element_id": "west-wall",
+      "space_label": "合成房间A",
+      "type": "wall"
+    },
+    {
+      "dimensions": {
+        "length": "slab-length",
+        "thickness": "slab-thickness",
+        "width": "slab-width"
+      },
+      "display_name": "楼板",
+      "element_id": "floor",
+      "space_label": "合成房间A",
+      "type": "slab"
+    },
+    {
+      "dimensions": {
+        "height": "door-height",
+        "offset": "door-offset",
+        "sill": "door-sill",
+        "width": "door-width"
+      },
+      "display_name": "门洞",
+      "element_id": "door",
+      "host_id": "south-wall",
+      "space_label": "合成房间A",
+      "type": "opening"
+    },
+    {
+      "dimensions": {
+        "height": "window-height",
+        "offset": "window-offset",
+        "sill": "window-sill",
+        "width": "window-width"
+      },
+      "display_name": "窗洞",
+      "element_id": "window",
+      "host_id": "east-wall",
+      "space_label": "合成房间A",
+      "type": "opening"
+    }
+  ],
+  "config_version": "0.1",
+  "geometry_route": "geometry_nodes",
+  "plan_ref": {
+    "project_id": "synthetic-registration",
+    "scene_id": "plan-room",
+    "scene_revision": "space-r3"
+  },
+  "ui_language": "zh-CN"
+}
