@@ -53,7 +53,7 @@ def context_for(plan, task):
                 planning_issues=plan['unresolved'])
 
 
-def render(plan, tasks):
+def render(plan, tasks, *, spatial_context=None, package_root=None, blender=None):
     if not tasks:
         raise ValueError('至少提供一个C2任务')
     for task in tasks:
@@ -64,6 +64,13 @@ def render(plan, tasks):
         values = [t[key] for t in tasks]
         if len(set(values)) != len(values):
             raise ValueError(f'同一交接包不允许重复{key}；版本替换应单独交接')
+    if spatial_context is not None:
+        from build_spatial_context import validate_context
+        if package_root is None: raise ValueError('共享上下文需要显式资料包根目录')
+        try:
+            validate_context(plan,tasks,spatial_context,package_root=package_root,blender=blender)
+        except (KeyError,TypeError) as exc:
+            raise ValueError('共享上下文结构不完整：'+str(exc)) from exc
     tasks = sorted(tasks, key=lambda t:(t['batch_id'],t['priority'],t['task_id']))
     lines = ['# 核心建模资产分批交接包', '',
              '这是本地生成的交接文档。参考文件未附加、未上传，任务状态未改变；逐资产复制以下完整段落，并附上对应资料。',
@@ -73,6 +80,14 @@ def render(plan, tasks):
     measures = {m['measure_id']:m for m in plan['measures']}
     for task in tasks:
         context = context_for(plan, task)
+        if spatial_context is not None:
+            from build_spatial_context import task_context
+            shared=task_context(spatial_context,task)
+            context['shared_space']=shared
+            context['scope']=dict(spaces=shared['binding']['space_refs'],result='read_only_task_context')
+            context['planning_issues']=shared['planning_issues']
+            context['unscoped_planning_issues']=shared['unscoped_planning_issues']
+            context['outside_scope_issue_count']=shared['outside_scope_issue_count']
         lines += [f'## {task["batch_id"]} / {task["label"]}', '',
                   f'请处理独立资产 {task["asset_id"]}，任务 {task["task_id"]}@{task["task_revision"]}，设计 {task["design_revision"]}。',
                   f'目标规划 {task["plan_ref"]["scene_id"]}@{task["plan_ref"]["scene_revision"]}；类别 {task["category"]}；优先级 {task["priority"]}；意图 {task["intent"]}。',
@@ -118,11 +133,18 @@ def main():
     parser.add_argument('plan',type=Path)
     parser.add_argument('--task',type=Path,action='append',required=True)
     parser.add_argument('--output',type=Path,required=True)
+    parser.add_argument('--context',type=Path)
+    parser.add_argument('--context-root',type=Path)
+    parser.add_argument('--blender',type=Path)
     args=parser.parse_args()
     try:
         plan=json.loads(args.plan.read_text(encoding='utf-8-sig'))
         tasks=[json.loads(p.read_text(encoding='utf-8-sig')) for p in args.task]
-        content=render(plan,tasks)
+        if args.context is None and (args.context_root is not None or args.blender is not None):
+            raise ValueError('--context-root/--blender需要同时提供--context')
+        spatial_context=json.loads(args.context.read_text(encoding='utf-8-sig')) if args.context else None
+        if args.context and not isinstance(spatial_context,dict): raise ValueError('共享上下文必须是版本化JSON对象')
+        content=render(plan,tasks,spatial_context=spatial_context,package_root=args.context_root,blender=args.blender)
         # Exclusive creation protects existing outputs and input files, even if paths coincide.
         with args.output.open('x',encoding='utf-8') as out:
             out.write(content)

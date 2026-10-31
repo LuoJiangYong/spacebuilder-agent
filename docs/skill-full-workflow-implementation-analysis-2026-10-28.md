@@ -1,6 +1,6 @@
 # 户型全流程建模、任务工作台与下游应用实施分析
 
-日期：2026-10-28，2026-10-30更新。状态：F0、F1-A配准与F1-B有界可编辑基底已本地验收，证据见[ADR-005](decisions/ADR-005-plan-registration.md)、[F1-A](contracts/F1-A-review.md)及[F1-B验收](contracts/F1-B-review.md)。F1-C及后续仍待实施，CI按用户要求继续延期集中后验；早期“本轮仅讨论”按段落日期理解。
+日期：2026-10-28，2026-10-31更新。状态：F0、F1-A/B与F1-C首批只读上下文已本地验收，证据见[ADR-005](decisions/ADR-005-plan-registration.md)、[F1-A](contracts/F1-A-review.md)、[F1-B](contracts/F1-B-review.md)及[F1-C只读验收](contracts/F1-C-readonly-review.md)。F1-C其余参数/编辑/依赖及后续仍待实施，CI按用户要求继续延期集中后验；早期“本轮仅讨论”按段落日期理解。
 
 讨论增补：按用户后续要求，明确统一空间的前置步骤、批次/分组/单项参考选择，以及“AI驱动建模软件”和“调用3D生成模型”的用户入口。此更新只落实实施方案，不表示新路由界面或自动调用已实现。
 
@@ -110,6 +110,8 @@
 2026-10-30 F1-A增补：现有[显式平面配准](../skills/spacebuilder-agent/references/plan-registration.md)可将原图hash、已识读平面C1及控制点/尺度说明变为新0.1 C1，保留正逆变换、来源副本、尺寸链/未知并供原C2交接共用。它不执行识图、三维基底或完整邻接提取，上段context_for/build_space边界仍有效；实测见[F1-A记录](contracts/F1-A-review.md)。
 
 2026-10-30 F1-B增补：沿同一C1补足有来源的合成设计，实际构建单房间墙/板/门窗洞、冻结C1/配置/框架证据并独立验证求值几何、参数恢复、保存重开及预览，见[F1-B验收](contracts/F1-B-review.md)。补入旧无框架基底/换frame拒绝及角部检查，核心0.1保持；没有自动补真实尺寸、布墙封角或编辑回写，完整上下文/邻接/净空及局部依赖仍属F1-C。
+
+2026-10-31 F1-C只读增补：现有[空间上下文](../skills/spacebuilder-agent/references/spatial-context.md)按明确任务/房间范围抽C1、安装面、构件/直接来源与未知，可选核已有原生文件并供两个C2交接实际消费，见[F1-C只读验收](contracts/F1-C-readonly-review.md)。默认context_for行为保持，可选路线已有房间切片与共同构件关联；完整几何邻接/净空、参数能力/有界编辑和局部失效仍未实现，不能把此只读部分当全部F1-C完成。
 
 ### 4.2 用户必须知道的参考准备路线
 

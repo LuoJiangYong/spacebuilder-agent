@@ -1,0 +1,42 @@
+{
+  "base_evidence": null,
+  "plan_ref": {
+    "project_id": "synthetic-registration",
+    "scene_id": "plan-room",
+    "scene_revision": "space-r3"
+  },
+  "request_version": "1",
+  "spaces": [
+    {
+      "measure_refs": [
+        "room-width",
+        "room-depth"
+      ],
+      "space_id": "room-a"
+    }
+  ],
+  "task_scopes": [
+    {
+      "space_refs": [
+        "room-a"
+      ],
+      "task_ref": {
+        "asset_id": "context-a",
+        "design_revision": "d1",
+        "task_id": "context-a-task",
+        "task_revision": "t1"
+      }
+    },
+    {
+      "space_refs": [
+        "room-a"
+      ],
+      "task_ref": {
+        "asset_id": "context-b",
+        "design_revision": "d1",
+        "task_id": "context-b-task",
+        "task_revision": "t1"
+      }
+    }
+  ]
+}

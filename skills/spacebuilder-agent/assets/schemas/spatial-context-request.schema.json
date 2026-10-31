@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["request_version", "plan_ref", "spaces", "task_scopes", "base_evidence"],
+  "properties": {
+    "request_version": {"const": "1"},
+    "plan_ref": {
+      "type": "object", "additionalProperties": false,
+      "required": ["project_id", "scene_id", "scene_revision"],
+      "properties": {
+        "project_id": {"type": "string", "minLength": 1},
+        "scene_id": {"type": "string", "minLength": 1},
+        "scene_revision": {"type": "string", "minLength": 1}
+      }
+    },
+    "spaces": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["space_id", "measure_refs"],
+        "properties": {
+          "space_id": {"type": "string", "minLength": 1},
+          "measure_refs": {"$ref": "#/$defs/ids"}
+        }
+      }
+    },
+    "task_scopes": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["task_ref", "space_refs"],
+        "properties": {
+          "task_ref": {
+            "type": "object", "additionalProperties": false,
+            "required": ["task_id", "task_revision", "asset_id", "design_revision"],
+            "properties": {
+              "task_id": {"type": "string", "minLength": 1},
+              "task_revision": {"type": "string", "minLength": 1},
+              "asset_id": {"type": "string", "minLength": 1},
+              "design_revision": {"type": "string", "minLength": 1}
+            }
+          },
+          "space_refs": {"allOf": [{"$ref": "#/$defs/ids"}], "minItems": 1}
+        }
+      }
+    },
+    "base_evidence": {
+      "anyOf": [
+        {"type": "null"},
+        {"type": "object", "additionalProperties": false,
+         "required": ["model_ref", "report_ref"],
+         "properties": {
+           "model_ref": {"type": "string", "minLength": 1},
+           "report_ref": {"type": "string", "minLength": 1}
+         }}
+      ]
+    }
+  },
+  "$defs": {
+    "ids": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}}
+  }
+}
