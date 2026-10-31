@@ -1,0 +1,14 @@
+{
+  "proposal_version": "1",
+  "proposal_id": "synthetic-south-height-preview",
+  "operation": "set_absolute",
+  "description": "合成只读提案：南墙控制高度2800→3000mm；不改C1或模型，不视为189事实/用户尺寸确认。共享wall-height的其他构件须在后续应用前明确处理。",
+  "plan_ref": {"project_id": "synthetic-registration", "scene_id": "plan-room", "scene_revision": "space-r3"},
+  "frame_id": "scene",
+  "changes": [{"element_id": "south-wall", "parameter": "height", "from": 2800, "to": 3000, "unit": "mm"}],
+  "protected_controls": [
+    {"element_id": "floor", "parameter": "z"},
+    {"element_id": "floor", "parameter": "thickness"},
+    {"element_id": "door", "parameter": "width"}
+  ]
+}

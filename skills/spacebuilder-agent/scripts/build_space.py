@@ -87,7 +87,7 @@ def compile_build(plan, config):
 def worker(manifest_path, output, report_path, base=None, selected=None):
     import bpy
     sys.path.insert(0,str(Path(__file__).resolve().parent))
-    from blender_editability import label, parameter_ui, component_collection, geometry_controls, make_surface, embed_panel
+    from blender_editability import label, parameter_ui, component_collection, geometry_controls, make_surface, embed_panel, construction_signature
     payload=json.loads(Path(manifest_path).read_text(encoding='utf-8'))
     manifest=payload['manifest']
     route=manifest['geometry_route']; language=manifest['ui_language']
@@ -132,23 +132,7 @@ def worker(manifest_path, output, report_path, base=None, selected=None):
     elif selected:
         raise ValueError('update identities require base scene')
     def signature(o):
-        props={k:o[k] for k in o.keys() if k.startswith('sb_')}
-        drivers=[]
-        if o.animation_data:
-            for fc in o.animation_data.drivers:
-                drivers.append((fc.data_path,fc.array_index,fc.driver.expression,[(v.name,[(t.data_path,t.id.name if t.id else None) for t in v.targets]) for v in fc.driver.variables]))
-        node_state=[]
-        for m in o.modifiers:
-            if m.type=='NODES' and m.node_group:
-                node_state.append(dict(name=m.node_group.name,props={k:(v.to_list() if hasattr(v,'to_list') else int(v) if isinstance(v,bool) else v) for k,v in m.items() if k.startswith('Socket_')},
-                    nodes=[(n.name,n.bl_idname,[(s.identifier,repr(s.default_value[:]) if hasattr(getattr(s,'default_value',None),'__len__') and not isinstance(s.default_value,str) else repr(getattr(s,'default_value',None))) for s in n.inputs]) for n in m.node_group.nodes],
-                    links=[(l.from_node.name,l.from_socket.identifier,l.to_node.name,l.to_socket.identifier) for l in m.node_group.links]))
-        data=dict(vertices=[list(v.co) for v in o.data.vertices],faces=[list(p.vertices) for p in o.data.polygons],
-                  props=props,parent=o.parent.name if o.parent else None,drivers=drivers,
-                  transforms=[[round(float(x),6) for x in v] for v in (o.location,o.rotation_euler,o.scale)],
-                  modifiers=[(m.name,m.type,getattr(m,'operation',None),getattr(m,'object',None).name if getattr(m,'object',None) else None) for m in o.modifiers])
-        if route=='geometry_nodes': data['geometry_nodes']=node_state
-        return hashlib.sha256(json.dumps(data,sort_keys=True).encode()).hexdigest()
+        return construction_signature(o,route)
     if base:
         for eid in chosen:
             if eid not in existing: raise ValueError('missing managed object: '+eid)

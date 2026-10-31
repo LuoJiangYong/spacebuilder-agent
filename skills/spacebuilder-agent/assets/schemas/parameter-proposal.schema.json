@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object", "additionalProperties": false,
+  "required": ["proposal_version", "proposal_id", "operation", "plan_ref", "frame_id", "changes", "protected_controls"],
+  "properties": {
+    "proposal_version": {"const": "1"},
+    "proposal_id": {"type": "string", "minLength": 1},
+    "operation": {"const": "set_absolute"},
+    "description": {"type": "string"},
+    "plan_ref": {
+      "type": "object", "additionalProperties": false,
+      "required": ["project_id", "scene_id", "scene_revision"],
+      "properties": {
+        "project_id": {"type": "string", "minLength": 1},
+        "scene_id": {"type": "string", "minLength": 1},
+        "scene_revision": {"type": "string", "minLength": 1}
+      }
+    },
+    "frame_id": {"type": "string", "minLength": 1},
+    "changes": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["element_id", "parameter", "from", "to", "unit"],
+        "properties": {
+          "element_id": {"type": "string", "minLength": 1},
+          "parameter": {"type": "string", "minLength": 1},
+          "from": {"type": "number"}, "to": {"type": "number"},
+          "unit": {"enum": ["m", "mm", "cm", "rad", "deg"]}
+        }
+      }
+    },
+    "protected_controls": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["element_id", "parameter"],
+        "properties": {
+          "element_id": {"type": "string", "minLength": 1},
+          "parameter": {"type": "string", "minLength": 1}
+        }
+      }
+    }
+  }
+}

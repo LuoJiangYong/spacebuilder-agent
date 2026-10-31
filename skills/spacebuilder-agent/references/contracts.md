@@ -39,3 +39,5 @@ python scripts/validate_contracts.py plan.json --task task.json --assembly assem
 ## 回收和执行接续
 
 [回收与组装](scene-assembly.md)的receive_asset.py核对实际文件哈希和测量报告，输出C3 received；它不计算Normalization，也不自动创建实例。完整组装后由AI记录实际矩阵和检查证据，再用本校验器验证。人工变更按[修改接续](editing-delivery.md)更新相关版本和失效证据，契约0.1保持不变。
+
+[结构参数预览](parameter-preview.md)另用proposal_version/capability_version/preview_version=1，只描述绝对提案、识别结果和未应用预测；不是C1/C2/C3迁移，不加入通用契约校验器。inspect_parameters.py校验提案Schema、原生能力及缓存，绝不按此数据自动改写模型。

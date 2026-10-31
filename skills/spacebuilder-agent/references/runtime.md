@@ -22,6 +22,8 @@ build_space.py在后台Blender保存C1/绑定快照及版本化框架证据，�
 
 build_spatial_context.py在普通Python生成[只读空间片段](spatial-context.md)，复用现有依赖；C1-only不需Blender。显式附原生基底时须提供Blender路径，在独立后台只读核模型/内嵌快照与报告，不保存、不替换当前场景。build_handoff.py的--context/--context-root可选消费该快照；未提供时沿原行为，不自动要求或创建全屋数据。
 
+inspect_parameters.py依[参数预览](parameter-preview.md)重新读取同一有效原生基底，输出已识别的结构参数能力及绝对目标数值预览；需普通Python现有依赖和显式Blender路径，不需新库。当前只识别有限GN构件，未应用参数、不写C1/模型、未求值变更后的网格；不能当成通用编辑执行器。
+
 需要DWG读取/转换、图片理解、生图或外部模型生产时，由当前环境的真实工具承担；本包没有附带DWG转换器、生图API或外部供应商密钥。工具不可用时交付可复制任务材料和明确缺口，不假装生产完成。
 
 ## 从任意位置启动

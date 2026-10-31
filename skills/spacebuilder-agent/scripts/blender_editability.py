@@ -1,4 +1,5 @@
 """Blender-only helpers shared by construction and explicitly mapped scene upgrades."""
+import hashlib
 import json
 from pathlib import Path
 import bpy
@@ -22,6 +23,69 @@ LABELS = {
 
 def label(key, language):
     return LABELS[key][0 if language == 'zh-CN' else 1]
+
+
+def construction_signature(o,route):
+    """The original build-v1 geometry fingerprint, shared with read-only inspection."""
+    props={k:o[k] for k in o.keys() if k.startswith('sb_')}
+    drivers=[]
+    if o.animation_data:
+        for fc in o.animation_data.drivers:
+            drivers.append((fc.data_path,fc.array_index,fc.driver.expression,[(v.name,[(t.data_path,t.id.name if t.id else None) for t in v.targets]) for v in fc.driver.variables]))
+    node_state=[]
+    for m in o.modifiers:
+        if m.type=='NODES' and m.node_group:
+            node_state.append(dict(name=m.node_group.name,props={k:(v.to_list() if hasattr(v,'to_list') else int(v) if isinstance(v,bool) else v) for k,v in m.items() if k.startswith('Socket_')},
+                nodes=[(n.name,n.bl_idname,[(s.identifier,repr(s.default_value[:]) if hasattr(getattr(s,'default_value',None),'__len__') and not isinstance(s.default_value,str) else repr(getattr(s,'default_value',None))) for s in n.inputs]) for n in m.node_group.nodes],
+                links=[(l.from_node.name,l.from_socket.identifier,l.to_node.name,l.to_socket.identifier) for l in m.node_group.links]))
+    data=dict(vertices=[list(v.co) for v in o.data.vertices],faces=[list(p.vertices) for p in o.data.polygons],
+              props=props,parent=o.parent.name if o.parent else None,drivers=drivers,
+              transforms=[[round(float(x),6) for x in v] for v in (o.location,o.rotation_euler,o.scale)],
+              modifiers=[(m.name,m.type,getattr(m,'operation',None),getattr(m,'object',None).name if getattr(m,'object',None) else None) for m in o.modifiers])
+    if route=='geometry_nodes': data['geometry_nodes']=node_state
+    return hashlib.sha256(json.dumps(data,sort_keys=True).encode()).hexdigest()
+
+
+def parameter_details(obj,route,language):
+    """Read control paths/relationships; never assign a property or evaluate driver text."""
+    labels={p['key']:p['label'] for p in json.loads(obj.get('spacebuilder_ui_parameters','[]'))}
+    parameters={k[3:]:dict(value=float(obj[k]),label=labels.get(k,k)) for k in obj.keys()
+                if k.startswith('sb_') and type(obj[k]) in (int,float)}
+    drivers=[]
+    if obj.animation_data:
+        for fc in obj.animation_data.drivers:
+            drivers.append(dict(data_path=fc.data_path,index=fc.array_index,expression=fc.driver.expression,
+                type=fc.driver.type,valid=bool(fc.is_valid),muted=bool(fc.mute),
+                variables=[dict(name=v.name,type=v.type,targets=[dict(element_id=t.id.get('spacebuilder_id') if t.id else None,data_path=t.data_path) for t in v.targets]) for v in fc.driver.variables]))
+    modifiers=[]
+    for mod in obj.modifiers:
+        row=dict(type=mod.type,enabled=bool(mod.show_viewport))
+        if mod.type=='NODES' and mod.node_group:
+            row['inputs']={}
+            for key in ('size','offset','rotation','pivot'):
+                socket=next((s for s in mod.node_group.interface.items_tree if s.item_type=='SOCKET' and s.in_out=='INPUT' and s.name==label(key,language)),None)
+                if socket and socket.identifier in mod:
+                    row['inputs'][key]=dict(identifier=socket.identifier,value=list(mod[socket.identifier]),
+                        path=mod.path_from_id()+'["'+socket.identifier+'"]')
+            row['node_types']=[n.bl_idname for n in mod.node_group.nodes]
+            nodes=list(mod.node_group.nodes)
+            row['graph']=[dict(type=n.bl_idname,mode=getattr(n,'mode',None),operation=getattr(n,'operation',None),
+                defaults={s.name:float(s.default_value) if isinstance(s.default_value,(int,float)) else list(s.default_value)
+                          for s in n.inputs if not s.is_linked and s.name in ('Translation','Rotation','Scale') and hasattr(s,'default_value')}) for n in nodes]
+            row['links']=[(nodes.index(l.from_node),l.from_socket.name,nodes.index(l.to_node),l.to_socket.name) for l in mod.node_group.links]
+        if mod.type=='BOOLEAN':
+            row.update(operation=mod.operation,solver=mod.solver,object_id=mod.object.get('spacebuilder_id') if mod.object else None)
+        modifiers.append(row)
+    unit_vertices={tuple(v.co) for v in obj.data.vertices}
+    unit_cube=unit_vertices=={(x,y,z) for x in (-.5,.5) for y in (-.5,.5) for z in (-.5,.5)} and len(obj.data.polygons)==6 and all(len(p.vertices)==4 for p in obj.data.polygons)
+    fingerprint=construction_signature(obj,route)
+    return dict(element_id=obj['spacebuilder_id'],label=obj.name,parameters=parameters,drivers=drivers,modifiers=modifiers,
+                signature=fingerprint,saved_signature=obj.get('spacebuilder_signature'),signature_matches=fingerprint==obj.get('spacebuilder_signature'),
+                unit_cube=unit_cube,parented=obj.parent is not None,constraints=len(obj.constraints),
+                animated=bool(obj.animation_data and (obj.animation_data.action or len(obj.animation_data.nla_tracks))),
+                scale=list(obj.scale),rotation=list(obj.rotation_euler),
+                shader_inputs=[s.name for s in obj.active_material.node_tree.nodes['SB_Surface'].inputs]
+                    if obj.active_material and obj.active_material.use_nodes and obj.active_material.node_tree.nodes.get('SB_Surface') else [])
 
 
 def parameter_ui(obj, language):

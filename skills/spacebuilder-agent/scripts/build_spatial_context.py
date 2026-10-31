@@ -102,12 +102,13 @@ def source_receipts(plan,source_ids,root):
         receipts.append(row)
     return receipts
 
-def read_native(model,blender):
+def read_native(model,blender,*,controls=False):
     require(blender is not None,'Base evidence requires an explicit Blender executable for fresh read-only verification')
     with tempfile.TemporaryDirectory() as tmp:
         result_file=Path(tmp)/'native-read.json'
         command=[str(blender),'--background','--factory-startup','--disable-autoexec','--python-exit-code','1',
                  '--python',str(Path(__file__).resolve()),'--','--native-read',str(model),str(result_file)]
+        if controls: command.append('--control-details')
         result=subprocess.run(command,capture_output=True,text=True,encoding='utf-8',errors='replace')
         require(result.returncode==0,'Native base read failed: '+result.stdout[-1800:]+result.stderr[-1800:])
         return json.loads(result_file.read_text(encoding='utf-8'))
@@ -239,7 +240,7 @@ def task_context(context,task):
     result['task_dimensions']=task['target_dimensions']; result['task_issues']=task['unresolved']; result['limits']=context['limits']
     return copy.deepcopy(result)
 
-def native_worker(model,output):
+def native_worker(model,output,controls=False):
     import bpy
     bpy.ops.wm.open_mainfile(filepath=str(Path(model).resolve()))
     texts={k:bpy.data.texts[k].as_string() for k in ('Spacebuilder_Plan.json','Spacebuilder_BuildConfig.json')}
@@ -256,6 +257,12 @@ def native_worker(model,output):
     result=dict(plan=json.loads(texts['Spacebuilder_Plan.json']),config=json.loads(texts['Spacebuilder_BuildConfig.json']),
                 manifest=json.loads(bpy.context.scene['spacebuilder_manifest']),objects=objects,blender_version=bpy.app.version_string,
                 snapshot_sha256={k:hashlib.sha256(v.encode('utf-8')).hexdigest() for k,v in texts.items()})
+    if controls:
+        sys.path.insert(0,str(Path(__file__).resolve().parent))
+        from blender_editability import parameter_details
+        manifest=result['manifest']
+        result['control_details']=sorted([parameter_details(o,manifest['geometry_route'],manifest['ui_language'])
+            for o in bpy.context.scene.objects if 'spacebuilder_id' in o],key=lambda o:o['element_id'])
     Path(output).write_bytes(encoded(result))
 
 def main():
@@ -282,5 +289,5 @@ def main():
 
 if __name__=='__main__':
     if '--native-read' in sys.argv:
-        rest=sys.argv[sys.argv.index('--native-read')+1:]; native_worker(rest[0],rest[1])
+        rest=sys.argv[sys.argv.index('--native-read')+1:]; native_worker(rest[0],rest[1],'--control-details' in rest[2:])
     else: sys.exit(main())
