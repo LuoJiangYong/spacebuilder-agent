@@ -189,3 +189,5 @@ F0本地结果见[F0验收](contracts/F0-review.md)。2026-10-30用户进一步�
 用户要求先补齐CI，再实施§11的下一批。已按原SHA核验12条/24 jobs及原始annotations，全通过，见[CI恢复](contracts/CI-recovery-20261102-review.md)；此前延期安排结束，后续每批本地验证/提交推送后查精确SHA，失败先修。
 
 本批范围/机制/实测见[单墙有界编辑](contracts/F1-C-bounded-edit-review.md)与[运行指引](../skills/spacebuilder-agent/references/wall-height-edit.md)。单墙height绝对目标创建独立design/unconfirmed尺寸和来源，生成新C1/config/模型及重绑C2上下文；核保护项、洞口求值、重放无写入、旧源/人工冲突、显式失败恢复和独立重开。任务/资产/构件身份保持，核心0.1不迁移。不含共享多墙改值、其他参数/拓扑、C3实例编辑、UI或精细失效引擎；CI伴随新增普通单测和当前包白名单，实际Blender仍本地单验。
+
+本批已完成106单测、源码/66文件隔离包各19命令及功能提交ffe5c8d的两平台CI，实际日志/原始annotations已核、为空；完整结果见上述验收。收口提交仍核自身CI，不将该功能绿灯批量回填后续提交。停在此单墙切片，未自动进入新参数或工作台阶段。
