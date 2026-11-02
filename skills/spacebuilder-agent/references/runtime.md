@@ -24,6 +24,8 @@ build_spatial_context.py在普通Python生成[只读空间片段](spatial-contex
 
 inspect_parameters.py依[参数预览](parameter-preview.md)重新读取同一有效原生基底，输出已识别的结构参数能力及绝对目标数值预览；需普通Python现有依赖和显式Blender路径，不需新库。当前只识别有限GN构件，未应用参数、不写C1/模型、未求值变更后的网格；不能当成通用编辑执行器。
 
+edit_wall_height.py是另外的[有限写入入口](wall-height-edit.md)，普通Python启动后台Blender，只对明确要求的单墙height创建新尺寸来源、原生副本及同源上下文，使用现有jsonschema依赖；不连接当前Blender窗口。只有完整receipt及实际回读通过才交成功版本，预览、失败attempt与成功交付分开。
+
 需要DWG读取/转换、图片理解、生图或外部模型生产时，由当前环境的真实工具承担；本包没有附带DWG转换器、生图API或外部供应商密钥。工具不可用时交付可复制任务材料和明确缺口，不假装生产完成。
 
 ## 从任意位置启动

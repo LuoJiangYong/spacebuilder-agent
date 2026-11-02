@@ -1,6 +1,6 @@
 # 户型全流程建模、任务工作台与下游应用实施分析
 
-日期：2026-10-28，2026-10-31更新。状态：F0、F1-A/B与F1-C首批只读上下文已本地验收，证据见[ADR-005](decisions/ADR-005-plan-registration.md)、[F1-A](contracts/F1-A-review.md)、[F1-B](contracts/F1-B-review.md)及[F1-C只读验收](contracts/F1-C-readonly-review.md)。后续获批的[有限参数能力与只读预览](contracts/F1-C-parameter-preview-review.md)也已完成本地验收；有界编辑/精细依赖及后续仍待实施，CI按用户要求继续延期集中后验；早期“本轮仅讨论”按段落日期理解。
+日期：2026-10-28，2026-11-02更新。状态：F0、F1-A/B与F1-C首批只读上下文已有验收，证据见[ADR-005](decisions/ADR-005-plan-registration.md)、[F1-A](contracts/F1-A-review.md)、[F1-B](contracts/F1-B-review.md)及[F1-C只读验收](contracts/F1-C-readonly-review.md)。[有限参数预览](contracts/F1-C-parameter-preview-review.md)之后，本批接通[单墙height有限编辑](contracts/F1-C-bounded-edit-review.md)；通用参数/C3编辑及精细依赖仍待实施。2026-11-02已补齐积压CI，结束延期、恢复逐批核验；早期“本轮仅讨论/CI延期”按段落日期理解。
 
 讨论增补：按用户后续要求，明确统一空间的前置步骤、批次/分组/单项参考选择，以及“AI驱动建模软件”和“调用3D生成模型”的用户入口。此更新只落实实施方案，不表示新路由界面或自动调用已实现。
 
@@ -114,6 +114,8 @@
 2026-10-31 F1-C只读增补：现有[空间上下文](../skills/spacebuilder-agent/references/spatial-context.md)按明确任务/房间范围抽C1、安装面、构件/直接来源与未知，可选核已有原生文件并供两个C2交接实际消费，见[F1-C只读验收](contracts/F1-C-readonly-review.md)。默认context_for行为保持，可选路线已有房间切片与共同构件关联；完整几何邻接/净空、参数能力/有界编辑和局部失效仍未实现，不能把此只读部分当全部F1-C完成。
 
 同日后续批准参数预览：现有[参数能力与只读预览](../skills/spacebuilder-agent/references/parameter-preview.md)针对有证据的有限GN构件识别实际参数/连接，输出保护值、宿主洞口数值约束和共享尺寸使用方；本批结果见[验收](contracts/F1-C-parameter-preview-review.md)。这一增补覆盖上段参数能力的旧状态，不升级为实际编辑、碰撞/净空或依赖失效引擎。工作台后续可消费同一只读结果，当前无新增页面或执行桥。
+
+2026-11-02 CI先补齐后接续[单墙height编辑](contracts/F1-C-bounded-edit-review.md)：单墙独立design尺寸、新版本副本、保护/洞口、操作重放/冲突/显式恢复和同源C2回载形成有限闭环；只读预览仍无apply入口。其余参数/家具实例/精细失效、工作台拖拽/网站等仍按后续批准与实际消费者推进，不把此切片当全F1-C完成。
 
 ### 4.2 用户必须知道的参考准备路线
 

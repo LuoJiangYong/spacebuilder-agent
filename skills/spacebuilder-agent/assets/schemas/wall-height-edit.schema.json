@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object", "additionalProperties": false,
+  "required": ["edit_version", "operation_id", "base_model_sha256", "proposal_digest", "source_policy", "new_scene_revision", "new_measure_id", "new_source_id", "reason"],
+  "properties": {
+    "edit_version": {"const": "1"},
+    "operation_id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,79}$"},
+    "base_model_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "proposal_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "source_policy": {"const": "element_specific"},
+    "new_scene_revision": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,79}$"},
+    "new_measure_id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,79}$"},
+    "new_source_id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,79}$"},
+    "reason": {"type": "string", "minLength": 1, "maxLength": 2000}
+  }
+}

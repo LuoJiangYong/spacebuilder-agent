@@ -41,3 +41,5 @@ python scripts/validate_contracts.py plan.json --task task.json --assembly assem
 [回收与组装](scene-assembly.md)的receive_asset.py核对实际文件哈希和测量报告，输出C3 received；它不计算Normalization，也不自动创建实例。完整组装后由AI记录实际矩阵和检查证据，再用本校验器验证。人工变更按[修改接续](editing-delivery.md)更新相关版本和失效证据，契约0.1保持不变。
 
 [结构参数预览](parameter-preview.md)另用proposal_version/capability_version/preview_version=1，只描述绝对提案、识别结果和未应用预测；不是C1/C2/C3迁移，不加入通用契约校验器。inspect_parameters.py校验提案Schema、原生能力及缓存，绝不按此数据自动改写模型。
+
+[单墙有界编辑](wall-height-edit.md)另用edit_version/receipt_version=1，显式绑定实际基底、提案摘要和单墙独立尺寸策略，保存新0.1 C1/配置及重绑C2；C2的plan_ref仍只含scene_id/scene_revision，project_id维持原字段。它不是C3实例编辑命令，不向核心封闭Schema追加字段。

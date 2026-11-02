@@ -42,3 +42,5 @@ python scripts/inspect_parameters.py plan.json --task a.json --task b.json --con
 CLI每次预览重新读取基底并重建能力清单，必须与提供的缓存逐项相同；自改JSON并重算digest也不被当作原生证据。摘要绑定内容/版本，不是权限或数字签名系统；不要脱离新鲜文件核验直接调用纯数值函数来声称原生能力通过。
 
 读回JSON及可选Markdown，核相同摘要、提案差异、保护值、阻止原因、共享尺寸使用方和未验项，再交用户审阅。此阶段没有建模、重装、导出或工作台操作。需要实际编辑时另明确范围、新源/模型版本、保护项、冲突/重放/恢复和求值验收，再按[修改接续](editing-delivery.md)处理；预览不是应用授权。
+
+已有明确单墙height调整要求且本profile有效时，可接[单墙有界编辑](wall-height-edit.md)，生成独立设计尺寸和新副本；这不改变本脚本只读、无apply入口的约定。
