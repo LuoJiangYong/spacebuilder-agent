@@ -1,6 +1,6 @@
 # 户型全流程建模、任务工作台与下游应用实施分析
 
-日期：2026-10-28，2026-11-02更新。状态：F0、F1-A/B与F1-C首批只读上下文已有验收，证据见[ADR-005](decisions/ADR-005-plan-registration.md)、[F1-A](contracts/F1-A-review.md)、[F1-B](contracts/F1-B-review.md)及[F1-C只读验收](contracts/F1-C-readonly-review.md)。[有限参数预览](contracts/F1-C-parameter-preview-review.md)之后，本批接通[单墙height有限编辑](contracts/F1-C-bounded-edit-review.md)；通用参数/C3编辑及精细依赖仍待实施。2026-11-02已补齐积压CI，结束延期、恢复逐批核验；早期“本轮仅讨论/CI延期”按段落日期理解。
+日期：2026-10-28，2026-11-03更新。状态：F0、F1-A/B与F1-C首批只读上下文已有验收，证据见[ADR-005](decisions/ADR-005-plan-registration.md)、[F1-A](contracts/F1-A-review.md)、[F1-B](contracts/F1-B-review.md)及[F1-C只读验收](contracts/F1-C-readonly-review.md)。[有限参数预览](contracts/F1-C-parameter-preview-review.md)后已有[单墙height有限编辑](contracts/F1-C-bounded-edit-review.md)，最新[F0下游对话知识/模板](contracts/F0-downstream-dialogue-review.md)本地验收见§9.1；通用参数/C3编辑、精细依赖、工作台/下游执行器仍待实施。CI已恢复逐批核精确SHA；早期“本轮仅讨论/CI延期”按段落日期理解。
 
 讨论增补：按用户后续要求，明确统一空间的前置步骤、批次/分组/单项参考选择，以及“AI驱动建模软件”和“调用3D生成模型”的用户入口。此更新只落实实施方案，不表示新路由界面或自动调用已实现。
 
@@ -350,7 +350,7 @@ C1管理空间/设计数值与依据，C2管理生产规格，C3管理真实文�
 
 ## 9. 下游应用选项
 
-2026-11-02用户要求补入“对话式下游选项呈现与简报回读”，规范见§9.1，分步落位见[分步计划§13](stepwise-implementation-plan-2026-10-29.md#13-对话式下游选项与简报回读的同步演进)。本次只将要求落盘；既有F0下游交接指引是基础，专门的对话触发、简报模板及专项走读尚未实施，不以规划文字证明网站/渲染/动画可执行。
+2026-11-02用户要求补入“对话式下游选项呈现与简报回读”，规范见§9.1，分步落位见[分步计划§13](stepwise-implementation-plan-2026-10-29.md#13-对话式下游选项与简报回读的同步演进)。当时仅规划；随后批准的F0源码知识、三段中文模板与12场景专项走读已于2026-11-03本地验收，见[本批记录](contracts/F0-downstream-dialogue-review.md)。没有因此实现网站/渲染/动画或更新运行安装版。
 
 网站预览的逐功能数据、用户交互、分批与运行端验收见[预览专项规划](web-preview-implementation-plan.md)。它以允许的源/派生快照运行，浏览和临时反馈不直接写源；反馈经工作台差异、U5及实际源更新再重新导出。与离线照片级渲染、相机动画分别实施/验收。
 
@@ -366,6 +366,8 @@ C1管理空间/设计数值与依据，C2管理生产规格，C3管理真实文�
 网页交付模式建议为同一工作台的只读展示入口：可以选物、换视角和方案，不带源写入/生成费用权限；需要编辑时进入本地已授权任务。网站发布包不包含本地绝对路径、私有原图、内部任务日志或服务凭据。
 
 ### 9.1 对话式下游选项呈现与简报回读
+
+当前落位：[源码下游交接](../skills/spacebuilder-agent/references/workbench-downstream.md#下游可选结果与当前交接)与[中文模板](../skills/spacebuilder-agent/assets/templates/downstream-brief.md)已经承接本节知识要求；[本地验收](contracts/F0-downstream-dialogue-review.md)区分语义走读、旧CLI与文件/包证据。它不提供新机器契约或下游执行器，后续实际工具/工作台仍按下述消费者要求逐项实施。
 
 用户应在对话中看懂当前成果可以继续做什么、选择后具体会交什么，再按已有决定接续。最小链路为：**识别当前阶段与有效源 → 呈现适用选项/能力状态/推荐理由 → 用户多选、改选或沿用 → 回读中文制作简报 → 处理差异与未决项 → 按已有授权执行或停在准备 → 回读实际成果与分层验证**。制作前的简报复述与制作后的文件/模型技术回读分别验，不能互相代替。
 

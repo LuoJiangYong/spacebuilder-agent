@@ -36,6 +36,7 @@
     "assets/schemas/space-plan.schema.json",
     "assets/schemas/spatial-context-request.schema.json",
     "assets/schemas/wall-height-edit.schema.json",
+    "assets/templates/downstream-brief.md",
     "references/asset-handoff.md",
     "references/asset-inspection.md",
     "references/blender-editability.md",
