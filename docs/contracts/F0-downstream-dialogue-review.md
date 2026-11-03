@@ -1,6 +1,6 @@
 # F0：下游对话、制作简报与成果回读验收
 
-2026-11-02批准并开始，2026-11-03本地验收完成。起点6e5334b07703a0fb33a5636843d1a1ac1e9293ba，main/既定私有远端一致且工作区干净；起点CI已通过。当前结果为源码知识/模板/走读与本地验证，提交后精确SHA CI另核，不用起点绿灯代替。
+2026-11-02批准并开始，2026-11-03本地验收完成。起点6e5334b07703a0fb33a5636843d1a1ac1e9293ba，main/既定私有远端一致且工作区干净。**源码知识/模板/走读本地验收及功能提交CI均通过**：功能SHA为44fc6e1f295af9465a024775f9991fd2c829f0bb，[运行41558559750](https://github.com/LuoJiangYong/spacebuilder-agent/actions/runs/41558559750)，不由起点绿灯代替。本文收口提交仍核自身CI并另存结果。
 
 ## 用户结果与批准边界
 
@@ -63,6 +63,8 @@
 |导出|说明文件/Skill ZIP回读通过；无新GLB/模型或媒体导出|
 |运行端|普通Python源码/隔离CLI通过；新版安装/宿主发现、Blender/浏览器/服务/媒体未新验|
 
-先完成本地验证、范围/diff复核，再提交推送并核精确SHA的两平台jobs、必需步骤/日志及原始annotations；失败先修，结果另记feature-ci.json/closure-ci.json。当前不将历史CI替代新提交，也不将知识验收升级为制作执行。
+功能提交已核run 41558559750/attempt 1：Ubuntu job/check 125663329446、Windows 125663330054均成功，实际日志各106 tests/OK与67文件包，原始annotations各为空；原始run/jobs/check/annotations及日志存feature-ci-evidence，摘要为feature-ci.json。CI只覆盖普通Python/包，不能证明语义走读或下游制作运行。
+
+本次只补验收记录，源码和包hash保持，无需重复本地全量测试；已重核文档/范围/引用及原件/安装保持。本文收口提交仍按精确SHA查两平台jobs、必需步骤/实际日志及原始annotations，另记closure-ci.json/closure-ci-evidence；最终refs和干净状态见final-git-state.json，不把功能绿灯挪用为收口结果。
 
 回退可用本批反向提交恢复源码/模板/白名单和状态说明，保留验收历史及旧包；原模型/安装版无需恢复。交付本批知识、模板、走读、候选与对应CI后停止，不自动进入F1-C实例/其他参数、F2-A或任何下游制作。
