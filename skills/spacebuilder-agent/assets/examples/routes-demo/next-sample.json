@@ -1,0 +1,121 @@
+{
+  "acceptance": [
+    {
+      "check_id": "context",
+      "description": "核同一C1/空间快照与未知；不是生产或安装验收",
+      "method": "metadata",
+      "required": true
+    }
+  ],
+  "asset_anchors": [
+    {
+      "anchor_id": "bottom-a",
+      "frame_id": "asset-local",
+      "geometry": {
+        "normal": [
+          0,
+          0,
+          1
+        ],
+        "point": [
+          0,
+          0,
+          0
+        ],
+        "type": "plane"
+      },
+      "kind": "plane",
+      "measure_refs": [
+        "context-a-height"
+      ],
+      "owner_id": "next-sample",
+      "source_refs": []
+    }
+  ],
+  "asset_id": "next-sample",
+  "batch_id": "context-readonly",
+  "category": "furniture",
+  "contract_version": "0.1",
+  "deliverables": {
+    "preferred": [
+      "independent_glb"
+    ],
+    "required": [
+      "editable_blend"
+    ]
+  },
+  "design_revision": "d1",
+  "exclusions": [
+    "仅为只读上下文消费者验证夹具，本批不生成模型",
+    "内联设计值非189事实或用户确认；未知高度不得填0"
+  ],
+  "installation": [
+    {
+      "method": "anchor_distance",
+      "relation": "on_floor",
+      "source_anchor": "bottom-a",
+      "target_anchor": "floor-top",
+      "tolerance": null
+    }
+  ],
+  "intent": "design",
+  "label": "另一工作批的合成任务（勿生产）",
+  "parts": [],
+  "plan_ref": {
+    "scene_id": "plan-room",
+    "scene_revision": "space-r3"
+  },
+  "priority": "A",
+  "production": {
+    "route": "direct_blender",
+    "status": "planned",
+    "tool_preference": "Blender"
+  },
+  "project_id": "synthetic-registration",
+  "protected_dimensions": [
+    "height"
+  ],
+  "reference_generation": {
+    "choice": "off",
+    "effective_choice": "off",
+    "requested_views": [],
+    "specificity": "asset",
+    "status": "not_requested"
+  },
+  "references": [],
+  "target_dimensions": {
+    "depth": {
+      "basis": "design",
+      "confirmation": "unconfirmed",
+      "measure_id": "context-a-depth",
+      "quantity": "length",
+      "reason": "只读消费者夹具的独立设计提案，非原图/189/用户确认",
+      "source_refs": [],
+      "unit": "m",
+      "value": 0.4
+    },
+    "height": {
+      "basis": "unknown",
+      "confirmation": "unconfirmed",
+      "measure_id": "context-a-height",
+      "quantity": "length",
+      "reason": "未给高度，保留未知",
+      "source_refs": [],
+      "unit": "m",
+      "value": null
+    },
+    "width": {
+      "basis": "design",
+      "confirmation": "unconfirmed",
+      "measure_id": "context-a-width",
+      "quantity": "length",
+      "reason": "只读消费者夹具的独立设计提案，非原图/189/用户确认",
+      "source_refs": [],
+      "unit": "m",
+      "value": 0.6
+    }
+  },
+  "task_id": "next-sample-task",
+  "task_revision": "t1",
+  "unresolved": []
+}

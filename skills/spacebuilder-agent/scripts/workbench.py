@@ -6,8 +6,10 @@ import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
+import re
 import secrets
 import sys
+from urllib.parse import parse_qs, urlsplit
 
 from jsonschema import Draft202012Validator
 
@@ -228,13 +230,14 @@ def load_snapshot(output):
     return snapshot
 
 
-def html(snapshot):
+def html(snapshot, *, route_editing=False):
     ui = ASSETS / 'workbench'
     css = (ui / 'workbench.css').read_text(encoding='utf-8')
     js = (ui / 'workbench.js').read_text(encoding='utf-8')
+    route_js = (ui / 'routes.js').read_text(encoding='utf-8')
     def csp_hash(content):
         return base64.b64encode(hashlib.sha256(content.encode('utf-8')).digest()).decode('ascii')
-    policy = ("default-src 'none'; script-src 'sha256-" + csp_hash(js) + "'; style-src 'sha256-" + csp_hash(css) +
+    policy = ("default-src 'none'; script-src 'sha256-" + csp_hash(js) + "' 'sha256-" + csp_hash(route_js) + "'; style-src 'sha256-" + csp_hash(css) +
               "'; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'")
     data = encoded(snapshot).decode('utf-8').replace('<', '\\u003c').replace('>', '\\u003e').replace('&', '\\u0026')
     template = (ui / 'index.html').read_text(encoding='utf-8')
@@ -242,8 +245,8 @@ def html(snapshot):
     parts = template.split('<!-- WORKBENCH_DATA -->')
     if len(parts) != 2:
         raise ValueError('Invalid page template')
-    before = parts[0].replace('<!-- WORKBENCH_POLICY -->', policy).replace('/* WORKBENCH_CSS */', css)
-    after = parts[1].replace('/* WORKBENCH_JS */', js)
+    before = parts[0].replace('<!-- WORKBENCH_POLICY -->', policy).replace('/* WORKBENCH_CSS */', css).replace('<!-- WORKBENCH_ROUTE_MODE -->', 'enabled' if route_editing else 'disabled')
+    after = parts[1].replace('/* WORKBENCH_ROUTES_JS */', route_js).replace('/* WORKBENCH_JS */', js)
     return before + data + after
 
 
@@ -259,10 +262,12 @@ def build(project_file, root, output):
     return snapshot
 
 
-def make_server(output, root, port=0):
+def make_server(output, root, port=0, *, route_store=None):
     snapshot = load_snapshot(output)
     root = Path(root).resolve()
-    page = html(snapshot).encode('utf-8')
+    from route_plan import RouteConflict, RouteStore, parse
+    routes = RouteStore(snapshot, root, route_store) if route_store is not None else None
+    page = html(snapshot, route_editing=routes is not None).encode('utf-8')
     token = secrets.token_urlsafe(24)
 
     class Handler(BaseHTTPRequestHandler):
@@ -280,22 +285,68 @@ def make_server(output, root, port=0):
             self.end_headers()
             self.wfile.write(data)
 
-        def do_GET(self):
+        def allowed(self):
             host = '127.0.0.1:' + str(self.server.server_port)
-            if (self.headers.get('Host') != host or
-                self.headers.get('Origin', 'http://' + host) != 'http://' + host or
-                self.headers.get('Sec-Fetch-Site') == 'cross-site'):
+            return (self.headers.get('Host') == host and
+                    self.headers.get('Origin', 'http://' + host) == 'http://' + host and
+                    self.headers.get('Sec-Fetch-Site') != 'cross-site')
+
+        def route_error(self, exc):
+            self.respond(409 if isinstance(exc,RouteConflict) else 400,
+                         encoded(dict(error=str(exc),mode='preparation_only')), 'application/json; charset=utf-8')
+
+        def do_GET(self):
+            if not self.allowed():
                 return self.respond(403)
             if self.path == '/' + token + '/':
                 return self.respond(200, page, 'text/html; charset=utf-8')
             if self.path == '/' + token + '/health':
                 return self.respond(200, encoded(health(snapshot, root)), 'application/json; charset=utf-8')
+            parsed = urlsplit(self.path)
+            if routes is not None and parsed.path == '/' + token + '/routes':
+                try:
+                    query = parse_qs(parsed.query,keep_blank_values=True,max_num_fields=2)
+                    if set(query)!={'task'} or len(query['task'])!=1:
+                        raise ValueError('Explicit task query required')
+                    result = routes.state(query['task'][0])
+                    return self.respond(200,encoded(result),'application/json; charset=utf-8')
+                except (ValueError,OSError) as exc:
+                    return self.route_error(exc)
             self.respond(404)
 
         def do_POST(self):
+            if routes is None:
+                return self.respond(405)
+            if not self.allowed():
+                return self.respond(403)
+            action = self.path.removeprefix('/' + token + '/routes/')
+            if self.path != '/' + token + '/routes/' + action or action not in ('preview','save','export'):
+                return self.respond(404)
+            try:
+                length = int(self.headers.get('Content-Length','0'))
+                if not 0 < length <= 262144 or self.headers.get('Transfer-Encoding') or self.headers.get('Content-Type','').split(';')[0]!='application/json':
+                    raise ValueError('Bounded JSON request required')
+                self.connection.settimeout(5)
+                payload = parse(self.rfile.read(length).decode('utf-8'))
+                required = {'task_id','expected_revision'} if action=='export' else {'task_id','draft'} | ({'expected_revision'} if action=='save' else set())
+                if not isinstance(payload,dict) or set(payload)!=required:
+                    raise ValueError('Unsupported route request fields')
+                if 'expected_revision' in payload and payload['expected_revision'] is not None and not re.fullmatch('[a-f0-9]{64}',str(payload['expected_revision'])):
+                    raise ValueError('Invalid expected revision')
+                if action=='preview':
+                    result = routes.preview(payload['task_id'],payload['draft'])
+                elif action=='save':
+                    result = routes.save(payload['task_id'],payload['draft'],payload['expected_revision'])
+                else:
+                    result = routes.export(payload['task_id'],payload['expected_revision'])
+                self.respond(200,encoded(result),'application/json; charset=utf-8')
+            except (ValueError,OSError) as exc:
+                self.route_error(exc)
+
+        def do_PUT(self):
             self.respond(405)
 
-        do_PUT = do_DELETE = do_PATCH = do_POST
+        do_DELETE = do_PATCH = do_PUT
 
     server = ThreadingHTTPServer(('127.0.0.1', port), Handler)
     server.daemon_threads = True
@@ -314,6 +365,7 @@ def main():
         child.add_argument('output', type=Path)
         if name == 'serve':
             child.add_argument('--port', type=int, default=0)
+            child.add_argument('--route-store',type=Path)
     for child in (create, *[commands.choices[n] for n in ('check', 'serve')]):
         child.add_argument('--project-root', type=Path, required=True)
     args = parser.parse_args()
@@ -327,8 +379,8 @@ def main():
             print(encoded(current).decode('utf-8'), end='')
             return int(bool(changed(snapshot, current)))
         else:
-            server = make_server(args.output, args.project_root, args.port)
-            print(json.dumps(dict(url=server.workbench_url, mode='read_only', stop='Ctrl+C')), flush=True)
+            server = make_server(args.output, args.project_root, args.port, route_store=args.route_store)
+            print(json.dumps(dict(url=server.workbench_url, mode='route_preparation' if args.route_store else 'read_only', stop='Ctrl+C')), flush=True)
             try:
                 server.serve_forever()
             except KeyboardInterrupt:

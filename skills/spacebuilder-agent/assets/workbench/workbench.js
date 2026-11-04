@@ -4,6 +4,7 @@
   const $ = id => document.getElementById(id);
   const cacheKey = `spacebuilder-workbench:${data.project_ref}:${data.snapshot_sha256}`;
   const memories = new Map();
+  const routeUI = window.SpacebuilderRoutes.create();
   let state = {}, currentHealth = null, healthError = '', busy = false;
   function node(tag, text, className) {
     const item = document.createElement(tag);
@@ -32,7 +33,7 @@
     if (!rooms(t).some(r => r.space_id === state.space)) state.space = rooms(t)[0]?.space_id || '';
     if (!t.instances.some(i => i.instance.instance_id === state.instance && i.instance.room_ref === state.space)) state.instance = '';
     if (!t.sources.some(s => s.source_id === state.source)) state.source = t.sources[0]?.source_id || '';
-    if (!['space','sources'].includes(state.view)) state.view = 'space';
+    if (!['space','sources',...(routeUI.enabled?['routes']:[])].includes(state.view)) state.view = 'space';
   }
   function button(text, action, selected=false, className='') {
     const item = node('button', text, className);
@@ -53,7 +54,7 @@
   function renderDirectory(t) {
     const area = $('directory'); area.replaceChildren();
     for (const room of rooms(t)) {
-      const b = button(room.label, () => setRoute({space:room.space_id,instance:''}), state.space === room.space_id && !state.instance);
+      const b = button(room.label, () => setRoute({space:room.space_id,instance:'',view:state.view==='routes'?'space':state.view}), state.space === room.space_id && !state.instance);
       b.dataset.focusKey=`room:${room.space_id}`;
       b.append(node('small',room.space_id)); area.append(b);
       for (const [index,entry] of t.instances.filter(i => i.instance.room_ref === room.space_id).entries()) {
@@ -200,11 +201,15 @@
     $('version').textContent=t.plan?`${t.plan.project_id} / ${t.plan.scene_id} · ${t.plan.scene_revision}`:'项目输入读取失败 · 未生成空间依据';
     $('space-view').setAttribute('aria-pressed',String(state.view==='space'));
     $('source-view').setAttribute('aria-pressed',String(state.view==='sources'));
+    $('routes-view').setAttribute('aria-pressed',String(state.view==='routes'));
     renderDirectory(t); $('errors').replaceChildren();
     for (const error of t.errors) $('errors').append(node('p',error,'notice error'));
-    $('content').replaceChildren();
-    if (!t.plan) { $('content').append(empty('任务暂不可读','保留原文件与失败原因；其他任务可以继续查看。修正输入后请生成新的快照。')); $('inspector').replaceChildren(node('h2','未加载空间')); }
-    else { if (state.view==='sources') renderSources(t); else renderSpace(t); renderInspector(t); }
+    if (state.view==='routes' && t.plan) routeUI.show(t);
+    else {
+      routeUI.hide(); $('content').replaceChildren();
+      if (!t.plan) { $('content').append(empty('任务暂不可读','保留原文件与失败原因；其他任务可以继续查看。修正输入后请生成新的快照。')); $('inspector').replaceChildren(node('h2','未加载空间')); }
+      else { if (state.view==='sources') renderSources(t); else renderSpace(t); renderInspector(t); }
+    }
     renderIssues(t); showHealth(); saveCache();
     if (focusKey) [...document.querySelectorAll('[data-focus-key]')].find(el=>el.dataset.focusKey===focusKey)?.focus({preventScroll:true});
   }
@@ -229,6 +234,15 @@
   $('task-select').addEventListener('change',()=> { const id=$('task-select').value; state=memories.get(id) || {task:id,view:'space'}; setRoute({task:id}); refresh(); });
   $('space-view').addEventListener('click',()=>setRoute({view:'space'}));
   $('source-view').addEventListener('click',()=>setRoute({view:'sources'}));
+  $('routes-view').hidden=!routeUI.enabled;
+  if (routeUI.enabled) {
+    document.title='spacebuilder · 路线准备工作台';
+    $('workbench-mode').textContent='路线草稿 · 源只读';
+    document.querySelector('.sidebar-note').textContent='只保存项目路线草稿与准备说明；C1/C2/C3和模型保持只读。';
+    const batchRow=[...$('workflow').children].find(el=>el.firstChild.textContent==='批次与路线');
+    if (batchRow) batchRow.querySelector('span').textContent='草稿选择/保存/准备交接；未生产';
+  }
+  $('routes-view').addEventListener('click',()=>setRoute({view:'routes'}));
   $('refresh').addEventListener('click',refresh);
   window.addEventListener('hashchange',()=> { state=Object.fromEntries(new URLSearchParams(location.hash.slice(1))); render(); });
   window.addEventListener('focus',refresh);

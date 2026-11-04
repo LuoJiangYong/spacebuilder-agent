@@ -4,6 +4,8 @@
 
 ## 项目记录与来源
 
+需选择批次参考/3D生产方式、继承例外并保存中文准备交接时，读[项目路线草稿](batch-routes.md)。只有显式--route-store模式开放项目侧草稿写入；本页不带参数的F2-A入口继续只读，不写C1/C2/C3或模型。
+
 按[工程输入说明](../assets/schemas/workbench-project.schema.json)准备项目侧JSON，可从[合成任务记录](../assets/examples/workbench-demo/project.json)改起。`workbench_version=1`只描述输入路由；C1/C2/C3仍为0.1，不把工作台状态、路线或编辑字段塞进原契约。
 
 - `workbench_task_id`是工作台接续任务ID，独立于C2生产任务ID；`label`为中文显示，`default_task`引用已有接续任务。

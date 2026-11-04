@@ -155,3 +155,28 @@ footer { display: flex; justify-content: space-between; gap: 16px; margin-top: 2
   .map-label { fill: CanvasText; }
   .selected-label { fill: HighlightText; }
 }
+.route-workspace { min-width: 0; }
+.route-workspace > h2 { margin-bottom: 8px; }
+.route-workspace > .subtle { margin-bottom: 16px; }
+.route-editor { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
+.route-editor label { display: grid; gap: 6px; min-width: 0; font-size: 12px; color: var(--secondary); }
+.route-editor select { width: 100%; min-width: 0; color: var(--ink); font-size: 14px; }
+.route-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+.route-actions button:disabled { opacity: .6; }
+.route-asset { display: flex; align-items: flex-start; gap: 8px; }
+.route-asset input { flex-shrink: 0; margin: 10px 0; }
+.route-asset button { text-align: left; padding: 4px 6px; white-space: normal; overflow-wrap: anywhere; }
+.route-workspace table { min-width: 640px; }
+.route-workspace table th:first-child { width: 32%; }
+.route-workspace table td { padding: 12px; }
+.route-workspace table td p { margin-bottom: 4px; }
+.route-workspace table small { margin-top: 4px; }
+.route-warning { color: var(--warning); font-size: 12px; margin-top: 8px; }
+.route-differences { margin-top: 16px; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); overflow-wrap: anywhere; }
+.route-differences ul { padding-left: 20px; }
+.route-differences li { margin: 8px 0; font-size: 12px; }
+.route-brief:empty { display: none; }
+.route-brief { margin-top: 16px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow-wrap: anywhere; }
+.route-brief pre { max-height: 480px; overflow: auto; padding: 12px; border: 1px solid var(--edge); border-radius: 8px; }
+@container task-page (max-width: 580px) { .route-editor { grid-template-columns: minmax(0,1fr); } }
+@media (max-width: 680px) { .route-editor { grid-template-columns: minmax(0,1fr); } }

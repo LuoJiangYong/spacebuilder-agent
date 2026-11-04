@@ -77,6 +77,14 @@
     "scripts/register_plan.py",
     "scripts/requirements.txt",
     "scripts/validate_contracts.py",
-    "scripts/workbench.py"
+    "scripts/workbench.py",
+    "assets/examples/routes-demo/next-sample.json",
+    "assets/examples/routes-demo/project.json",
+    "assets/examples/routes-demo/protected-sample.json",
+    "assets/schemas/route-plan.schema.json",
+    "assets/templates/batch-route-brief.md",
+    "assets/workbench/routes.js",
+    "references/batch-routes.md",
+    "scripts/route_plan.py"
   ]
 }

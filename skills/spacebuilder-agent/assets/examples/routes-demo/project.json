@@ -1,0 +1,50 @@
+{
+  "workbench_version": "1",
+  "label": "合成双路线与继承例外",
+  "default_task": "routes-main",
+  "tasks": [
+    {
+      "workbench_task_id": "routes-main",
+      "label": "本批三资产：继承、例外与已有记录保护",
+      "plan": "space-base-demo/plan.json",
+      "package_root": "space-base-demo",
+      "space_ids": [
+        "room-a"
+      ],
+      "assets": [
+        {
+          "task": "spatial-context-demo/consumer-a.json"
+        },
+        {
+          "task": "spatial-context-demo/consumer-b.json"
+        },
+        {
+          "task": "routes-demo/protected-sample.json"
+        }
+      ]
+    },
+    {
+      "workbench_task_id": "routes-next",
+      "label": "同项目另一工作批：验证默认共享与局部例外",
+      "plan": "space-base-demo/plan.json",
+      "package_root": "space-base-demo",
+      "space_ids": [
+        "room-a"
+      ],
+      "assets": [
+        {
+          "task": "routes-demo/next-sample.json"
+        }
+      ]
+    },
+    {
+      "workbench_task_id": "routes-photo",
+      "label": "独立资料任务：暂无C2或模型",
+      "plan": "workbench-demo/photo-plan.json",
+      "space_ids": [
+        "photo-room"
+      ],
+      "assets": []
+    }
+  ]
+}

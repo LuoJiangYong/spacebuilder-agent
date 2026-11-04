@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object", "additionalProperties": false,
+  "required": ["route_plan_version", "project_id", "source_key", "project_defaults", "batches"],
+  "properties": {
+    "route_plan_version": {"const": "1"},
+    "project_id": {"type": "string", "minLength": 1},
+    "source_key": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "project_defaults": {"$ref": "#/$defs/choices"},
+    "batches": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object", "additionalProperties": false,
+        "required": ["batch_defaults", "asset_overrides", "included_tasks"],
+        "properties": {
+          "batch_defaults": {"$ref": "#/$defs/choices"},
+          "asset_overrides": {"type": "object", "additionalProperties": {"$ref": "#/$defs/choices"}},
+          "included_tasks": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "choices": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "reference_modes": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"enum": ["restore", "blueprint", "multiview", "reuse_only", "undecided"]}},
+        "image_generation": {"enum": ["off", "on", "undecided"]},
+        "production_route": {"enum": ["direct_blender", "external_manual", "existing_asset", "hybrid", "auto_service", "other_software", "undecided"]}
+      }
+    }
+  }
+}
