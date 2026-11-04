@@ -1,8 +1,8 @@
 # 单任务可唤起、覆盖全流程的工作台实施规划
 
-日期：2026-10-29。状态：待实施。依据[主方案](skill-full-workflow-implementation-analysis-2026-10-28.md)、[逐素材分析](workbench-web-reference-analysis-2026-10-29.md)及[用户门禁](workflow-user-routes-and-gates.md)。W编号为工作台功能切片，映射原F阶段，不另建一套开发/生产状态。
+日期：2026-10-29，2026-11-03更新。状态：F2-A最小只读W0/W1切片已完成本地验收，见[F2-A记录](contracts/F2-A-workbench-review.md)；其余范围仍为规划。依据[主方案](skill-full-workflow-implementation-analysis-2026-10-28.md)、[逐素材分析](workbench-web-reference-analysis-2026-10-29.md)及[用户门禁](workflow-user-routes-and-gates.md)。W编号为工作台功能切片，映射原F阶段，不另建一套开发/生产状态。
 
-界面设计增补：共用规范见[DESIGN初稿](../DESIGN.md)，页面/交互见[工作台设计](design/workbench.md)，采用依据见[两组设计资料分析](design-reference-analysis-2026-10-29.md)。苹果启发的有限磨砂控制层与瑞士式栅格/排版用于同一全流程工作台；本文仍负责功能/数据/验收，不重复维护视觉tokens。没有启动前端实现。
+界面设计增补：共用规范见[DESIGN初稿](../DESIGN.md)，页面/交互见[工作台设计](design/workbench.md)，采用依据见[两组设计资料分析](design-reference-analysis-2026-10-29.md)。苹果启发的有限磨砂控制层与瑞士式栅格/排版用于同一全流程工作台；本文仍负责功能/数据/验收，不重复维护视觉tokens。当前仅有[只读页面与接续入口](../skills/spacebuilder-agent/references/workbench-readonly.md)，没有全流程执行前端。
 
 ## 1. 产品结果与边界
 

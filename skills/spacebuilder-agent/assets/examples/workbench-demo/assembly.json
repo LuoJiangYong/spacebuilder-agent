@@ -1,0 +1,239 @@
+{
+  "contract_version": "0.1",
+  "project_id": "synthetic-registration",
+  "receipt_id": "synthetic-workbench-receipt",
+  "task_ref": {
+    "task_id": "context-a-task",
+    "task_revision": "t1",
+    "design_revision": "d1"
+  },
+  "asset_id": "context-a",
+  "asset_revision": "a1",
+  "source_files": [
+    {
+      "file_ref": "resource:synthetic-model-not-provided",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "format": "glb"
+    }
+  ],
+  "source_frame": {
+    "forward": "-Y",
+    "frame_id": "synthetic-source",
+    "right_handed": true,
+    "scale_status": "known",
+    "unit": "m",
+    "up": "Z"
+  },
+  "normalized_frame": {
+    "forward": "-Y",
+    "frame_id": "asset-local",
+    "right_handed": true,
+    "scale_status": "known",
+    "unit": "m",
+    "up": "Z"
+  },
+  "normalization": {
+    "from_frame": "synthetic-source",
+    "to_frame": "asset-local",
+    "matrix": [
+      [
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        1
+      ]
+    ],
+    "applied_by": "pipeline",
+    "already_applied": true,
+    "target_origin": [
+      0,
+      0,
+      0
+    ],
+    "evidence_ref": "resource:synthetic-registration-only"
+  },
+  "instances": [
+    {
+      "instance_id": "sample-instance-a",
+      "asset_ref": {
+        "asset_id": "context-a",
+        "asset_revision": "a1"
+      },
+      "room_ref": "room-a",
+      "plan_ref": {
+        "scene_id": "plan-room",
+        "scene_revision": "space-r3"
+      },
+      "fit": {
+        "from_frame": "asset-local",
+        "to_frame": "asset-fit",
+        "matrix": [
+          [
+            1,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            1
+          ]
+        ]
+      },
+      "placement": {
+        "from_frame": "asset-fit",
+        "to_frame": "scene",
+        "matrix": [
+          [
+            1,
+            0,
+            0,
+            0.8
+          ],
+          [
+            0,
+            1,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            1,
+            0.3
+          ],
+          [
+            0,
+            0,
+            0,
+            1
+          ]
+        ]
+      },
+      "instance_revision": "i1"
+    },
+    {
+      "instance_id": "sample-instance-b",
+      "asset_ref": {
+        "asset_id": "context-a",
+        "asset_revision": "a1"
+      },
+      "room_ref": "room-a",
+      "plan_ref": {
+        "scene_id": "plan-room",
+        "scene_revision": "space-r3"
+      },
+      "fit": {
+        "from_frame": "asset-local",
+        "to_frame": "asset-fit",
+        "matrix": [
+          [
+            1,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            1
+          ]
+        ]
+      },
+      "placement": {
+        "from_frame": "asset-fit",
+        "to_frame": "scene",
+        "matrix": [
+          [
+            1,
+            0,
+            0,
+            2.5
+          ],
+          [
+            0,
+            1,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            1,
+            0.3
+          ],
+          [
+            0,
+            0,
+            0,
+            1
+          ]
+        ]
+      },
+      "instance_revision": "i1"
+    }
+  ],
+  "checks": [
+    {
+      "check_id": "context",
+      "status": "not_checked",
+      "reason": "仅合成实例登记；未生产或校准模型",
+      "plan_ref": {
+        "scene_id": "plan-room",
+        "scene_revision": "space-r3"
+      },
+      "asset_revision": "a1"
+    }
+  ],
+  "user_review": {
+    "status": "pending"
+  },
+  "outputs": [],
+  "issues": [],
+  "lifecycle": "received"
+}

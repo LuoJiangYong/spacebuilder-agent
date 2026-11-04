@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="data:,">
+  <meta http-equiv="Content-Security-Policy" content="<!-- WORKBENCH_POLICY -->">
+  <title>spacebuilder · 只读工作台</title>
+  <style>/* WORKBENCH_CSS */</style>
+</head>
+<body>
+  <a class="skip" href="#main">跳到任务内容</a>
+  <header class="topbar glass">
+    <div class="brand">spacebuilder<span>任务工作台</span></div>
+    <span class="mode">只读</span>
+    <div class="preferences">
+      <label>外观 <select id="theme" aria-label="界面外观"><option value="light">浅色</option><option value="dark">深色</option></select></label>
+      <label><input id="solid" type="checkbox"> 降低透明度</label>
+    </div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar" aria-label="任务与空间目录">
+      <p class="section-label" id="project-label"></p>
+      <label class="field-label" for="task-select">当前任务</label>
+      <select id="task-select"></select>
+      <nav class="workspace-nav" aria-label="当前工作区">
+        <button id="space-view" class="nav-button" type="button">空间概览</button>
+        <button id="source-view" class="nav-button" type="button">资料与来源</button>
+      </nav>
+      <div class="directory"><h2>房间与实例</h2><div id="directory"></div></div>
+      <details class="workflow"><summary>完整流程与能力</summary><div id="workflow"></div></details>
+      <p class="sidebar-note">任务记录保存在项目快照。此页面只查看，不修改工程或生产状态。</p>
+    </aside>
+    <main id="main" tabindex="-1">
+      <div class="heading-row"><div><p id="version" class="version"></p><h1 id="task-title"></h1></div><button id="refresh" class="primary" type="button">核对源文件</button></div>
+      <div id="health" class="notice" role="status" aria-live="polite">正在核对本地来源…</div>
+      <div id="errors" aria-live="polite"></div>
+      <div class="content-grid">
+        <section class="content" aria-label="任务内容"><div id="content"></div></section>
+        <aside id="inspector" class="inspector" aria-label="当前对象与依据"></aside>
+      </div>
+      <details id="issues-panel" class="evidence"><summary>未决项与验证边界</summary><div id="issues"></div></details>
+      <footer><span id="snapshot-info"></span><span>本地资料与空间</span></footer>
+    </main>
+  </div>
+  <noscript><p class="notice">页面需要JavaScript显示只读记录。可直接读取同目录snapshot.json；未运行任何生产任务。</p></noscript>
+  <script id="workbench-data" type="application/json"><!-- WORKBENCH_DATA --></script>
+  <script>/* WORKBENCH_JS */</script>
+</body>
+</html>

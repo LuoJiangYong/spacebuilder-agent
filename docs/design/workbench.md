@@ -1,6 +1,6 @@
 # 工作台页面与交互设计初稿
 
-日期：2026-10-29。状态：文字线框与交互规格，未实现、未完成用户视觉验收。视觉规则引用[DESIGN](../../DESIGN.md)，全流程范围引用[工作台实施规划](../task-workbench-implementation-plan.md)，参考取舍见[资料分析](../design-reference-analysis-2026-10-29.md)。不新增生产状态或确认协议。
+日期：2026-10-29，2026-11-03更新。状态：F2-A任务/资料/空间只读页已按本规范完成本地验收，见[F2-A记录](../contracts/F2-A-workbench-review.md)；其他页面仍为文字线框，用户视觉采用未确认。视觉规则引用[DESIGN](../../DESIGN.md)，全流程范围引用[工作台实施规划](../task-workbench-implementation-plan.md)，参考取舍见[资料分析](../design-reference-analysis-2026-10-29.md)。不新增生产状态或确认协议。
 
 ## 1. 工作台外壳与导航
 

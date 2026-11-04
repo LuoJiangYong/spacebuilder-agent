@@ -1,0 +1,24 @@
+{
+  "workbench_version": "1",
+  "label": "合成空间 · 资料与任务",
+  "default_task": "room-review",
+  "tasks": [
+    {
+      "workbench_task_id": "room-review",
+      "label": "合成房间的资料、空间与重复实例核对",
+      "plan": "space-base-demo/plan.json",
+      "package_root": "space-base-demo",
+      "space_ids": ["room-a"],
+      "assets": [
+        {"task": "spatial-context-demo/consumer-a.json", "assembly": "workbench-demo/assembly.json"}
+      ]
+    },
+    {
+      "workbench_task_id": "photo-intake",
+      "label": "仅有资料线索的局部房间：尺寸、边界与模型均待补充",
+      "plan": "workbench-demo/photo-plan.json",
+      "space_ids": ["photo-room"],
+      "assets": []
+    }
+  ]
+}

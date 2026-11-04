@@ -1,0 +1,75 @@
+{
+  "contract_version": "0.1",
+  "project_id": "synthetic-photo-intake",
+  "scene_id": "photo-scene",
+  "scene_revision": "r1",
+  "intent": "reconstruct",
+  "scope": {
+    "spaces": [
+      "photo-room"
+    ],
+    "result": "合成无模型接续，不提供真实照片或精确尺寸"
+  },
+  "coordinate_frame": {
+    "frame_id": "scene",
+    "unit": "relative",
+    "up": "Z",
+    "forward": "-Y",
+    "right_handed": true,
+    "scale_status": "unknown"
+  },
+  "sources": [
+    {
+      "source_id": "photo-note",
+      "kind": "user_statement",
+      "description": "只有资料线索的合成陈述；未读到实际照片"
+    }
+  ],
+  "spaces": [
+    {
+      "space_id": "photo-room",
+      "label": "边界与尺寸未知的局部房间",
+      "boundary": null,
+      "frame_id": "scene",
+      "source_refs": [
+        "photo-note"
+      ]
+    }
+  ],
+  "elements": [
+    {
+      "element_id": "unknown-wall",
+      "kind": "wall",
+      "space_refs": [
+        "photo-room"
+      ],
+      "geometry": null,
+      "measure_refs": [
+        "unknown-height"
+      ]
+    }
+  ],
+  "measures": [
+    {
+      "measure_id": "unknown-height",
+      "quantity": "length",
+      "value": null,
+      "unit": "relative",
+      "basis": "unknown",
+      "source_refs": [],
+      "confirmation": "unconfirmed"
+    }
+  ],
+  "anchors": [],
+  "unresolved": [
+    {
+      "issue_id": "need-photo-scale",
+      "object_id": "photo-room",
+      "reason": "原始照片、标尺和模型未提供",
+      "blocks": [
+        "precise_installation"
+      ],
+      "resolution": "保留未知；只读资料接续可继续"
+    }
+  ]
+}

@@ -2,6 +2,8 @@
 
 日期：2026-10-29。状态：设计初稿，供下一轮线框与实现使用；尚无新产品界面或浏览器验收。用户明确方向为苹果设计美学＋瑞士风格，包含磨砂玻璃。以下数值是本项目候选值，不是苹果官方数值，也不是空间尺寸。
 
+2026-11-03接续：最小F2-A只读工作台已按本文实现，具体浏览器/失败与视觉证据见[F2-A验收](docs/contracts/F2-A-workbench-review.md)。上段及下文“本轮/尚未”保留2026-10-29设计准备时点；新增页面不代表全部组件、源编辑、3D预览或用户视觉采用完成。只读页不需要路线编辑线框来伪装F2-B已实现。
+
 ## 1. 职责与读取入口
 
 本文件定义共用视觉语言、组件状态、交互原则与设计验收；[工作台设计](docs/design/workbench.md)和[预览设计](docs/design/web-preview.md)分别定义页面。功能与批次依[主实施分析](docs/skill-full-workflow-implementation-analysis-2026-10-28.md)、[工作台实施规划](docs/task-workbench-implementation-plan.md)和[预览实施规划](docs/web-preview-implementation-plan.md)；决定与授权依[用户路由与门禁](docs/workflow-user-routes-and-gates.md)，字段/版本仍以有效契约和真实能力为准。
