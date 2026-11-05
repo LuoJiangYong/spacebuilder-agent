@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object", "additionalProperties": false,
+  "required": ["preparation_version", "source_key", "workbench_task_id", "assets"],
+  "properties": {
+    "preparation_version": {"const": "1"},
+    "source_key": {"$ref": "#/$defs/hash"},
+    "workbench_task_id": {"type": "string", "minLength": 1},
+    "assets": {"type": "object", "additionalProperties": {"$ref": "#/$defs/asset"}}
+  },
+  "$defs": {
+    "hash": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "view": {"enum": ["hero", "front", "side", "top", "back", "material", "parts"]},
+    "asset": {
+      "type": "object", "additionalProperties": false,
+      "required": ["tool_choice", "tool_preference", "requested_views", "part_routes", "reuse_file", "reuse_sha256", "candidates", "adopted_ids", "adopted_binding"],
+      "properties": {
+        "tool_choice": {"enum": ["inherit", "clear", "set"]},
+        "tool_preference": {"type": "string", "maxLength": 160},
+        "requested_views": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/view"}},
+        "part_routes": {"type": "object", "additionalProperties": {"enum": ["direct_blender", "external_manual", "existing_asset"]}},
+        "reuse_file": {"type": "string"},
+        "reuse_sha256": {"type": "string", "pattern": "^([a-f0-9]{64})?$"},
+        "candidates": {"type": "array", "maxItems": 32, "items": {"$ref": "#/$defs/candidate"}},
+        "adopted_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+        "adopted_binding": {"type": "string", "pattern": "^([a-f0-9]{64})?$"}
+      }
+    },
+    "candidate": {
+      "type": "object", "additionalProperties": false,
+      "required": ["candidate_id", "file_ref", "sha256", "view", "origin", "design_revision", "spec_sha256", "reviewer", "notes", "checks"],
+      "properties": {
+        "candidate_id": {"type": "string", "minLength": 1},
+        "file_ref": {"type": "string", "minLength": 1},
+        "sha256": {"$ref": "#/$defs/hash"},
+        "view": {"$ref": "#/$defs/view"},
+        "origin": {"enum": ["original", "generated"]},
+        "design_revision": {"type": "string", "minLength": 1},
+        "spec_sha256": {"$ref": "#/$defs/hash"},
+        "reviewer": {"type": "string", "maxLength": 160},
+        "notes": {"type": "string", "maxLength": 4000},
+        "checks": {
+          "type": "object", "additionalProperties": false,
+          "required": ["coverage", "direction", "silhouette", "parts", "openings", "materials", "inference"],
+          "properties": {
+            "coverage": {"$ref": "#/$defs/check"}, "direction": {"$ref": "#/$defs/check"},
+            "silhouette": {"$ref": "#/$defs/check"}, "parts": {"$ref": "#/$defs/check"},
+            "openings": {"$ref": "#/$defs/check"}, "materials": {"$ref": "#/$defs/check"},
+            "inference": {"$ref": "#/$defs/check"}
+          }
+        }
+      }
+    },
+    "check": {"enum": ["passed", "failed", "not_checked"]}
+  }
+}

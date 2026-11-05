@@ -1,0 +1,33 @@
+{
+  "workbench_version": "1",
+  "label": "完整生产准备合成示例（不代表模型验收）",
+  "default_task": "preparation-main",
+  "tasks": [
+    {
+      "workbench_task_id": "preparation-main",
+      "label": "五项准备：四种路线与原记录保护",
+      "plan": "space-base-demo/plan.json",
+      "package_root": "space-base-demo",
+      "space_ids": [
+        "room-a"
+      ],
+      "assets": [
+        {
+          "task": "spatial-context-demo/consumer-a.json"
+        },
+        {
+          "task": "spatial-context-demo/consumer-b.json"
+        },
+        {
+          "task": "routes-demo/next-sample.json"
+        },
+        {
+          "task": "preparation-demo/hybrid.json"
+        },
+        {
+          "task": "routes-demo/protected-sample.json"
+        }
+      ]
+    }
+  ]
+}

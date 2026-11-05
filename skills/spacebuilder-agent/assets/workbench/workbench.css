@@ -180,3 +180,22 @@ footer { display: flex; justify-content: space-between; gap: 16px; margin-top: 2
 .route-brief pre { max-height: 480px; overflow: auto; padding: 12px; border: 1px solid var(--edge); border-radius: 8px; }
 @container task-page (max-width: 580px) { .route-editor { grid-template-columns: minmax(0,1fr); } }
 @media (max-width: 680px) { .route-editor { grid-template-columns: minmax(0,1fr); } }
+.preparation-workspace { margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--line); }
+.preparation-workspace > .subtle { margin: 8px 0 16px; }
+.preparation-workspace label { display: grid; gap: 6px; color: var(--secondary); font-size: 12px; }
+.preparation-workspace input:not([type="checkbox"]),.preparation-workspace textarea { width: 100%; min-width: 0; padding: 8px; border: 1px solid var(--edge); border-radius: 8px; color: var(--ink); background: var(--surface); font: inherit; }
+.preparation-workspace textarea { min-height: 80px; resize: vertical; }
+.preparation-workspace fieldset { margin: 16px 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; }
+.preparation-workspace fieldset label,.candidate-card > label:has(input[type="checkbox"]) { display: inline-flex; align-items: center; gap: 8px; margin: 4px 12px 4px 0; }
+.preparation-grid,.candidate-checks { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin: 16px 0; }
+.candidate-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; margin: 16px 0; }
+.candidate-card { min-width: 0; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); overflow-wrap: anywhere; }
+.candidate-card img { display: block; width: 100%; max-height: 300px; object-fit: contain; background: var(--muted); margin: 12px 0; }
+.preparation-result { min-width: 0; margin: 16px 0; overflow-wrap: anywhere; }
+.preparation-result pre { max-height: 480px; overflow: auto; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.preparation-result li { font-size: 12px; overflow-wrap: anywhere; }
+.preparation-summary { margin: 16px 0; padding: 12px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.preparation-summary ul { padding-left: 18px; margin-bottom: 0; }
+.preparation-summary li { margin: 12px 0; overflow-wrap: anywhere; }
+.preparation-summary li > p { margin-top: 4px; }
+@container task-page (max-width: 580px) { .preparation-grid,.candidate-checks { grid-template-columns: minmax(0,1fr); } }

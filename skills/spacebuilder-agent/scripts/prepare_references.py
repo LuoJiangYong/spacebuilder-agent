@@ -20,7 +20,7 @@ VIEWS = {
 }
 
 
-def render(plan, task):
+def render(plan, task, *, reference_modes=None):
     errors = validate(plan, task)
     if errors:
         raise ValueError('\n'.join(errors))
@@ -30,6 +30,14 @@ def render(plan, task):
              f'规划 {plan["scene_id"]}@{plan["scene_revision"]}；规划摘要 {digest(plan)}；任务摘要 {digest(task)}。',
              f'生效选择 {gen["effective_choice"]}，来源层级 {gen["specificity"]}，状态 {gen["status"]}。',
              '本文件仅准备指令；未生成图片、未发送资料、未修改任务状态。', '']
+    if reference_modes is not None:
+        allowed={'restore','blueprint','multiview','reuse_only','undecided'}
+        if not isinstance(reference_modes,list) or not set(reference_modes)<=allowed:
+            raise ValueError('Unsupported reference preparation modes')
+        lines += ['参考需求：'+'、'.join(reference_modes),
+                  '蓝图需表达已知轮廓、关键尺寸、局部原点与安装关系；未知尺寸标未知，不补精确数字。' if 'blueprint' in reference_modes else '',
+                  '多视图共用同一设计和实际原图，逐图观察轮廓/部件/方向，不把候选登记当采用。' if 'multiview' in reference_modes else '',
+                  '还原依实际原图，遮挡补全标推断；不借参考选择静默重新设计。' if 'restore' in reference_modes else '', '']
     if gen['effective_choice'] != 'on':
         lines.append('生图关闭：继续使用现有资料。' if gen['effective_choice']=='off' else '生图尚未选择：保留已有资料，不默认开启；在需要时向用户确认。')
         return '\n'.join(lines)+'\n'

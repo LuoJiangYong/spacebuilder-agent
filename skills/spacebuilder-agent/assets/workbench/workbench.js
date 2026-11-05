@@ -236,11 +236,11 @@
   $('source-view').addEventListener('click',()=>setRoute({view:'sources'}));
   $('routes-view').hidden=!routeUI.enabled;
   if (routeUI.enabled) {
-    document.title='spacebuilder · 路线准备工作台';
-    $('workbench-mode').textContent='路线草稿 · 源只读';
-    document.querySelector('.sidebar-note').textContent='只保存项目路线草稿与准备说明；C1/C2/C3和模型保持只读。';
+    document.title='spacebuilder · 生产准备工作台';
+    $('workbench-mode').textContent='生产准备 · 原件只读';
+    document.querySelector('.sidebar-note').textContent='保存路线、参考采用和新任务包；C1/C2/C3原件与模型保持。';
     const batchRow=[...$('workflow').children].find(el=>el.firstChild.textContent==='批次与路线');
-    if (batchRow) batchRow.querySelector('span').textContent='草稿选择/保存/准备交接；未生产';
+    if (batchRow) batchRow.querySelector('span').textContent='路线/参考/任务包回读；未生产';
   }
   $('routes-view').addEventListener('click',()=>setRoute({view:'routes'}));
   $('refresh').addEventListener('click',refresh);

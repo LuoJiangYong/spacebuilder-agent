@@ -235,9 +235,10 @@ def html(snapshot, *, route_editing=False):
     css = (ui / 'workbench.css').read_text(encoding='utf-8')
     js = (ui / 'workbench.js').read_text(encoding='utf-8')
     route_js = (ui / 'routes.js').read_text(encoding='utf-8')
+    preparation_js = (ui / 'preparation.js').read_text(encoding='utf-8')
     def csp_hash(content):
         return base64.b64encode(hashlib.sha256(content.encode('utf-8')).digest()).decode('ascii')
-    policy = ("default-src 'none'; script-src 'sha256-" + csp_hash(js) + "' 'sha256-" + csp_hash(route_js) + "'; style-src 'sha256-" + csp_hash(css) +
+    policy = ("default-src 'none'; script-src 'sha256-" + csp_hash(js) + "' 'sha256-" + csp_hash(route_js) + "' 'sha256-" + csp_hash(preparation_js) + "'; style-src 'sha256-" + csp_hash(css) +
               "'; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'")
     data = encoded(snapshot).decode('utf-8').replace('<', '\\u003c').replace('>', '\\u003e').replace('&', '\\u0026')
     template = (ui / 'index.html').read_text(encoding='utf-8')
@@ -246,7 +247,7 @@ def html(snapshot, *, route_editing=False):
     if len(parts) != 2:
         raise ValueError('Invalid page template')
     before = parts[0].replace('<!-- WORKBENCH_POLICY -->', policy).replace('/* WORKBENCH_CSS */', css).replace('<!-- WORKBENCH_ROUTE_MODE -->', 'enabled' if route_editing else 'disabled')
-    after = parts[1].replace('/* WORKBENCH_ROUTES_JS */', route_js).replace('/* WORKBENCH_JS */', js)
+    after = parts[1].replace('/* WORKBENCH_PREPARATION_JS */', preparation_js).replace('/* WORKBENCH_ROUTES_JS */', route_js).replace('/* WORKBENCH_JS */', js)
     return before + data + after
 
 
@@ -267,6 +268,8 @@ def make_server(output, root, port=0, *, route_store=None):
     root = Path(root).resolve()
     from route_plan import RouteConflict, RouteStore, parse
     routes = RouteStore(snapshot, root, route_store) if route_store is not None else None
+    from batch_preparation import PreparationStore
+    preparation = PreparationStore(routes) if routes is not None else None
     page = html(snapshot, route_editing=routes is not None).encode('utf-8')
     token = secrets.token_urlsafe(24)
 
@@ -303,12 +306,12 @@ def make_server(output, root, port=0, *, route_store=None):
             if self.path == '/' + token + '/health':
                 return self.respond(200, encoded(health(snapshot, root)), 'application/json; charset=utf-8')
             parsed = urlsplit(self.path)
-            if routes is not None and parsed.path == '/' + token + '/routes':
+            if routes is not None and parsed.path in ('/' + token + '/routes','/' + token + '/preparation'):
                 try:
                     query = parse_qs(parsed.query,keep_blank_values=True,max_num_fields=2)
                     if set(query)!={'task'} or len(query['task'])!=1:
                         raise ValueError('Explicit task query required')
-                    result = routes.state(query['task'][0])
+                    result = preparation.state(query['task'][0]) if parsed.path.endswith('/preparation') else routes.state(query['task'][0])
                     return self.respond(200,encoded(result),'application/json; charset=utf-8')
                 except (ValueError,OSError) as exc:
                     return self.route_error(exc)
@@ -319,6 +322,32 @@ def make_server(output, root, port=0, *, route_store=None):
                 return self.respond(405)
             if not self.allowed():
                 return self.respond(403)
+            prep_action=self.path.removeprefix('/' + token + '/preparation/')
+            if self.path=='/' + token + '/preparation/' + prep_action and prep_action in ('preview','save','inspect','adopt','reuse','instructions','freeze','readback'):
+                try:
+                    length=int(self.headers.get('Content-Length','0'))
+                    if not 0<length<=262144 or self.headers.get('Transfer-Encoding') or self.headers.get('Content-Type','').split(';')[0]!='application/json':
+                        raise ValueError('Bounded JSON request required')
+                    self.connection.settimeout(5)
+                    payload=parse(self.rfile.read(length).decode('utf-8'))
+                    required={'task_id'} | dict(preview={'document'},save={'document','expected_revision','route_revision'},
+                        inspect={'asset_task_id','file_ref','view','origin','design_revision'},adopt={'document','asset_task_id'},
+                        reuse={'file_ref'},instructions={'expected_revision','route_revision'},freeze={'expected_revision','route_revision'},readback={'operation_id'})[prep_action]
+                    if not isinstance(payload,dict) or set(payload)!=required:raise ValueError('Unsupported preparation request fields')
+                    for key in ('task_id','asset_task_id','file_ref','view','origin','design_revision','operation_id'):
+                        if key in payload and (not isinstance(payload[key],str) or not payload[key]):raise ValueError('Invalid preparation field: '+key)
+                    for key in ('expected_revision','route_revision'):
+                        if key in payload and payload[key] is not None and (not isinstance(payload[key],str) or not re.fullmatch('[a-f0-9]{64}',payload[key])):raise ValueError('Invalid preparation revision')
+                    tid=payload['task_id'];preparation.live(tid)
+                    if prep_action=='preview':result=preparation.state(tid,payload['document'])
+                    elif prep_action=='save':result=preparation.save(tid,payload['document'],payload['expected_revision'],payload['route_revision'])
+                    elif prep_action=='inspect':result=preparation.inspect(tid,*[payload[k] for k in ('asset_task_id','file_ref','view','origin','design_revision')])
+                    elif prep_action=='adopt':result=preparation.adopt(tid,payload['document'],payload['asset_task_id'])
+                    elif prep_action=='reuse':result=preparation.reuse(payload['file_ref'])
+                    elif prep_action=='readback':result=preparation.readback(tid,payload['operation_id'])
+                    else:result=getattr(preparation,prep_action)(tid,payload['expected_revision'],payload['route_revision'])
+                    return self.respond(200,encoded(result),'application/json; charset=utf-8')
+                except (ValueError,OSError) as exc:return self.route_error(exc)
             action = self.path.removeprefix('/' + token + '/routes/')
             if self.path != '/' + token + '/routes/' + action or action not in ('preview','save','export'):
                 return self.respond(404)

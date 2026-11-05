@@ -85,6 +85,14 @@
     "assets/templates/batch-route-brief.md",
     "assets/workbench/routes.js",
     "references/batch-routes.md",
-    "scripts/route_plan.py"
+    "scripts/route_plan.py",
+    "scripts/batch_preparation.py",
+    "scripts/create_preparation_demo.py",
+    "assets/schemas/batch-preparation.schema.json",
+    "assets/workbench/preparation.js",
+    "assets/examples/preparation-demo/project.json",
+    "assets/examples/preparation-demo/hybrid.json",
+    "references/production-preparation.md",
+    "assets/schemas/frozen-batch.schema.json"
   ]
 }

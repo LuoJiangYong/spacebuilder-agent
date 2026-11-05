@@ -38,6 +38,7 @@
       active.preview.disabled=entry.busy || !hasRows;active.restore.disabled=entry.busy || !hasRows;active.reload.disabled=entry.busy;
       active.scope.disabled=entry.busy;
       for(const el of [...Object.values(active.inputs),...active.table.querySelectorAll('input')])el.disabled=entry.busy;
+      active.preparation?.setBlocked(entry.busy || active.formPending || entry.dirty || !entry.saved);
     }
     function operation(fn) {
       return async () => {
@@ -111,7 +112,7 @@
       panel.append(dl,node('h3','选择与依据'));
       for(const key of Object.keys(titles).filter(k=>k!=='included'))panel.append(node('p',`${titles[key]}：${display(key,row.effective[key])}（${origin[row.origins[key]]}）`,'subtle'));
       for(const issue of [...Object.values(row.locked),...row.issues])panel.append(node('p',issue,'route-warning'));
-      panel.append(node('p','此处按C2资产任务选择路线。同一任务的多个实例共用准备路线；没有修改实例、采纳参考或启动制作。','subtle'));
+      panel.append(node('p','此处按C2资产任务选择路线，同一任务的多个实例共用。参考采用与新任务包见准备区；路线设置不改实例或启动制作。','subtle'));
     }
     function renderRows(view,entry) {
       const rows=entry.rows.filter(r=>r.batch_id===view.task.workbench_task_id);
@@ -154,6 +155,8 @@
       root.append(actions);
       const scroll=node('div','','panel table-scroll');scroll.tabIndex=0;scroll.setAttribute('role','region');scroll.setAttribute('aria-label','资产路线表，可横向滚动');view.table=node('table');scroll.append(view.table);root.append(scroll);
       view.changes=node('div','','route-differences');root.append(view.changes);view.brief=node('div','','route-brief');root.append(view.brief);
+      const preparation=node('div');root.append(preparation);
+      view.preparation=window.SpacebuilderPreparation.mount(preparation,task);
       document.getElementById('content').replaceChildren(root);
       view.preview.addEventListener('click',operation((v,e)=>apply(v,e)));
       view.restore.addEventListener('click',operation((v,e)=>apply(v,e,true)));

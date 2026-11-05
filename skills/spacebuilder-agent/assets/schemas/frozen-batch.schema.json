@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object", "additionalProperties": false,
+  "required": ["batch_package_version", "operation_id", "binding", "plan", "tasks", "retained", "files", "manifest_sha256"],
+  "properties": {
+    "batch_package_version": {"const": "1"}, "operation_id": {"$ref": "#/$defs/hash"},
+    "manifest_sha256": {"$ref": "#/$defs/hash"}, "plan": {"type": "string", "minLength": 1},
+    "binding": {
+      "type": "object", "additionalProperties": false,
+      "required": ["source_key", "route_revision", "preparation_revision", "workbench_task_id", "original_plan_digest"],
+      "properties": {
+        "source_key": {"$ref": "#/$defs/hash"}, "route_revision": {"$ref": "#/$defs/hash"},
+        "preparation_revision": {"$ref": "#/$defs/hash"}, "original_plan_digest": {"$ref": "#/$defs/hash"},
+        "workbench_task_id": {"type": "string", "minLength": 1}
+      }
+    },
+    "files": {"type": "object", "additionalProperties": {"$ref": "#/$defs/hash"}},
+    "tasks": {"type": "array", "items": {
+      "type": "object", "additionalProperties": false,
+      "required": ["file", "task_digest", "original_task_ref", "reference_modes", "adoption_binding", "observations", "reuse"],
+      "properties": {
+        "file": {"type": "string", "minLength": 1}, "task_digest": {"$ref": "#/$defs/hash"},
+        "original_task_ref": {"$ref": "#/$defs/task_ref"},
+        "reference_modes": {"type": "array", "items": {"enum": ["restore", "blueprint", "multiview", "reuse_only", "undecided"]}},
+        "adoption_binding": {"type": "string", "pattern": "^([a-f0-9]{64})?$"},
+        "observations": {"type": "array", "items": {"$ref": "#/$defs/candidate"}},
+        "reuse": {"oneOf": [{"type": "null"}, {
+          "type": "object", "additionalProperties": false,
+          "required": ["file_ref", "source_file_ref", "sha256", "geometry", "installation"],
+          "properties": {
+            "file_ref": {"type": "string", "minLength": 1}, "source_file_ref": {"type": "string", "minLength": 1},
+            "sha256": {"$ref": "#/$defs/hash"}, "geometry": {"const": "not_checked"}, "installation": {"const": "not_checked"}
+          }
+        }]}
+      }
+    }},
+    "retained": {"type": "array", "items": {
+      "type": "object", "additionalProperties": false, "required": ["task_ref", "status", "reason"],
+      "properties": {"task_ref": {"$ref": "#/$defs/task_ref"}, "status": {"type": "string"}, "reason": {"type": "string"}}
+    }}
+  },
+  "$defs": {
+    "hash": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "task_ref": {
+      "type": "object", "additionalProperties": false, "required": ["task_id", "task_revision", "asset_id", "design_revision"],
+      "properties": {"task_id": {"type": "string"}, "task_revision": {"type": "string"}, "asset_id": {"type": "string"}, "design_revision": {"type": "string"}}
+    },
+    "candidate": {"$ref": "batch-preparation.schema.json#/$defs/candidate"}
+  }
+}
