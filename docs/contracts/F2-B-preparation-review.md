@@ -60,4 +60,13 @@ C1/C2/C3 Schema、原样例/既有测试、requirement、Blender面板、agents�
 
 本地验证→31个批准文件的diff/编码/引用与原输入核对→提交/既定私有main推送→精确SHA两平台jobs/日志/原始annotations。CI只普通Python与包，不替代本地浏览器、几何、安装或下游。功能与必要验收收口各核自身SHA，原始证据留本批忽略目录。
 
+功能提交e69fd582c05f8c60022e8408e6849b75db116eea已推送main；[精确SHA CI 41979844325](https://github.com/LuoJiangYong/spacebuilder-agent/actions/runs/41979844325)第一次运行通过。按原始run/job/check-run、每个job日志和annotations接口核验，非仅看总绿灯：
+
+|job / check-run ID|结果|实际测试|实际包|原始annotations|
+|---|---|---|---|---|
+|ubuntu-24.04 / 127087168352|success|184通过、0跳过|92文件|[]，计数0|
+|windows-2025 / 127087168678|success|184通过、0跳过|92文件|[]，计数0|
+
+原始响应/日志及各job独立包hash见本批feature-ci-evidence、feature-ci.json；不同平台ZIP元数据可不同，不将其hash与本地ZIP强行等同。最后diff核对仅31个批准文件，145个原跟踪文件、36安装源码及3个指定保护文件保持；247个变更文档内部链接有效，UTF-8/LF/无BOM、diff检查与源码/归档/隔离92文件字节一致。仅本记录的收口提交仍核自身精确SHA，实际提交与运行结果留交付说明.md、closure-ci.json及final-git-state.json，不为回写自身SHA无限产生新提交。
+
 回退可停止本批临时服务并回退本批源码/指引/白名单，或沿用旧路线/准备记录与先前完整包；不删除已成功/失败attempt、原C1/C2/C3/模型/参考或用户手改。两个本批失败单测在系统Temp留下的深目录，后续清理被自动审批审查以blocked by policy拒绝，已保留，不以绕过审查继续清理。交付后停止本F2-B完整准备目标，不新增下一内部微批；原步骤7—13仍待用户明确批准。
