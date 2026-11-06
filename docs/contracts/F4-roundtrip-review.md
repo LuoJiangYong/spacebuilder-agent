@@ -60,3 +60,9 @@
 每个实例消费一个显式求值网格，其他环境网格由display_objects逐项列入；不是任意多部件自动识别。房间选择按实例room_ref，显式环境仍为全局背景，不含建筑分层/剖切。仅未连线Principled Base Color及已识别SB_Surface逻辑角色可改色；原生程序纹理保留，Web为明确PBR近似，现场尺寸、安装/通行、材质外观和用户审美仍分别未验。没有用网页截图代替照片级静帧或渲染验收。
 
 原成功源与失败/成功版本保留；回退可停本批本地服务，使用上一完成版本/包；代码按本批提交回退，不覆盖/删除原模型。交付此完整目标后停止，不自动进入原步骤8—13、并行代理、运行Skill重装或发布。提交/推送和逐精确SHA CI另在本记录收口。
+
+## 提交与CI
+
+首个功能提交bba23acb68160b5d20d0ba4d82d8112eb9a8940e已推送，[首次运行42270080990](https://github.com/LuoJiangYong/spacebuilder-agent/actions/runs/42270080990)失败，不记通过。Linux作业成功；Windows实际运行213项、6个error均在新增测试的fake_build：Temp目录的RUNNER~1短路径与EditStore已解析长路径做relative_to而失败，包步骤因前序失败跳过。两作业原始日志/check/annotations已保存，Windows有1条进程退出failure注释，未藏作空数组。
+
+同批修复只在测试setUp对临时根先resolve，再建立store/project；生产源码和111文件包摘要保持。29项相关单测重跑通过。本机没有独立的8.3 TEMP别名，尝试的精确别名复现前置条件不满足，不能冒称本机已复现该CI环境；真实Windows修复结果仍须由新精确SHA CI验证。原生/浏览器既有证据的worker、控制器及查看器没有变化，不重复计为新一轮通过。

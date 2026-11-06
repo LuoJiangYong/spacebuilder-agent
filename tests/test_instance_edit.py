@@ -20,8 +20,9 @@ I=[[1.,0,0,0],[0,1.,0,0],[0,0,1.,0],[0,0,0,1.]]
 class InstanceEdit(unittest.TestCase):
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup)
-        self.folder=Path(self.temp.name)/'store';self.folder.mkdir()
-        self.root=Path(self.temp.name)/'project';self.root.mkdir();(self.root/'source').write_bytes(b'original source')
+        temporary_root=Path(self.temp.name).resolve()
+        self.folder=temporary_root/'store';self.folder.mkdir()
+        self.root=temporary_root/'project';self.root.mkdir();(self.root/'source').write_bytes(b'original source')
         rows=[dict(instance_id=i,instance_revision='i1',matrix=copy.deepcopy(I),parent=None,support=None,
             colours=[dict(key='body',label='Body',rgba=[.2,.3,.4,1],supported=True)]) for i in ('a','b')]
         self.state=dict(revision='0'*64,number=0,config=dict(task_id='task',label='test',instances=[],surfaces=[],material_groups={'pair':['a','b']}),
