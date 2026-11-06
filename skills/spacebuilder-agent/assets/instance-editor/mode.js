@@ -1,0 +1,1 @@
+window.SPACEBUILDER_EDITABLE=false;

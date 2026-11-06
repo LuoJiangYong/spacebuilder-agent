@@ -1,6 +1,8 @@
 # 下游三维网站预览实施规划
 
-日期：2026-10-29。状态：待实施；本项目尚无该预览器。依据[逐素材分析](workbench-web-reference-analysis-2026-10-29.md)、[主方案](skill-full-workflow-implementation-analysis-2026-10-28.md)和[任务工作台](task-workbench-implementation-plan.md)。V编号为F7-A的功能切片，不代表已验证能力。
+日期：2026-10-29，2026-11-06接续。状态：V0/V1已随获批F4完整目标实现，实际分层验收见[F4记录](contracts/F4-roundtrip-review.md)；V2—V5仍为规划。依据[逐素材分析](workbench-web-reference-analysis-2026-10-29.md)、[主方案](skill-full-workflow-implementation-analysis-2026-10-28.md)和[任务工作台](task-workbench-implementation-plan.md)。V编号为F7-A功能切片，不将局部浏览验收外推整站。
+
+当前运行包为每个真实完成版本的preview目录：本地固定Three.js、GLB/hash、版本1清单、稳定实例/房间映射、拾取/列表/单件/全局/环绕缩放/复位；资源损坏或缺身份时保留上一成功场景。只读包不含editor.js、命令桥、原始资料或生产日志；源调整由绑定工作台实例页预检/应用，见[实际指引](../skills/spacebuilder-agent/references/instance-editing.md)。本地HTTP浏览不等于发布，不含多视图/图层/方案/导览、照片级渲染或动画。后续章节仍为完整设计目标。
 
 界面设计见[共用DESIGN初稿](../DESIGN.md)与[预览专项](design/web-preview.md)：沿用中性表面、字体和有限磨砂工具层，采用更轻量的浏览布局；UI主题与场景光照/材质分别控制。设计资料采用见[分析](design-reference-analysis-2026-10-29.md)，当前没有实现查看器或确认视觉样张。
 

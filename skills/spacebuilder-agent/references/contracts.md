@@ -2,6 +2,8 @@
 
 当前C1/C2/C3机器版本0.1，未知版本拒绝；不自动迁移历史草稿。只在需要结构化规划/验证时加载对应资源。[平面配准](plan-registration.md)另用registration_version=1的执行侧说明，输出仍为0.1 C1，不给封闭契约新增字段。
 
+[有限实例编辑](instance-editing.md)使用instance_project_version/edit_version/preview_version=1的真实项目、变更与运行消费者；源空间和C2规格不复制成第二套事实。C3 0.1继续记录实际新文件与实例版本，旧记录保持，受影响检查不跨源沿用。只读Web包无源桥或内部日志；原生、GLB和运行端分别验证。
+
 [空间构建](space-building.md)的manifest/report版本为1，用于冻结框架/尺寸依据及输入/模型回读追溯；build-config仍0.1。旧.blend缺少版本化框架证据时拒绝局部更新，可保留原件另建副本，不自动迁移或视为C1/C3安装通过。
 
 [只读空间上下文](spatial-context.md)使用request_version/context_version=1的派生协议，显式绑定房间/任务与C1内容、保持原0.1字段/ID/状态。C2不增加room字段；变更真源后重新生成，不把内容摘要当几何/安装或用户采用通过。

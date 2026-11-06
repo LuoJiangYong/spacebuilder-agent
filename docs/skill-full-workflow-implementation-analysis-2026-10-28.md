@@ -1,5 +1,7 @@
 # 户型全流程建模、任务工作台与下游应用实施分析
 
+2026-11-06接续：原步骤6的[F2-B准备闭环](contracts/F2-B-preparation-review.md)已交付；用户批准原步骤7完整F4＋F7-A V0/V1。本次新增有限实例编辑、真实预检/所选应用、新C3和副本/GLB/浏览回读，实际支持与验证见[F4记录](contracts/F4-roundtrip-review.md)及[运行指引](../skills/spacebuilder-agent/references/instance-editing.md)。下文早期“C3编辑/下游未实现”为相应历史时点；当前仍不代表完整参数依赖、协作/自动服务、墙体联动、完整网站/照片级渲染或动画完成。剩余六个完整目标依[分步§16](stepwise-implementation-plan-2026-10-29.md#16-按完整可验收目标收口2026-11-05)，未自动获批。
+
 日期：2026-10-28，2026-11-03更新。状态：F0、F1-A/B与F1-C首批只读上下文已有验收，证据见[ADR-005](decisions/ADR-005-plan-registration.md)、[F1-A](contracts/F1-A-review.md)、[F1-B](contracts/F1-B-review.md)及[F1-C只读验收](contracts/F1-C-readonly-review.md)。[有限参数预览](contracts/F1-C-parameter-preview-review.md)后已有[单墙height有限编辑](contracts/F1-C-bounded-edit-review.md)，最新[F0下游对话知识/模板](contracts/F0-downstream-dialogue-review.md)本地验收见§9.1；通用参数/C3编辑、精细依赖和下游执行器仍待实施；F2-A最小只读工作台已完成本地验收，见[F2-A记录](contracts/F2-A-workbench-review.md)，不代表完整工作台或3D编辑。CI已恢复逐批核精确SHA；早期“本轮仅讨论/CI延期”按段落日期理解。
 
 讨论增补：按用户后续要求，明确统一空间的前置步骤、批次/分组/单项参考选择，以及“AI驱动建模软件”和“调用3D生成模型”的用户入口。此更新只落实实施方案，不表示新路由界面或自动调用已实现。

@@ -2,6 +2,7 @@
   'use strict';
   const data = JSON.parse(document.getElementById('workbench-data').textContent);
   const $ = id => document.getElementById(id);
+  const instanceEditing=Boolean($('instance-editor-entry'));
   const cacheKey = `spacebuilder-workbench:${data.project_ref}:${data.snapshot_sha256}`;
   const memories = new Map();
   const routeUI = window.SpacebuilderRoutes.create();
@@ -167,7 +168,7 @@
       panel.append(node('h2',room?.label || '任务范围'),node('code',room?.space_id || t.workbench_task_id));
       panel.append(detail([['空间版本',t.plan.scene_revision],['单位 / 尺度',`${t.plan.coordinate_frame.unit} / ${label(t.plan.coordinate_frame.scale_status,{known:'已知',assumed:'暂定',unknown:'未知'})}`],['边界',room?.boundary?'C1记录已提供；非本轮几何验收':'未知'],['三维基底',t.base?'文件/报告/C1已关联；本轮未重开':'未附本任务基底证据'],['资产任务',`${t.assets.filter(a=>a.task).length} 项有效记录`],['实例',`${t.instances.filter(i=>i.instance.room_ref===state.space).length} 项登记`]]));
       if (t.base) { panel.append(node('h3','既有基底证据'),node('p',t.base.model_ref,'subtle'),node('p',t.base.report_status || '未附报告状态','subtle'),node('p',`未建项：${t.base.unbuilt_elements.join('、') || '报告未列出'}`,'subtle')); }
-      panel.append(node('h3','当前可做'),node('p','查看任务、资料、版本和登记位置。生产路线、参数应用、3D浏览和下游制作待接入。','subtle'));
+      panel.append(node('h3','当前可做'),node('p',instanceEditing?'此页查看原任务/资料登记；实例调整入口读取绑定任务的真实新源、变更和V0/V1浏览。其他制作能力按实际范围接入。':'查看任务、资料、版本和登记位置。生产路线、参数应用、3D浏览和下游制作待接入。','subtle'));
       for (const asset of t.assets.filter(a=>a.task)) {
         const a=asset.task, details=node('details');
         details.append(node('summary',`资产任务：${a.label}`));
@@ -183,7 +184,7 @@
     for (const item of issues) ul.append(node('li',`${item.issue_id || item.object_id || '记录问题'}：${item.reason || JSON.stringify(item)}`));
     if (!issues.length) ul.append(node('li','原记录未列未决项；不代表所有检查通过。'));
     area.append(ul,node('p','本页核对文件字节与契约版本，绘制已有空间/实例登记。几何、安装、模型视觉、导出与模型运行端均未在此复验；界面运行与模型运行分别报告。'));
-    area.append(node('p','下游模型包、蓝图、静帧、网站与动画沿用对话简报/交接规则。本工作台不制作或发布这些成果。'));
+    area.append(node('p',instanceEditing?'有限实例入口交付原生/C3/GLB和V0/V1实际回读；本页保留原快照。其他下游沿用中文简报，未接能力不冒称制作或发布。':'下游模型包、蓝图、静帧、网站与动画沿用对话简报/交接规则。本工作台不制作或发布这些成果。'));
   }
   function showHealth() {
     const t=task(), area=$('health');
@@ -225,7 +226,8 @@
   $('snapshot-info').textContent=`快照 ${data.snapshot_sha256.slice(0,12)} · ${new Date(data.captured_at).toLocaleString('zh-CN')}`;
   for (const t of data.tasks) { const option=node('option',t.label); option.value=t.workbench_task_id; $('task-select').append(option); }
   for (const [name,status] of [['目标与接续','任务记录只读'],['资料库与识读','来源/字节可读，未自动识图'],['统一空间','C1边界与版本只读'],['资产盘点','C2/C3登记只读'],['批次与路线','待接入'],['参考与设计','待接入'],['生产任务','待接入'],['协作与依赖','待接入'],['回收检查','只读已有记录，未执行检查'],['组装安装','只读实例原点，未校准'],['人工编辑','待接入'],['质量与验收','仅原记录，未复评'],['下游任务','仅知识/准备交接'],['交付与历史','重开当前快照；历史差异待接入']]) {
-    const row=node('p',name,'workflow-row'); row.append(node('span',status)); $('workflow').append(row);
+    const actual=instanceEditing&&name==='人工编辑'?'绑定任务有限实例移旋/材质及副本应用':instanceEditing&&name==='下游任务'?'V0/V1实际浏览；其余按能力准备':status;
+    const row=node('p',name,'workflow-row'); row.append(node('span',actual)); $('workflow').append(row);
   }
   try { const cached=JSON.parse(localStorage.getItem(cacheKey) || '{}'); state=cached.state || {}; $('theme').value=cached.theme==='dark'?'dark':'light'; $('solid').checked=!!cached.solid; } catch (_) { /* Cache unavailable. */ }
   if (location.hash.length>1) state=Object.fromEntries(new URLSearchParams(location.hash.slice(1)));

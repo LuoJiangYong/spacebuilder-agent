@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object", "additionalProperties": false,
+  "required": ["edit_version", "operation_id", "base_revision", "operations"],
+  "properties": {
+    "edit_version": {"const": "1"},
+    "operation_id": {"type": "string", "pattern": "^[a-zA-Z0-9_-]{1,80}$"},
+    "base_revision": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "operations": {"type": "array", "maxItems": 100, "items": {"oneOf": [
+      {"type": "object", "additionalProperties": false,
+       "required": ["type", "instance_id", "matrix", "support", "expected_revisions"],
+       "properties": {
+         "type": {"const": "transform"}, "instance_id": {"type": "string", "minLength": 1},
+         "matrix": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number"}}},
+         "support": {"type": ["string", "null"]},
+         "expected_revisions": {"$ref": "#/$defs/revisions"}
+       }},
+      {"type": "object", "additionalProperties": false,
+       "required": ["type", "scope", "instance_id", "material_key", "rgba", "expected_revisions"],
+       "properties": {
+         "type": {"const": "colour"}, "scope": {"const": "instance"}, "instance_id": {"type": "string", "minLength": 1},
+         "material_key": {"type": "string", "minLength": 1}, "rgba": {"$ref": "#/$defs/rgba"},
+         "expected_revisions": {"$ref": "#/$defs/revisions"}
+       }},
+      {"type": "object", "additionalProperties": false,
+       "required": ["type", "scope", "group_id", "material_key", "rgba", "expected_revisions"],
+       "properties": {
+         "type": {"const": "colour"}, "scope": {"const": "group"}, "group_id": {"type": "string", "minLength": 1},
+         "material_key": {"type": "string", "minLength": 1}, "rgba": {"$ref": "#/$defs/rgba"},
+         "expected_revisions": {"$ref": "#/$defs/revisions"}
+       }}
+    ]}}
+  },
+  "$defs": {
+    "rgba": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number", "minimum": 0, "maximum": 1}},
+    "revisions": {"type": "object", "minProperties": 1, "additionalProperties": {"type": "string", "minLength": 1}}
+  }
+}

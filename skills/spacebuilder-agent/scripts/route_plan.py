@@ -228,7 +228,15 @@ class RouteStore:
 
     def folder(self, ctx):
         path = self.directory/ctx['storage_key']
-        require(not path.is_symlink() and path.resolve().is_relative_to(self.directory), 'Unsafe draft directory')
+        # Windows may retain the extended prefix when another writer creates
+        # a missing directory during resolve(). Normalize that spelling only;
+        # keep the resolved containment and symlink checks.
+        resolved = str(path.resolve())
+        if resolved.startswith('\\\\?\\UNC\\'):
+            resolved = '\\\\'+resolved[8:]
+        elif resolved.startswith('\\\\?\\'):
+            resolved = resolved[4:]
+        require(not path.is_symlink() and Path(resolved).is_relative_to(self.directory), 'Unsafe draft directory')
         return path
 
     def latest(self, ctx):

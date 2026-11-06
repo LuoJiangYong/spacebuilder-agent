@@ -1,5 +1,7 @@
 # 单任务可唤起、覆盖全流程的工作台实施规划
 
+2026-11-06接续：F2-B生产准备已按完整目标交付；本次F4＋F7-A V0/V1将绑定任务的真实实例调整接入既有工作台，见[F4验收](contracts/F4-roundtrip-review.md)。原二维资料/登记快照与新成功源清楚区分；页面选中/草稿/中文差异/所选应用共用磁盘操作和原生新副本，完成C3/GLB/预览回读后才显示成功。W4仅此次有限实例消费者，未实现墙体联动、W3调度或全部W5/W6；旧安装版保持。整体范围及停止依[原完整目标](stepwise-implementation-plan-2026-10-29.md#16-按完整可验收目标收口2026-11-05)。
+
 日期：2026-10-29，2026-11-03更新。状态：F2-A最小只读W0/W1切片已完成本地验收，见[F2-A记录](contracts/F2-A-workbench-review.md)；其余范围仍为规划。依据[主方案](skill-full-workflow-implementation-analysis-2026-10-28.md)、[逐素材分析](workbench-web-reference-analysis-2026-10-29.md)及[用户门禁](workflow-user-routes-and-gates.md)。W编号为工作台功能切片，映射原F阶段，不另建一套开发/生产状态。
 
 界面设计增补：共用规范见[DESIGN初稿](../DESIGN.md)，页面/交互见[工作台设计](design/workbench.md)，采用依据见[两组设计资料分析](design-reference-analysis-2026-10-29.md)。苹果启发的有限磨砂控制层与瑞士式栅格/排版用于同一全流程工作台；本文仍负责功能/数据/验收，不重复维护视觉tokens。当前仅有[只读页面与接续入口](../skills/spacebuilder-agent/references/workbench-readonly.md)，没有全流程执行前端。

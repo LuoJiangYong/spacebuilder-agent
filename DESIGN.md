@@ -4,6 +4,8 @@
 
 2026-11-03接续：最小F2-A只读工作台已按本文实现，具体浏览器/失败与视觉证据见[F2-A验收](docs/contracts/F2-A-workbench-review.md)。上段及下文“本轮/尚未”保留2026-10-29设计准备时点；新增页面不代表全部组件、源编辑、3D预览或用户视觉采用完成。只读页不需要路线编辑线框来伪装F2-B已实现。
 
+2026-11-06接续：F4有限实例页和V0/V1只读预览沿用中性栅格、清楚读数、有限磨砂、实色/深色与焦点样式。实际手柄/数值操作、差异/草稿与成功源、原生和Web分别取证，见[F4记录](docs/contracts/F4-roundtrip-review.md)。截图仅是所见运行画面，不是用户审美采用或照片级渲染；未实现设计仍保留候选，不把手机/200%局部检查外推完整V5。
+
 ## 1. 职责与读取入口
 
 本文件定义共用视觉语言、组件状态、交互原则与设计验收；[工作台设计](docs/design/workbench.md)和[预览设计](docs/design/web-preview.md)分别定义页面。功能与批次依[主实施分析](docs/skill-full-workflow-implementation-analysis-2026-10-28.md)、[工作台实施规划](docs/task-workbench-implementation-plan.md)和[预览实施规划](docs/web-preview-implementation-plan.md)；决定与授权依[用户路由与门禁](docs/workflow-user-routes-and-gates.md)，字段/版本仍以有效契约和真实能力为准。

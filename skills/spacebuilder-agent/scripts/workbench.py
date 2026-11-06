@@ -230,7 +230,7 @@ def load_snapshot(output):
     return snapshot
 
 
-def html(snapshot, *, route_editing=False):
+def html(snapshot, *, route_editing=False, instance_label=None):
     ui = ASSETS / 'workbench'
     css = (ui / 'workbench.css').read_text(encoding='utf-8')
     js = (ui / 'workbench.js').read_text(encoding='utf-8')
@@ -248,7 +248,12 @@ def html(snapshot, *, route_editing=False):
         raise ValueError('Invalid page template')
     before = parts[0].replace('<!-- WORKBENCH_POLICY -->', policy).replace('/* WORKBENCH_CSS */', css).replace('<!-- WORKBENCH_ROUTE_MODE -->', 'enabled' if route_editing else 'disabled')
     after = parts[1].replace('/* WORKBENCH_PREPARATION_JS */', preparation_js).replace('/* WORKBENCH_ROUTES_JS */', route_js).replace('/* WORKBENCH_JS */', js)
-    return before + data + after
+    page=before + data + after
+    if instance_label is not None:
+        import html as html_escape
+        link='<a id="instance-editor-entry" class="nav-button" href="./edit/" target="_blank" rel="noopener">实例调整 · '+html_escape.escape(instance_label)+'</a>'
+        page=page.replace('<nav class="workspace-nav" aria-label="当前工作区">','<nav class="workspace-nav" aria-label="当前工作区">'+link)
+    return page
 
 
 def build(project_file, root, output):
@@ -263,14 +268,24 @@ def build(project_file, root, output):
     return snapshot
 
 
-def make_server(output, root, port=0, *, route_store=None):
+def make_server(output, root, port=0, *, route_store=None, edit_store=None, blender=None):
     snapshot = load_snapshot(output)
     root = Path(root).resolve()
     from route_plan import RouteConflict, RouteStore, parse
     routes = RouteStore(snapshot, root, route_store) if route_store is not None else None
     from batch_preparation import PreparationStore
     preparation = PreparationStore(routes) if routes is not None else None
-    page = html(snapshot, route_editing=routes is not None).encode('utf-8')
+    edits=None
+    if edit_store is not None:
+        from scene_edit import EditStore
+        if blender is None:raise ValueError('Instance editing requires an explicit Blender executable')
+        edits=EditStore(edit_store,blender)
+        state=edits.head()
+        if not any(t['workbench_task_id']==state['config']['task_id'] and t['plan'] and
+                   all(t['plan'][k]==state['plan_ref'][k] for k in ('project_id','scene_id','scene_revision')) for t in snapshot['tasks']):
+            raise ValueError('Instance store belongs to another task/source')
+        if edits.root!=root:raise ValueError('Instance store project root mismatch')
+    page = html(snapshot, route_editing=routes is not None,instance_label=edits.head()['config']['label'] if edits else None).encode('utf-8')
     token = secrets.token_urlsafe(24)
 
     class Handler(BaseHTTPRequestHandler):
@@ -305,6 +320,27 @@ def make_server(output, root, port=0, *, route_store=None):
                 return self.respond(200, page, 'text/html; charset=utf-8')
             if self.path == '/' + token + '/health':
                 return self.respond(200, encoded(health(snapshot, root)), 'application/json; charset=utf-8')
+            edit_prefix='/'+token+'/edit/'
+            if edits is not None and self.path.startswith(edit_prefix):
+                try:
+                    import mimetypes
+                    ref=urlsplit(self.path).path[len(edit_prefix):] or 'index.html'
+                    state=edits.head()
+                    if ref=='manifest.json':
+                        runtime=read_json(local(edits.folder,state['glb']).parent/'preview/manifest.json')
+                        return self.respond(200,encoded(runtime),'application/json; charset=utf-8')
+                    if ref=='scene.glb':return self.respond(200,local(edits.folder,state['glb']).read_bytes(),'model/gltf-binary')
+                    if ref=='mode.js':return self.respond(200,b'window.SPACEBUILDER_EDITABLE=true;','text/javascript')
+                    if ref.startswith('preview/'):
+                        base=local(edits.folder,state['glb']).parent/'preview'
+                        member=ref[len('preview/'):] or 'index.html'
+                        path=local(base,member)
+                        if not path.is_file() or path.relative_to(edits.folder).as_posix() not in state['files']:return self.respond(404)
+                    else:
+                        base=ASSETS/'instance-editor';path=local(base,ref)
+                        if not path.is_file():return self.respond(404)
+                    return self.respond(200,path.read_bytes(),mimetypes.guess_type(str(path))[0] or 'application/octet-stream')
+                except (ValueError,OSError) as exc:return self.respond(409,encoded(dict(error=str(exc))),'application/json; charset=utf-8')
             parsed = urlsplit(self.path)
             if routes is not None and parsed.path in ('/' + token + '/routes','/' + token + '/preparation'):
                 try:
@@ -318,6 +354,26 @@ def make_server(output, root, port=0, *, route_store=None):
             self.respond(404)
 
         def do_POST(self):
+            edit_prefix='/'+token+'/edit/api/'
+            if edits is not None and self.path.startswith(edit_prefix):
+                if not self.allowed():return self.respond(403)
+                try:
+                    from scene_edit import EditConflict
+                    action=self.path[len(edit_prefix):]
+                    fields=dict(state=set(),draft={'operations','expected'},preview={'request'},apply={'request','preview_digest'},recover={'request','preview_digest'},undo=set())
+                    if action not in fields:return self.respond(404)
+                    length=int(self.headers.get('Content-Length','0'))
+                    if not 0<length<=262144 or self.headers.get('Transfer-Encoding') or self.headers.get('Content-Type','').split(';')[0]!='application/json':raise ValueError('Bounded edit JSON required')
+                    self.connection.settimeout(5);payload=parse(self.rfile.read(length).decode('utf-8'))
+                    if not isinstance(payload,dict) or set(payload)!=fields[action]:raise ValueError('Unsupported edit operation fields')
+                    if action=='state':result=edits.public()
+                    elif action=='draft':result=edits.save(payload['operations'],payload['expected'])
+                    elif action=='preview':result=edits.preview(payload['request'])
+                    elif action=='undo':result=edits.inverse_request()
+                    else:result=edits.apply(payload['request'],payload['preview_digest'],action=='recover')
+                    return self.respond(200,encoded(result),'application/json; charset=utf-8')
+                except (ValueError,OSError) as exc:
+                    return self.respond(409 if isinstance(exc,EditConflict) else 400,encoded(dict(error=str(exc))),'application/json; charset=utf-8')
             if routes is None:
                 return self.respond(405)
             if not self.allowed():
@@ -395,6 +451,8 @@ def main():
         if name == 'serve':
             child.add_argument('--port', type=int, default=0)
             child.add_argument('--route-store',type=Path)
+            child.add_argument('--edit-store',type=Path)
+            child.add_argument('--blender',type=Path)
     for child in (create, *[commands.choices[n] for n in ('check', 'serve')]):
         child.add_argument('--project-root', type=Path, required=True)
     args = parser.parse_args()
@@ -408,8 +466,8 @@ def main():
             print(encoded(current).decode('utf-8'), end='')
             return int(bool(changed(snapshot, current)))
         else:
-            server = make_server(args.output, args.project_root, args.port, route_store=args.route_store)
-            print(json.dumps(dict(url=server.workbench_url, mode='route_preparation' if args.route_store else 'read_only', stop='Ctrl+C')), flush=True)
+            server = make_server(args.output, args.project_root, args.port, route_store=args.route_store,edit_store=args.edit_store,blender=args.blender)
+            print(json.dumps(dict(url=server.workbench_url, mode='instance_edit' if args.edit_store else 'route_preparation' if args.route_store else 'read_only', stop='Ctrl+C')), flush=True)
             try:
                 server.serve_forever()
             except KeyboardInterrupt:
