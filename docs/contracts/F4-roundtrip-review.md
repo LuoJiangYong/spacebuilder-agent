@@ -4,7 +4,7 @@
 
 ## 目标和当前状态
 
-2026-11-07本地完整目标已验收，提交与精确SHA CI在本文后续收口记录。用户结果为：真实模型/实例选择→移旋/地墙台面规则/单实例及材质组改色→中文差异→所选应用→后台Blender新副本保存重开→新C3和派生Web包回读。实例映射、源桥、浏览、冲突/恢复及撤销属于同一完整目标；不是只交一个页面按钮。
+2026-11-07本地完整目标及修复提交的两平台精确SHA CI已验收，详见本文提交记录；收口提交仍核自身CI。用户结果为：真实模型/实例选择→移旋/地墙台面规则/单实例及材质组改色→中文差异→所选应用→后台Blender新副本保存重开→新C3和派生Web包回读。实例映射、源桥、浏览、冲突/恢复及撤销属于同一完整目标；不是只交一个页面按钮。
 
 单Agent。允许源码、必要版本化说明/合成夹具/行为测试/运行参考/白名单及治理同步；本地、隔离包、浏览器和Blender后提交推送，核精确SHA两平台CI/jobs/日志/原始annotations。旧安装版、原DWG/照片/模型与当前Blender窗口保持；189只在新副本有限回归，不生产新家具，不进入F5/F3/F6自动服务/F7剩余/F8或发布。
 
@@ -66,3 +66,9 @@
 首个功能提交bba23acb68160b5d20d0ba4d82d8112eb9a8940e已推送，[首次运行42270080990](https://github.com/LuoJiangYong/spacebuilder-agent/actions/runs/42270080990)失败，不记通过。Linux作业成功；Windows实际运行213项、6个error均在新增测试的fake_build：Temp目录的RUNNER~1短路径与EditStore已解析长路径做relative_to而失败，包步骤因前序失败跳过。两作业原始日志/check/annotations已保存，Windows有1条进程退出failure注释，未藏作空数组。
 
 同批修复只在测试setUp对临时根先resolve，再建立store/project；生产源码和111文件包摘要保持。29项相关单测重跑通过。本机没有独立的8.3 TEMP别名，尝试的精确别名复现前置条件不满足，不能冒称本机已复现该CI环境；真实Windows修复结果仍须由新精确SHA CI验证。原生/浏览器既有证据的worker、控制器及查看器没有变化，不重复计为新一轮通过。
+
+修复提交7b7c0201e38227eae7c9c8defc4d3d6e30df6782已推送，[运行42271447278](https://github.com/LuoJiangYong/spacebuilder-agent/actions/runs/42271447278)首次运行成功。Ubuntu/Windows两个job各实际运行213项、全部通过、0跳过，111文件包和边界声明步骤成功；逐job原始日志、check-run与原始annotations已核，均为[]。本地记录feature-ci.json指此修复后的完整实现，不将首个失败提交冒充通过；原失败单列feature-failed-ci.json和原始证据。
+
+Windows CI候选ZIP摘要与本地904b14cc…相同；Linux为456d367f7ab8a653f4d170cce5a611dad81dacb3da8fcfee7464e642436d89f6。验证脚本最初错误要求整包跨平台同hash，已定位为zipfile中央目录create_system=0/3的既有平台标志差异：本地仅改此标志重包，精确重现远端Linux摘要，111份解压字节全部一致。platform-archive-equivalence.json保留证明；按各平台实际摘要核验，没有忽略未知内容差异，也未为此更改生产代码/包构建器。
+
+本收口只同步已核结果与停止边界。提交后继续核自身精确SHA的两个job/原始日志/annotations；最终收口SHA与结果保存于忽略目录closure-ci.json及final-git-state.json，不以功能CI代替。全部源、原件保护和包摘要仍可按delivery-manifest.json回读。交付后停在原步骤7，余六个目标未批准。

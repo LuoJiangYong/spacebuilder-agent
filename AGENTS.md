@@ -44,6 +44,8 @@
 
 ## 接手顺序
 
+2026-11-07原步骤7完整目标本地收口，首个功能提交bba23ac的Windows测试夹具路径错误已按同批修复。修复SHA 7b7c020的两平台CI各213项通过、0跳过、111文件包通过，原始annotations均[]，见docs/contracts/F4-roundtrip-review.md。源码包、模型/浏览与安装分别验收，旧安装版36文件未改；收口提交仍核自身精确SHA。完成此批后停止，原步骤8—13未获新授权。
+
 1. 读取本文件、CONSTITUTION.md。
 2. 读取docs/implementation-plan.md的实时阶段、批准边界与下一批。
 3. 涉及产品范围时读取docs/decisions/ADR-001-spatialforge-skill.md。
