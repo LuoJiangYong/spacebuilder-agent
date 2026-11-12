@@ -203,6 +203,20 @@
     $('space-view').setAttribute('aria-pressed',String(state.view==='space'));
     $('source-view').setAttribute('aria-pressed',String(state.view==='sources'));
     $('routes-view').setAttribute('aria-pressed',String(state.view==='routes'));
+    const execution = $('production-entry');
+    if (execution) {
+      execution.hidden = execution.dataset.task !== t.workbench_task_id;
+      const capabilities = {
+        '生产任务': '回读实际后台执行和预算',
+        '协作与依赖': '回读独立审稿、返修与复测',
+        '回收检查': '回读封存候选与检查'
+      };
+      for (const row of $('workflow').children) {
+        if (Object.hasOwn(capabilities,row.dataset.stage)) {
+          row.querySelector('span').textContent = execution.hidden ? row.dataset.status : capabilities[row.dataset.stage];
+        }
+      }
+    }
     renderDirectory(t); $('errors').replaceChildren();
     for (const error of t.errors) $('errors').append(node('p',error,'notice error'));
     if (state.view==='routes' && t.plan) routeUI.show(t);
@@ -227,7 +241,9 @@
   for (const t of data.tasks) { const option=node('option',t.label); option.value=t.workbench_task_id; $('task-select').append(option); }
   for (const [name,status] of [['目标与接续','任务记录只读'],['资料库与识读','来源/字节可读，未自动识图'],['统一空间','C1边界与版本只读'],['资产盘点','C2/C3登记只读'],['批次与路线','待接入'],['参考与设计','待接入'],['生产任务','待接入'],['协作与依赖','待接入'],['回收检查','只读已有记录，未执行检查'],['组装安装','只读实例原点，未校准'],['人工编辑','待接入'],['质量与验收','仅原记录，未复评'],['下游任务','仅知识/准备交接'],['交付与历史','重开当前快照；历史差异待接入']]) {
     const actual=instanceEditing&&name==='人工编辑'?'绑定任务有限实例移旋/材质及副本应用':instanceEditing&&name==='下游任务'?'V0/V1实际浏览；其余按能力准备':status;
-    const row=node('p',name,'workflow-row'); row.append(node('span',actual)); $('workflow').append(row);
+    const row=node('p',name,'workflow-row');
+    row.dataset.stage=name; row.dataset.status=actual;
+    row.append(node('span',actual)); $('workflow').append(row);
   }
   try { const cached=JSON.parse(localStorage.getItem(cacheKey) || '{}'); state=cached.state || {}; $('theme').value=cached.theme==='dark'?'dark':'light'; $('solid').checked=!!cached.solid; } catch (_) { /* Cache unavailable. */ }
   if (location.hash.length>1) state=Object.fromEntries(new URLSearchParams(location.hash.slice(1)));

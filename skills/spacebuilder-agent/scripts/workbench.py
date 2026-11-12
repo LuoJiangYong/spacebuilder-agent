@@ -230,7 +230,7 @@ def load_snapshot(output):
     return snapshot
 
 
-def html(snapshot, *, route_editing=False, instance_label=None):
+def html(snapshot, *, route_editing=False, instance_label=None, production_task=None):
     ui = ASSETS / 'workbench'
     css = (ui / 'workbench.css').read_text(encoding='utf-8')
     js = (ui / 'workbench.js').read_text(encoding='utf-8')
@@ -249,10 +249,15 @@ def html(snapshot, *, route_editing=False, instance_label=None):
     before = parts[0].replace('<!-- WORKBENCH_POLICY -->', policy).replace('/* WORKBENCH_CSS */', css).replace('<!-- WORKBENCH_ROUTE_MODE -->', 'enabled' if route_editing else 'disabled')
     after = parts[1].replace('/* WORKBENCH_PREPARATION_JS */', preparation_js).replace('/* WORKBENCH_ROUTES_JS */', route_js).replace('/* WORKBENCH_JS */', js)
     page=before + data + after
+    links = []
     if instance_label is not None:
         import html as html_escape
-        link='<a id="instance-editor-entry" class="nav-button" href="./edit/" target="_blank" rel="noopener">实例调整 · '+html_escape.escape(instance_label)+'</a>'
-        page=page.replace('<nav class="workspace-nav" aria-label="当前工作区">','<nav class="workspace-nav" aria-label="当前工作区">'+link)
+        links.append('<a id="instance-editor-entry" class="nav-button" href="./edit/" target="_blank" rel="noopener">实例调整 · '+html_escape.escape(instance_label)+'</a>')
+    if production_task is not None:
+        from html import escape
+        links.append(f'<a id="production-entry" class="nav-button" href="./run/" data-task="{escape(production_task)}" hidden>执行与回收</a>')
+    nav = '<nav class="workspace-nav" aria-label="当前工作区">'
+    page = page.replace(nav, nav + ''.join(links), 1)
     return page
 
 
@@ -268,7 +273,7 @@ def build(project_file, root, output):
     return snapshot
 
 
-def make_server(output, root, port=0, *, route_store=None, edit_store=None, blender=None):
+def make_server(output, root, port=0, *, route_store=None, edit_store=None, blender=None, production_run=None):
     snapshot = load_snapshot(output)
     root = Path(root).resolve()
     from route_plan import RouteConflict, RouteStore, parse
@@ -285,7 +290,16 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
                    all(t['plan'][k]==state['plan_ref'][k] for k in ('project_id','scene_id','scene_revision')) for t in snapshot['tasks']):
             raise ValueError('Instance store belongs to another task/source')
         if edits.root!=root:raise ValueError('Instance store project root mismatch')
-    page = html(snapshot, route_editing=routes is not None,instance_label=edits.head()['config']['label'] if edits else None).encode('utf-8')
+    production = None
+    if production_run is not None:
+        from production_run import Run
+        production = Run(production_run)
+        binding = production.definition
+        if (production.project_root != root or binding['snapshot_sha256'] != snapshot['snapshot_sha256']
+                or binding['task_id'] not in {t['workbench_task_id'] for t in snapshot['tasks']}):
+            raise ValueError('执行记录属于另一工程任务或快照')
+    page = html(snapshot, route_editing=routes is not None, instance_label=edits.head()['config']['label'] if edits else None,
+                production_task=production.definition['task_id'] if production else None).encode('utf-8')
     token = secrets.token_urlsafe(24)
 
     class Handler(BaseHTTPRequestHandler):
@@ -320,6 +334,16 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
                 return self.respond(200, page, 'text/html; charset=utf-8')
             if self.path == '/' + token + '/health':
                 return self.respond(200, encoded(health(snapshot, root)), 'application/json; charset=utf-8')
+            if production is not None and self.path == '/' + token + '/run/':
+                from production_view import frame, page as production_page
+                try:
+                    body, code = production_page(production), 200
+                except (ValueError, OSError, KeyError) as exc:
+                    from html import escape
+                    body = frame(f'<p class="notice error" role="status">执行证据核对失败。{escape(str(exc))}</p>',
+                                 production.definition['task_id'])
+                    code = 409
+                return self.respond(code, body.encode('utf-8'), 'text/html; charset=utf-8')
             edit_prefix='/'+token+'/edit/'
             if edits is not None and self.path.startswith(edit_prefix):
                 try:
@@ -354,6 +378,8 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
             self.respond(404)
 
         def do_POST(self):
+            if self.path == '/' + token + '/run/':
+                return self.respond(405 if self.allowed() else 403)
             edit_prefix='/'+token+'/edit/api/'
             if edits is not None and self.path.startswith(edit_prefix):
                 if not self.allowed():return self.respond(403)
@@ -453,6 +479,7 @@ def main():
             child.add_argument('--route-store',type=Path)
             child.add_argument('--edit-store',type=Path)
             child.add_argument('--blender',type=Path)
+            child.add_argument('--production-run',type=Path)
     for child in (create, *[commands.choices[n] for n in ('check', 'serve')]):
         child.add_argument('--project-root', type=Path, required=True)
     args = parser.parse_args()
@@ -466,8 +493,11 @@ def main():
             print(encoded(current).decode('utf-8'), end='')
             return int(bool(changed(snapshot, current)))
         else:
-            server = make_server(args.output, args.project_root, args.port, route_store=args.route_store,edit_store=args.edit_store,blender=args.blender)
-            print(json.dumps(dict(url=server.workbench_url, mode='instance_edit' if args.edit_store else 'route_preparation' if args.route_store else 'read_only', stop='Ctrl+C')), flush=True)
+            server = make_server(args.output, args.project_root, args.port, route_store=args.route_store, edit_store=args.edit_store,
+                                 blender=args.blender, production_run=args.production_run)
+            mode = ('production_readback' if args.production_run else 'instance_edit' if args.edit_store
+                    else 'route_preparation' if args.route_store else 'read_only')
+            print(json.dumps(dict(url=server.workbench_url, mode=mode, stop='Ctrl+C')), flush=True)
             try:
                 server.serve_forever()
             except KeyboardInterrupt:
