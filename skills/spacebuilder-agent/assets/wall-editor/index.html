@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+  <title>spacebuilder · 直墙联动</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="workbench.css">
+  <link rel="stylesheet" href="wall-editor.css">
+  <script defer src="editor.js"></script>
+</head>
+<body>
+  <a class="skip" href="#wall-main">跳到直墙联动</a>
+  <header class="topbar glass">
+    <a class="wall-back" href="../">返回空间工作台</a>
+    <label class="wall-theme"><input id="dark" type="checkbox"> 深色界面</label>
+  </header>
+  <main id="wall-main" class="wall-page">
+    <div class="heading-row">
+      <div><h1>直墙联动</h1><p id="version" class="version"></p></div>
+      <button id="reload" type="button">重读实际成果</button>
+    </div>
+    <p id="status" class="notice" role="status" aria-live="polite">读取空间版本中…</p>
+    <div class="wall-grid">
+      <section class="panel">
+        <div class="panel-heading"><h2>当前房间</h2><span id="clear-size" class="subtle"></span></div>
+        <div id="map" class="canvas"></div>
+        <div id="model" class="canvas-caption" hidden>
+          <span id="model-status"></span>
+          <code id="model-path"></code>
+          <details><summary>副本 SHA-256</summary><code id="model-sha"></code></details>
+        </div>
+      </section>
+      <section class="inspector">
+        <h2>墙段参数</h2>
+        <div class="wall-controls">
+          <label>墙段<select id="wall"></select></label>
+          <p id="wall-source" class="subtle"></p>
+          <p id="lock" class="route-warning"></p>
+          <label>调整项<select id="control">
+            <option value="end">终点</option>
+            <option value="start">起点</option>
+            <option value="line">墙线平移</option>
+            <option value="thickness">厚度</option>
+            <option value="height">高度</option>
+          </select></label>
+          <label>原值（m）<output id="original">—</output></label>
+          <label>目标值（m）<input id="target" type="number" step="any" autocomplete="off"></label>
+          <p id="control-note" class="subtle"></p>
+          <button id="stage" type="button">加入草稿</button>
+        </div>
+      </section>
+    </div>
+    <section class="panel wall-draft">
+      <div class="panel-heading"><h2>修改草稿</h2><span id="draft-status" class="subtle"></span></div>
+      <div id="changes" class="wall-change-list"></div>
+      <div class="wall-actions">
+        <button id="save" type="button">保存草稿</button>
+        <button id="preview" type="button" class="primary">预检所选</button>
+        <button id="apply" type="button" class="primary">应用所选到新副本</button>
+        <button id="recover" type="button" hidden>恢复原操作</button>
+      </div>
+    </section>
+    <section id="result" class="panel wall-result" hidden aria-live="polite">
+      <div class="panel-heading"><h2 id="result-title">所选差异</h2></div>
+      <div id="result-body"></div>
+    </section>
+  </main>
+</body>
+</html>

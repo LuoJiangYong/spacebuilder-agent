@@ -152,12 +152,12 @@ def validate_request(request,state):
     return request
 
 
-def native(blender,model,config,action,output,**extra):
+def native(blender,model,config,action,output,*,worker='blender_instances.py',**extra):
     output=Path(output);output.mkdir(parents=True,exist_ok=False)
     payload=dict(config=copy.deepcopy(config),action=action,output=str(output),**extra)
     write(output/'request.json',payload)
-    command=[str(blender),'--background',str(model),'--disable-autoexec','--python-exit-code','1',
-             '--python',str(Path(__file__).with_name('blender_instances.py')),'--',str(output/'request.json')]
+    command=[str(blender),'--background','--factory-startup','--disable-autoexec',str(model),'--python-exit-code','1',
+             '--python',str(Path(__file__).with_name(worker)),'--',str(output/'request.json')]
     try:result=subprocess.run(command,capture_output=True,encoding='utf-8',errors='replace',timeout=180)
     except subprocess.TimeoutExpired as exc:
         (output/'blender.log').write_text('Native process exceeded 180 seconds; incomplete, no source publication.',encoding='utf-8')
@@ -184,6 +184,8 @@ def make_preview(folder,state):
 
 
 class EditStore:
+    request_schema = 'instance-edit.schema.json'
+
     def __init__(self,folder,blender):
         self.folder=Path(folder).resolve();self.blender=Path(blender).resolve()
         require((self.folder/'binding.json').is_file(),'Not an instance edit store')
@@ -237,35 +239,67 @@ class EditStore:
         files=sorted((self.folder/'drafts').glob('d*.json')) if (self.folder/'drafts').exists() else []
         return read_json(files[-1]) if files else dict(number=0,digest=None,operations=[])
 
-    def save(self,operations,expected):
+    def draft_digest(self,operations,revision):
+        return digest(operations)
+
+    def save(self,operations,expected,*,expected_base=None):
         with self.lock():
-            current=self.draft();d=digest(operations)
+            current=self.draft()
             self.originals()
+            state=self.head();d=self.draft_digest(operations,state['revision'])
+            if expected_base is not None:
+                require(expected_base==state['revision'],'Source changed; reread before saving the draft')
             if current['digest']==d:return current
             require(expected==current['digest'],'Draft conflict; unsaved inputs retained')
-            state=self.head();request=dict(edit_version='1',base_revision=state['revision'],operation_id='draft',operations=operations)
-            if operations:validate_request(request,state)
+            request=dict(edit_version='1',base_revision=state['revision'],operation_id='draft',operations=operations)
+            self.validate_draft(request,state)
             record=dict(number=current['number']+1,digest=d,operations=operations,base_revision=state['revision'])
             write(self.folder/'drafts'/('d%08d.json'%record['number']),record);return record
 
+    def validate_draft(self,request,state):
+        if request['operations']:
+            validate_request(request,state)
+        else:
+            schema(self.request_schema,request)
+
+    def validate_selection(self,request,state):
+        validate_request(request,state)
+
+    def compute_preview(self,request,state,key,base):
+        result=native(self.blender,local(self.folder,state['model']),state['config'],'preview',base/secrets.token_hex(5),operations=request['operations'])
+        require(result['changed'],'No effective native changes')
+        diff=[];old={i['instance_id']:i for i in state['native']['instances']}
+        for row in result['state']['instances']:
+            if row!=old[row['instance_id']]:diff.append(dict(instance_id=row['instance_id'],label=row['label'],before=old[row['instance_id']],after=row))
+        return dict(preview_digest=key,request=request,diff=diff,contacts=result['contacts'])
+
     def preview(self,request):
         with self.lock():
-            state=self.head();validate_request(request,state);self.originals()
+            state=self.head();self.validate_selection(request,state);self.originals()
             key=digest(request);base=self.folder/'previews'/key
             if (base/'preview.json').is_file():
                 cached=read_json(base/'preview.json');require(cached['request']==request,'Preview digest conflict');return cached
             base.mkdir(parents=True,exist_ok=True)
-            result=native(self.blender,local(self.folder,state['model']),state['config'],'preview',base/secrets.token_hex(5),operations=request['operations'])
+            record=self.compute_preview(request,state,key,base)
             self.originals();self.verify(state)
-            require(result['changed'],'No effective native changes')
-            diff=[];old={i['instance_id']:i for i in state['native']['instances']}
-            for row in result['state']['instances']:
-                if row!=old[row['instance_id']]:diff.append(dict(instance_id=row['instance_id'],label=row['label'],before=old[row['instance_id']],after=row))
-            record=dict(preview_digest=key,request=request,diff=diff,contacts=result['contacts'])
-            write(base/'preview.json',record);return record
+            if record.get('preview_digest') == key:
+                write(base/'preview.json',record)
+            return record
+
+    def apply_preview(self,request,preview,state,attempt):
+        result=native(self.blender,local(self.folder,state['model']),state['config'],'apply',attempt,operations=request['operations'],revision=request['operation_id'])
+        actual_diff=[(i['instance_id'],i['matrix'],i['colours'],i['parent']) for i in result['state']['instances']]
+        preview_rows={i['instance_id']:i for i in state['native']['instances']}
+        preview_rows.update({d['instance_id']:d['after'] for d in preview['diff']})
+        require(all(row[1:]==(preview_rows[row[0]]['matrix'],preview_rows[row[0]]['colours'],preview_rows[row[0]]['parent']) for row in actual_diff),'Applied result differs from selected native preview')
+        native(self.blender,attempt/'scene.blend',result['config'],'verify',attempt/'reopen',expected=result['state'])
+        native(self.blender,attempt/'scene.blend',result['config'],'verify_glb',attempt/'glb-readback',expected=result['state'],glb=str((attempt/'scene.glb').resolve()))
+        info=glb_info(attempt/'scene.glb')
+        require(set(info['instances'])=={b['instance_id'] for b in result['config']['instances']},'Export instance mapping mismatch')
+        return self.build_state(attempt,result,state['number']+1,state), result['contacts']
 
     def apply(self,request,preview_digest,recover=False):
-        schema('instance-edit.schema.json',request)
+        schema(self.request_schema,request)
         key=digest(request);require(key==preview_digest,'Changed selection/content requires a new preview')
         op=local(self.folder,'operations/'+request['operation_id'])
         with self.lock(recover=recover):
@@ -277,11 +311,18 @@ class EditStore:
                 if not destination.exists():
                     require(state['revision']==receipt['previous'],'Completed operation publication has a newer conflicting source')
                     write(destination,receipt['state'])
+                else:
+                    require(read_json(destination)==receipt['state'],'Completed operation does not match published version')
                 if self.head()['revision']==receipt['state']['revision']:
                     self.retire_applied_draft(request,receipt['state'])
                 return dict(replayed=True,revision=receipt['state']['revision'],operation_id=request['operation_id'])
-            validate_request(request,state)
-            preview=read_json(self.folder/'previews'/key/'preview.json')
+            for receipt_file in (self.folder/'operations').glob('*/receipt.json'):
+                require(read_json(receipt_file)['previous']!=state['revision'],
+                        'A completed operation awaits publication; replay its original request')
+            self.validate_selection(request,state)
+            preview_file=self.folder/'previews'/key/'preview.json'
+            require(preview_file.is_file(),'Selected preview not found')
+            preview=read_json(preview_file)
             require(preview['request']==request,'Selected preview not found')
             if op.exists():
                 require(read_json(op/'operation.json')['request']==request,'Operation ID/content conflict')
@@ -291,19 +332,10 @@ class EditStore:
                 write(op/'operation.json',dict(request=request))
             attempt=op/('attempt-'+secrets.token_hex(5))
             try:
-                result=native(self.blender,local(self.folder,state['model']),state['config'],'apply',attempt,operations=request['operations'],revision=request['operation_id'])
-                actual_diff=[(i['instance_id'],i['matrix'],i['colours'],i['parent']) for i in result['state']['instances']]
-                preview_rows={i['instance_id']:i for i in state['native']['instances']}
-                preview_rows.update({d['instance_id']:d['after'] for d in preview['diff']})
-                require(all(row[1:]==(preview_rows[row[0]]['matrix'],preview_rows[row[0]]['colours'],preview_rows[row[0]]['parent']) for row in actual_diff),'Applied result differs from selected native preview')
-                native(self.blender,attempt/'scene.blend',result['config'],'verify',attempt/'reopen',expected=result['state'])
-                native(self.blender,attempt/'scene.blend',result['config'],'verify_glb',attempt/'glb-readback',expected=result['state'],glb=str((attempt/'scene.glb').resolve()))
-                info=glb_info(attempt/'scene.glb')
-                require(set(info['instances'])=={b['instance_id'] for b in result['config']['instances']},'Export instance mapping mismatch')
-                next_state=self.build_state(attempt,result,state['number']+1,state)
+                next_state,contacts=self.apply_preview(request,preview,state,attempt)
                 self.originals();self.verify(state)
                 # Complete attempt first; the exclusive version file is the sole current-source publication.
-                receipt=dict(request=request,previous=state['revision'],preview_digest=key,state=next_state,before=state['native'],contacts=result['contacts'])
+                receipt=dict(request=request,previous=state['revision'],preview_digest=key,state=next_state,before=state['native'],contacts=contacts)
                 write(op/'receipt.json',receipt)
                 write(self.folder/'versions'/('v%08d.json'%next_state['number']),next_state)
                 self.retire_applied_draft(request,next_state)
@@ -316,8 +348,12 @@ class EditStore:
         draft=self.draft();applied={digest(o) for o in request['operations']}
         remaining=[o for o in draft['operations'] if digest(o) not in applied]
         if remaining!=draft['operations']:
+            base=self.remaining_draft_base(draft,state,remaining)
             write(self.folder/'drafts'/('d%08d.json'%(draft['number']+1)),dict(number=draft['number']+1,
-                digest=digest(remaining),operations=remaining,base_revision=state['revision']))
+                digest=self.draft_digest(remaining,base),operations=remaining,base_revision=base))
+
+    def remaining_draft_base(self,draft,state,remaining):
+        return state['revision']
 
     def build_state(self,folder,result,number,previous=None):
         relative=lambda p:Path(p).relative_to(self.folder).as_posix()

@@ -240,9 +240,8 @@ def task_context(context,task):
     result['task_dimensions']=task['target_dimensions']; result['task_issues']=task['unresolved']; result['limits']=context['limits']
     return copy.deepcopy(result)
 
-def native_worker(model,output,controls=False):
+def native_snapshot(controls=False):
     import bpy
-    bpy.ops.wm.open_mainfile(filepath=str(Path(model).resolve()))
     texts={k:bpy.data.texts[k].as_string() for k in ('Spacebuilder_Plan.json','Spacebuilder_BuildConfig.json')}
     dg=bpy.context.evaluated_depsgraph_get(); objects=[]
     for obj in bpy.context.scene.objects:
@@ -263,7 +262,12 @@ def native_worker(model,output,controls=False):
         manifest=result['manifest']
         result['control_details']=sorted([parameter_details(o,manifest['geometry_route'],manifest['ui_language'])
             for o in bpy.context.scene.objects if 'spacebuilder_id' in o],key=lambda o:o['element_id'])
-    Path(output).write_bytes(encoded(result))
+    return result
+
+def native_worker(model,output,controls=False):
+    import bpy
+    bpy.ops.wm.open_mainfile(filepath=str(Path(model).resolve()))
+    Path(output).write_bytes(encoded(native_snapshot(controls)))
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)

@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object", "additionalProperties": false,
+  "required": ["edit_version", "base_revision", "operation_id", "operations"],
+  "properties": {
+    "edit_version": {"const": "1"},
+    "base_revision": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "operation_id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"},
+    "operations": {
+      "type": "array", "maxItems": 16,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["element_id", "control", "from", "to", "unit"],
+        "properties": {
+          "element_id": {"type": "string", "minLength": 1},
+          "control": {"enum": ["start", "end", "line", "thickness", "height"]},
+          "from": {"type": "number", "minimum": -10000, "maximum": 10000},
+          "to": {"type": "number", "minimum": -10000, "maximum": 10000},
+          "unit": {"const": "m"}
+        }
+      }
+    }
+  }
+}

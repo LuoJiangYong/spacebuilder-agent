@@ -45,3 +45,5 @@ python scripts/validate_contracts.py plan.json --task task.json --assembly assem
 [结构参数预览](parameter-preview.md)另用proposal_version/capability_version/preview_version=1，只描述绝对提案、识别结果和未应用预测；不是C1/C2/C3迁移，不加入通用契约校验器。inspect_parameters.py校验提案Schema、原生能力及缓存，绝不按此数据自动改写模型。
 
 [单墙有界编辑](wall-height-edit.md)另用edit_version/receipt_version=1，显式绑定实际基底、提案摘要和单墙独立尺寸策略，保存新0.1 C1/配置及重绑C2；C2的plan_ref仍只含scene_id/scene_revision，project_id维持原字段。它不是C3实例编辑命令，不向核心封闭Schema追加字段。
+
+[直墙联动](wall-linkage.md)使用 wall_project_version/edit_version=1 的专用输入。C1/C2/C3 与构建配置保留原契约，所选墙线、洞口和净尺寸通过新 C1、原生模型及对应回读记录交付。

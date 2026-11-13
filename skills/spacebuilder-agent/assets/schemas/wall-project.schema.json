@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object", "additionalProperties": false,
+  "required": ["wall_project_version", "task_id", "plan", "config", "model", "report", "records", "layout"],
+  "properties": {
+    "wall_project_version": {"const": "1"},
+    "task_id": {"$ref": "#/$defs/id"},
+    "plan": {"$ref": "#/$defs/id"},
+    "config": {"$ref": "#/$defs/id"},
+    "model": {"$ref": "#/$defs/id"},
+    "report": {"$ref": "#/$defs/id"},
+    "records": {
+      "type": "array", "uniqueItems": true,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["task"],
+        "properties": {"task": {"$ref": "#/$defs/id"}, "assembly": {"$ref": "#/$defs/id"}}
+      }
+    },
+    "layout": {
+      "type": "object", "additionalProperties": false,
+      "required": ["profile", "room", "walls", "slab", "clear_measures"],
+      "properties": {
+        "profile": {"const": "rectangular_butt_joint"},
+        "room": {"$ref": "#/$defs/id"},
+        "slab": {"$ref": "#/$defs/id"},
+        "slab_source_ref": {"$ref": "#/$defs/id"},
+        "clear_measures": {
+          "type": "object", "additionalProperties": false, "required": ["x", "y"],
+          "properties": {"x": {"$ref": "#/$defs/id"}, "y": {"$ref": "#/$defs/id"}}
+        },
+        "walls": {
+          "type": "array", "minItems": 4, "maxItems": 4,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["id", "structure"],
+            "properties": {
+              "id": {"$ref": "#/$defs/id"},
+              "structure": {"enum": ["partition", "load_bearing", "exterior", "unknown"]},
+              "source_ref": {"$ref": "#/$defs/id"}
+            }
+          }
+        },
+        "anchor_bindings": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object", "additionalProperties": false, "required": ["role", "offset_m", "height_m"],
+            "properties": {
+              "role": {"const": "inner_wall_plane"},
+              "offset_m": {"type": "number", "minimum": 0},
+              "height_m": {"type": "number", "minimum": 0}
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {"id": {"type": "string", "minLength": 1}}
+}

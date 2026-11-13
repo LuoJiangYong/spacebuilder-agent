@@ -230,7 +230,7 @@ def load_snapshot(output):
     return snapshot
 
 
-def html(snapshot, *, route_editing=False, instance_label=None, production_task=None, production_kind='local'):
+def html(snapshot, *, route_editing=False, instance_label=None, production_task=None, production_kind='local', wall_task=None):
     ui = ASSETS / 'workbench'
     css = (ui / 'workbench.css').read_text(encoding='utf-8')
     js = (ui / 'workbench.js').read_text(encoding='utf-8')
@@ -256,6 +256,9 @@ def html(snapshot, *, route_editing=False, instance_label=None, production_task=
     if production_task is not None:
         from html import escape
         links.append(f'<a id="production-entry" class="nav-button" href="./run/" data-task="{escape(production_task)}" data-kind="{escape(production_kind)}" hidden>执行与回收</a>')
+    if wall_task is not None:
+        from html import escape
+        links.append(f'<a id="wall-editor-entry" class="nav-button" href="./walls/" data-task="{escape(wall_task)}" hidden>直墙联动</a>')
     nav = '<nav class="workspace-nav" aria-label="当前工作区">'
     page = page.replace(nav, nav + ''.join(links), 1)
     return page
@@ -273,7 +276,7 @@ def build(project_file, root, output):
     return snapshot
 
 
-def make_server(output, root, port=0, *, route_store=None, edit_store=None, blender=None, production_run=None):
+def make_server(output, root, port=0, *, route_store=None, edit_store=None, blender=None, production_run=None, wall_store=None):
     snapshot = load_snapshot(output)
     root = Path(root).resolve()
     from route_plan import RouteConflict, RouteStore, parse
@@ -290,6 +293,25 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
                    all(t['plan'][k]==state['plan_ref'][k] for k in ('project_id','scene_id','scene_revision')) for t in snapshot['tasks']):
             raise ValueError('Instance store belongs to another task/source')
         if edits.root!=root:raise ValueError('Instance store project root mismatch')
+    walls = None
+    wall_task = None
+    if wall_store is not None:
+        from wall_edit import WallStore
+        if blender is None:
+            raise ValueError('直墙编辑需要明确指定 Blender 可执行文件')
+        walls = WallStore(wall_store, blender)
+        walls.head()
+        spec = walls.binding['spec']
+        wall_task = spec['task_id']
+        task = next((task for task in snapshot['tasks'] if task['workbench_task_id'] == wall_task), None)
+        base = (task or {}).get('base') or {}
+        records = [dict(task=a['task'], assembly=a['assembly']) for a in (task or {}).get('assets', [])]
+        if (walls.root != root or task is None or task.get('plan_file') != spec['plan']
+                or task['plan'] != walls.binding['plan'] or spec['layout']['room'] not in task['space_ids']
+                or base.get('model_ref') != spec['model'] or base.get('report_ref') != spec['report']
+                or base.get('sha256') != walls.binding['inputs'][spec['model']]
+                or records != walls.binding['records']):
+            raise ValueError('直墙编辑存储与工作台工程、任务或 C1 不一致')
     production = None
     production_kind = 'local'
     if production_run is not None:
@@ -310,7 +332,7 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
             raise ValueError('执行记录属于另一工程任务或快照')
     page = html(snapshot, route_editing=routes is not None, instance_label=edits.head()['config']['label'] if edits else None,
                 production_task=production.definition['task_id'] if production else None,
-                production_kind=production_kind).encode('utf-8')
+                production_kind=production_kind, wall_task=wall_task).encode('utf-8')
     token = secrets.token_urlsafe(24)
 
     class Handler(BaseHTTPRequestHandler):
@@ -345,6 +367,16 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
                 return self.respond(200, page, 'text/html; charset=utf-8')
             if self.path == '/' + token + '/health':
                 return self.respond(200, encoded(health(snapshot, root)), 'application/json; charset=utf-8')
+            if walls is not None:
+                wall_assets = {'': ('wall-editor/index.html', 'text/html; charset=utf-8'),
+                               'editor.js': ('wall-editor/editor.js', 'text/javascript; charset=utf-8'),
+                               'wall-editor.css': ('wall-editor/wall-editor.css', 'text/css; charset=utf-8'),
+                               'workbench.css': ('workbench/workbench.css', 'text/css; charset=utf-8')}
+                prefix = '/' + token + '/walls/'
+                asset = wall_assets.get(self.path[len(prefix):]) if self.path.startswith(prefix) else None
+                if asset:
+                    ref, mime = asset
+                    return self.respond(200, (ASSETS / ref).read_bytes(), mime)
             if production is not None and self.path == '/' + token + '/run/':
                 from production_view import frame, hi3d_page, page as production_page
                 try:
@@ -392,23 +424,31 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
         def do_POST(self):
             if self.path == '/' + token + '/run/':
                 return self.respond(405 if self.allowed() else 403)
-            edit_prefix='/'+token+'/edit/api/'
-            if edits is not None and self.path.startswith(edit_prefix):
+            instance_prefix = '/' + token + '/edit/api/'
+            wall_prefix = '/' + token + '/walls/api/'
+            editor, edit_prefix = ((walls, wall_prefix) if self.path.startswith(wall_prefix) else (edits, instance_prefix))
+            if editor is not None and self.path.startswith(edit_prefix):
                 if not self.allowed():return self.respond(403)
                 try:
                     from scene_edit import EditConflict
                     action=self.path[len(edit_prefix):]
                     fields=dict(state=set(),draft={'operations','expected'},preview={'request'},apply={'request','preview_digest'},recover={'request','preview_digest'},undo=set())
-                    if action not in fields:return self.respond(404)
+                    if action not in fields or (action == 'undo' and editor is walls):return self.respond(404)
+                    if editor is walls:
+                        fields['draft'].add('base_revision')
                     length=int(self.headers.get('Content-Length','0'))
                     if not 0<length<=262144 or self.headers.get('Transfer-Encoding') or self.headers.get('Content-Type','').split(';')[0]!='application/json':raise ValueError('Bounded edit JSON required')
                     self.connection.settimeout(5);payload=parse(self.rfile.read(length).decode('utf-8'))
                     if not isinstance(payload,dict) or set(payload)!=fields[action]:raise ValueError('Unsupported edit operation fields')
-                    if action=='state':result=edits.public()
-                    elif action=='draft':result=edits.save(payload['operations'],payload['expected'])
-                    elif action=='preview':result=edits.preview(payload['request'])
-                    elif action=='undo':result=edits.inverse_request()
-                    else:result=edits.apply(payload['request'],payload['preview_digest'],action=='recover')
+                    if action=='state':result=editor.public()
+                    elif action=='draft':
+                        expected_base = payload.get('base_revision')
+                        if editor is walls and (not isinstance(expected_base, str) or not re.fullmatch('[a-f0-9]{64}', expected_base)):
+                            raise ValueError('保存草稿需要当前源版本')
+                        result=editor.save(payload['operations'],payload['expected'],expected_base=expected_base)
+                    elif action=='preview':result=editor.preview(payload['request'])
+                    elif action=='undo':result=editor.inverse_request()
+                    else:result=editor.apply(payload['request'],payload['preview_digest'],action=='recover')
                     return self.respond(200,encoded(result),'application/json; charset=utf-8')
                 except (ValueError,OSError) as exc:
                     return self.respond(409 if isinstance(exc,EditConflict) else 400,encoded(dict(error=str(exc))),'application/json; charset=utf-8')
@@ -490,6 +530,7 @@ def main():
             child.add_argument('--port', type=int, default=0)
             child.add_argument('--route-store',type=Path)
             child.add_argument('--edit-store',type=Path)
+            child.add_argument('--wall-store',type=Path)
             child.add_argument('--blender',type=Path)
             child.add_argument('--production-run',type=Path)
     for child in (create, *[commands.choices[n] for n in ('check', 'serve')]):
@@ -506,8 +547,8 @@ def main():
             return int(bool(changed(snapshot, current)))
         else:
             server = make_server(args.output, args.project_root, args.port, route_store=args.route_store, edit_store=args.edit_store,
-                                 blender=args.blender, production_run=args.production_run)
-            mode = ('production_readback' if args.production_run else 'instance_edit' if args.edit_store
+                                 blender=args.blender, production_run=args.production_run, wall_store=args.wall_store)
+            mode = ('wall_edit' if args.wall_store else 'production_readback' if args.production_run else 'instance_edit' if args.edit_store
                     else 'route_preparation' if args.route_store else 'read_only')
             print(json.dumps(dict(url=server.workbench_url, mode=mode, stop='Ctrl+C')), flush=True)
             try:
