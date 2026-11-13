@@ -18,7 +18,7 @@
 
 |层次|实际验证|
 |---|---|
-|契约与文件|本机普通 Python 运行 262 项，261 通过，1 项因本机符号链接权限跳过。新 C1/C2/C3 使用原校验器，实际 handoff 读取新 C2，原只读工作台消费新项目记录。|
+|契约与文件|本机 Python 3.11.15 和 3.14.3 各运行 262 项，261 通过，1 项因本机符号链接权限跳过。新 C1/C2/C3 使用原校验器，实际 handoff 读取新 C2，原只读工作台消费新项目记录。|
 |原生几何|分别应用端点、平移、厚度、高度，再验同组四项。实际报告与嵌入快照一致。四项合并将净尺寸从 4.00 × 2.00 m 改为 4.48 × 1.85 m。原生 GN/驱动、人工材质及资产放置经独立重开保留。|
 |安装关系|每次分别核四角对接面的 72 点、内边界 8 点、门窗洞内 10 点与实墙洞边 7 点、墙底与板顶 4 处。阈值 0.00003 m。门洞仍属南墙，沿墙 0.60 m；窗洞仍属东墙，沿墙 0.50 m。贴墙资产保持原位，旧接触检查转待复核。|
 |失败与恢复|未知、承重、错墙段顺序及洞口越界拒绝。对单独试验母版实际手改保存后拒绝应用；旧源和同操作 ID 异内容拒绝。注入已保存后的真实 Blender 重开失败，核成功源/草稿摘要及失败文件，显式恢复只发一版。|
@@ -33,8 +33,12 @@
 
 ## 提交与 CI
 
-逐本批精确 SHA 核 Windows/Linux job、原始日志和 annotations。CI 与本地 Blender、安装关系及浏览器证据分别取证。
+功能提交 `80ee18105e5090a79dcbd4dc7ed22e97abe8ca6d` 的 [CI 运行 43392696677](https://github.com/LuoJiangYong/spacebuilder-agent/actions/runs/43392696677) 首次执行通过。Windows job `131776166029` 和 Ubuntu job `131776166214` 各通过 262 项、0 跳过，各建出 127 文件包。两 job 原始日志、check-run 和原始 annotations 已核，annotations 均为 `[]`。
+
+本地隔离包由 Python 3.14.3 的 zlib-ng 打包。127 份成员与实际 Git blob 和解压文件逐字节相同。另用 Python 3.11.15 的 zlib 及 Windows、Linux 各自的 ZIP 平台标志重建，分别精确复现两个 CI 摘要。结果见本地 `platform-archive-equivalence.json`。
+
+证据归档在 `feature-ci-evidence/` 和 `feature-ci.json`。本文收口提交的精确 SHA CI 另核，留 `closure-ci-evidence/` 和 `closure-ci.json`。CI 覆盖普通测试和包，本地 Blender、安装关系及浏览器另取实测。
 
 ## 交付与停止点
 
-以完成目录的 `room.blend`、`plan.json`、`wall-changes.json`、`verification.json` 为交付。另附 `workbench-project.json` 供原工作台直接读取新 C1/C2/C3。继续原草稿则重启原快照与原存储组合，在新的本机地址进入“直墙联动”。保留全部成功和失败版本；需要回到原基底时使用原项目。验收结论只覆盖本批限定的单房间拓扑与操作。完成步骤10后停止。
+以完成目录的 `room.blend`、`plan.json`、`wall-changes.json`、`verification.json` 为交付。另附 `workbench-project.json`，原工作台已实际从该记录打开新 C1/C2/C3；`wall-project.json` 也已成功初始化为独立基线并预检。继续原草稿则按本地 `交付与重开.md` 重启原快照与原存储组合，在新地址进入“直墙联动”。保留全部成功和失败版本。需要回到原基底时使用原项目。验收结论覆盖本批限定的单房间拓扑与操作。完成步骤10后停止。
