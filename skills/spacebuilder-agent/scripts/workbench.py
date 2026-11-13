@@ -230,7 +230,7 @@ def load_snapshot(output):
     return snapshot
 
 
-def html(snapshot, *, route_editing=False, instance_label=None, production_task=None):
+def html(snapshot, *, route_editing=False, instance_label=None, production_task=None, production_kind='local'):
     ui = ASSETS / 'workbench'
     css = (ui / 'workbench.css').read_text(encoding='utf-8')
     js = (ui / 'workbench.js').read_text(encoding='utf-8')
@@ -255,7 +255,7 @@ def html(snapshot, *, route_editing=False, instance_label=None, production_task=
         links.append('<a id="instance-editor-entry" class="nav-button" href="./edit/" target="_blank" rel="noopener">实例调整 · '+html_escape.escape(instance_label)+'</a>')
     if production_task is not None:
         from html import escape
-        links.append(f'<a id="production-entry" class="nav-button" href="./run/" data-task="{escape(production_task)}" hidden>执行与回收</a>')
+        links.append(f'<a id="production-entry" class="nav-button" href="./run/" data-task="{escape(production_task)}" data-kind="{escape(production_kind)}" hidden>执行与回收</a>')
     nav = '<nav class="workspace-nav" aria-label="当前工作区">'
     page = page.replace(nav, nav + ''.join(links), 1)
     return page
@@ -291,15 +291,26 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
             raise ValueError('Instance store belongs to another task/source')
         if edits.root!=root:raise ValueError('Instance store project root mismatch')
     production = None
+    production_kind = 'local'
     if production_run is not None:
         from production_run import Run
-        production = Run(production_run)
+        run_file = Path(production_run) / 'run.json'
+        run_definition = read_json(run_file)
+        if not isinstance(run_definition, dict):
+            raise ValueError('执行记录需要版本化对象')
+        if run_definition.get('kind') == 'hi3d_mcp':
+            from hi3d_job import Hi3DJob
+            production = Hi3DJob(production_run)
+            production_kind = 'hi3d_mcp'
+        else:
+            production = Run(production_run)
         binding = production.definition
         if (production.project_root != root or binding['snapshot_sha256'] != snapshot['snapshot_sha256']
                 or binding['task_id'] not in {t['workbench_task_id'] for t in snapshot['tasks']}):
             raise ValueError('执行记录属于另一工程任务或快照')
     page = html(snapshot, route_editing=routes is not None, instance_label=edits.head()['config']['label'] if edits else None,
-                production_task=production.definition['task_id'] if production else None).encode('utf-8')
+                production_task=production.definition['task_id'] if production else None,
+                production_kind=production_kind).encode('utf-8')
     token = secrets.token_urlsafe(24)
 
     class Handler(BaseHTTPRequestHandler):
@@ -335,9 +346,10 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
             if self.path == '/' + token + '/health':
                 return self.respond(200, encoded(health(snapshot, root)), 'application/json; charset=utf-8')
             if production is not None and self.path == '/' + token + '/run/':
-                from production_view import frame, page as production_page
+                from production_view import frame, hi3d_page, page as production_page
                 try:
-                    body, code = production_page(production), 200
+                    renderer = hi3d_page if production_kind == 'hi3d_mcp' else production_page
+                    body, code = renderer(production), 200
                 except (ValueError, OSError, KeyError) as exc:
                     from html import escape
                     body = frame(f'<p class="notice error" role="status">执行证据核对失败。{escape(str(exc))}</p>',

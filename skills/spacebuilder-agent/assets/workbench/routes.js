@@ -2,7 +2,7 @@
   'use strict';
   const enabled=document.querySelector('meta[name="spacebuilder-route-mode"]').content==='enabled';
   const ref={restore:'依据已有参考还原',blueprint:'线稿/规格蓝图',multiview:'一致多视图',reuse_only:'只沿用资料，不补图',undecided:'待决定'};
-  const prod={direct_blender:'AI驱动Blender',external_manual:'人工交接',existing_asset:'复用已有模型',hybrid:'混合生产',auto_service:'自动3D服务（待接入）',other_software:'其他软件（待适配）',undecided:'待决定'};
+  const prod={direct_blender:'AI驱动Blender',external_manual:'人工交接',existing_asset:'复用已有模型',hybrid:'混合生产',auto_service:'调用第三方3D服务',other_software:'其他软件（待适配）',undecided:'待决定'};
   const gen={off:'关闭',on:'开启意向，未执行',undecided:'待决定'};
   const origin={original:'原C2',project:'项目默认',batch:'批次默认',asset:'单项例外',protected:'保留原记录'};
   const titles={reference_modes:'参考准备',image_generation:'AI生图意向',production_route:'3D生产方式',included:'准备交接范围'};

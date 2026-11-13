@@ -1,14 +1,16 @@
 # spacebuilder agent — 开发实施规划
 
 日期：2026-09-15
-状态：截至2026-11-12，原步骤8的合成双资产实际生产、独立审稿、集成与 W3 回读已验收。前序 F0、F1-A/B/C 有界切片、F2-A/B、F4/F7-A 有限实例往返和189副本实证见各批记录。现场尺寸/安装、用户采用、完整参考生图及第三方3D自动服务待实际证据。CI按批核精确SHA。
+状态：截至2026-11-12，原步骤9的 Hi3D MCP 单图生产、原任务恢复、主 GLB、C3 与 W3 回读已在合成案例验证。前序 F0、F1-A/B/C 有界切片、F2-A/B、F3、F4/F7-A 有限实例往返和189副本实证见各批记录。现场尺寸/安装、用户采用、完整参考生图和其他服务分别待验。CI按批核精确SHA。
 依赖：../AGENTS.md、../CONSTITUTION.md、decisions/ADR-001-spatialforge-skill.md。
 
 ## 当前执行顺序：首版工作流优先
 
+2026-11-12原步骤9完成 [Hi3D MCP 单图生成与回收](contracts/F6-hi3d-mcp-review.md)。冻结 C2 和参考，按用户确认的一次 45 积分报价实测私有任务，按原 ID 查询完成、选择主 GLB、实际 Blender 读回并登记 C3。W3 读取真实报价、任务、模型和回收。后续目标见原步骤10的墙体联动。
+
 2026-11-12原步骤8已完成双资产同源生产、独立审稿与有界修复、原生新副本和W3回读，见[F3与W3验收](contracts/F3-collaboration-review.md)。边几 a1、台灯 a2 进入集成，集成补拍通过独立复评。工作台接续读取真实执行与封存证据。
 
-2026-11-11用户要求补入可分类复用的家具家居模型来源。已按实际模型与许可核对并写入[分类模型素材库实施方案](asset-library-implementation-plan.md)，预设 Poly Haven CC0、Quaternius CC0、NVIDIA SimReady CC BY 4.0 和 Fab 等候选。未来从 W2“复用已有模型”选取，沿 C2/C3 接回收、试摆和 W5 证据。此项交付为规划。原步骤9另做 Hi3D 等选定第三方 3D 生成服务的 MCP/API 实测。
+2026-11-11用户要求补入可分类复用的家具家居模型来源。已按实际模型与许可核对并写入[分类模型素材库实施方案](asset-library-implementation-plan.md)，预设 Poly Haven CC0、Quaternius CC0、NVIDIA SimReady CC BY 4.0 和 Fab 等候选。未来从 W2“复用已有模型”选取，沿 C2/C3 接回收、试摆和 W5 证据。此项交付为规划。
 
 2026-11-07收口：原步骤7的完整目标本地验收完成，修复提交7b7c020两平台CI各213项通过、0跳过，111文件包和原始annotations已核，见[F4记录](contracts/F4-roundtrip-review.md)。后续为余六个完整目标，均未自动批准；不将本批V0/V1外推完整网站、现场安装或用户视觉。收口提交仍核自身CI，交付后停止。
 

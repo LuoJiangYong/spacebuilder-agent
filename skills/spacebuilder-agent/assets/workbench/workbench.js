@@ -172,7 +172,7 @@
       for (const asset of t.assets.filter(a=>a.task)) {
         const a=asset.task, details=node('details');
         details.append(node('summary',`资产任务：${a.label}`));
-        details.append(detail([['任务 / 版本',`${a.task_id} / ${a.task_revision}`],['资产 / 设计',`${a.asset_id} / ${a.design_revision}`],['原生产路线',label(a.production.route,{direct_blender:'AI驱动Blender',external_manual:'人工交接',existing_asset:'复用已有模型',hybrid:'混合'})],['原生产状态',label(a.production.status,{planned:'待生产',waiting_external:'等待外部',received:'已回收',checked:'已检查（原记录）',needs_revision:'待返修',assembled:'已组装（原记录）'})],['参考图开关',label(a.reference_generation.effective_choice,{on:'开启',off:'关闭',undecided:'未决定'})],['保护尺寸',a.protected_dimensions.join('、') || '未列出']]));
+        details.append(detail([['任务 / 版本',`${a.task_id} / ${a.task_revision}`],['资产 / 设计',`${a.asset_id} / ${a.design_revision}`],['原生产路线',label(a.production.route,{direct_blender:'AI驱动Blender',external_manual:'人工交接',existing_asset:'复用已有模型',hybrid:'混合',auto_service:'第三方3D服务'})],['原生产状态',label(a.production.status,{planned:'待生产',waiting_external:'等待外部',received:'已回收',checked:'已检查（原记录）',needs_revision:'待返修',assembled:'已组装（原记录）'})],['参考图开关',label(a.reference_generation.effective_choice,{on:'开启',off:'关闭',undecided:'未决定'})],['保护尺寸',a.protected_dimensions.join('、') || '未列出']]));
         details.append(node('p','此处仅回显原选择，没有启动生产或修改路线。','subtle')); panel.append(details);
       }
     }
@@ -206,7 +206,10 @@
     const execution = $('production-entry');
     if (execution) {
       execution.hidden = execution.dataset.task !== t.workbench_task_id;
-      const capabilities = {
+      const capabilities = execution.dataset.kind==='hi3d_mcp' ? {
+        '生产任务': '回读 Hi3D MCP 原任务、进度与积分',
+        '回收检查': '回读下载与 C3 检查'
+      } : {
         '生产任务': '回读实际后台执行和预算',
         '协作与依赖': '回读独立审稿、返修与复测',
         '回收检查': '回读封存候选与检查'

@@ -19,6 +19,8 @@ from workbench import local
 CHECKS = ('coverage','direction','silhouette','parts','openings','materials','inference')
 VIEWS = ('hero','front','side','top','back','material','parts')
 ROUTES = ('direct_blender','external_manual','existing_asset','hybrid')
+HI3D_SERVICE = {'provider': 'hi3d', 'transport': 'mcp'}
+HI3D_LABEL = 'Hi3D MCP'
 
 
 def copy_evidence(source,target,expected):
@@ -168,7 +170,21 @@ class PreparationStore:
             if 'multiview' in e['reference_modes'] and len(s['requested_views'])<2:problems.append('一致多视图须明确至少两个不同视图')
             checked_views={c['view'] for c in selected if e['image_generation']!='on' or c['origin']=='generated'}
             if needs_images and not set(s['requested_views'])<=checked_views:problems.append('采用候选未覆盖所需视图；生图on须对应实际返回的生成图')
-            if e['production_route'] not in ROUTES:problems.append('所选生产服务/软件尚未接通，不能冻结为可执行C2')
+            route_name = e['production_route']
+            service = None
+            if route_name == 'auto_service':
+                selected_hi3d = s['tool_choice'] == 'set' and s['tool_preference'].strip().casefold() == HI3D_LABEL.casefold()
+                inherited_hi3d = s['tool_choice'] == 'inherit' and task['production'].get('service') == HI3D_SERVICE
+                if selected_hi3d or inherited_hi3d:
+                    service = HI3D_SERVICE.copy()
+                    if len(selected) != 1 or not valid_adoption:
+                        problems.append('Hi3D MCP 单图路线需要一张当前已采用的参考')
+                    if any(fmt.lower() not in ('glb', 'independent_glb') for fmt in task['deliverables']['required']):
+                        problems.append('Hi3D MCP 的直接交付格式为 GLB，请核对必需交付项')
+                else:
+                    problems.append('请明确选择已接入的 Hi3D MCP 执行工具')
+            elif route_name not in ROUTES:
+                problems.append('所选生产服务/软件尚未接通，不能冻结为可执行C2')
             if s['tool_choice']=='set' and not s['tool_preference'].strip():problems.append('明确填写执行工具，或选择清除旧偏好')
             if s['tool_choice']=='inherit' and task['production'].get('tool_preference') and e['production_route']!=task['production']['route']:
                 problems.append('生产路线改变，须明确保留/重设或清除原工具偏好')
@@ -191,6 +207,7 @@ class PreparationStore:
             if task['unresolved']:warnings.append('原任务未决项原样保留，准备通过不表示生产硬项通过')
             result.append(dict(task_id=tid,asset_id=task['asset_id'],label=task['label'],included=row['included'],retained=retained,
                 effective=e,adoption_valid=valid_adoption,candidates=candidates,reuse=reuse,original_references=original_refs,
+                service=service,
                 original_task_ref=task_ref(task),requested_views=s['requested_views'],part_routes=parts,
                 tool_preference=None if s['tool_choice']=='clear' else s['tool_preference'].strip() if s['tool_choice']=='set' else task['production'].get('tool_preference'),
                 blockers=[] if retained else list(dict.fromkeys(problems)),warnings=warnings,
@@ -343,6 +360,9 @@ class PreparationStore:
             task=copy.deepcopy(old);task['task_revision']=old['task_revision']+'-prep-'+operation_id[:12]
             if s['adopted_ids']:task['references']=[]  # Explicitly adopted replacement set; original task/files remain intact.
             task['production'].update(route=row['effective']['production_route'],status='planned')
+            task['production'].pop('service', None)
+            if r['service']:
+                task['production']['service'] = r['service']
             if s['tool_choice']=='clear':task['production'].pop('tool_preference',None)
             elif s['tool_choice']=='set':task['production']['tool_preference']=s['tool_preference'].strip()
             for part in task['parts']:

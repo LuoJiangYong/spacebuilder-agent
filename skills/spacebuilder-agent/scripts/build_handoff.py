@@ -105,6 +105,7 @@ def render(plan, tasks, *, spatial_context=None, package_root=None, blender=None
             'direct_blender':'供能够操作Blender的执行者使用；按任务保留可调整参数和独立对象，不能用GLB替代原生节点能力。',
             'existing_asset':'先核对已有资产是否满足规格和版本；不默认重新生成。',
             'hybrid':'按parts中的生产方式分别处理，不重复生产同一部件；组装关系按下面快照。',
+            'auto_service':'按冻结的供应商和协议走实际宿主适配。先核对参考、当前报价与执行范围，再提交原任务。',
         }
         lines += ['', f'生产路径：{route}。{instructions[route]}',
                   f'工具偏好：{task["production"].get("tool_preference", "未指定")}。',
@@ -116,6 +117,9 @@ def render(plan, tasks, *, spatial_context=None, package_root=None, blender=None
                   '保护尺寸：'+(', '.join(task['protected_dimensions']) or '当前任务未声明')+'。禁止未经声明的整体缩放改变保护尺寸。',
                   '验收：逐项回应acceptance的check_id；不能执行的检查写未检查，不因生成成功写全部通过。',
                   '交付：required全部必要，preferred为偏好；无法实现时明确回报。回传asset_id、task_revision、design_revision、实际文件格式、单位/轴/原点及编辑能力；收到文件后再登记C3与实际hash。', '']
+        if route == 'auto_service':
+            service = task['production']['service']
+            lines.append(f'冻结服务 {service["provider"]} / {service["transport"]}。当前为准备任务。')
         gen = task['reference_generation']
         lines.append(f'生图选择：{gen["effective_choice"]}（{gen["specificity"]}），当前状态={gen["status"]}；本工具不执行生图。')
         if gen['effective_choice'] == 'on' and gen['status'] not in ('checked',):

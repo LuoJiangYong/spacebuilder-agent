@@ -16,7 +16,7 @@ from build_spatial_context import digest, encoded
 ASSETS = Path(__file__).resolve().parents[1] / 'assets'
 FIELDS = ('reference_modes', 'image_generation', 'production_route')
 REFERENCE = dict(restore='依据已有参考还原', blueprint='线稿/规格蓝图', multiview='一致多视图', reuse_only='只沿用资料，不补图', undecided='待决定')
-PRODUCTION = dict(direct_blender='AI驱动Blender', external_manual='人工交接', existing_asset='复用已有模型', hybrid='混合生产', auto_service='自动3D服务（待接入）', other_software='其他建模软件（待适配）', undecided='待决定')
+PRODUCTION = dict(direct_blender='AI驱动Blender', external_manual='人工交接', existing_asset='复用已有模型', hybrid='混合生产', auto_service='调用第三方3D服务', other_software='其他建模软件（待适配）', undecided='待决定')
 GENERATION = dict(off='关闭', on='开启意向，未执行', undecided='待决定')
 ORIGINS = dict(original='原C2', project='项目默认', batch='批次默认', asset='单项例外', protected='保留原记录')
 
@@ -121,7 +121,9 @@ def resolve(ctx, draft):
                 issues.append('完整参考方案未登记/待决定，未从生图开关反推')
             if modes == ['reuse_only'] and effective['image_generation'] == 'on':
                 issues.append('只沿用资料与生图开启意向冲突，制作前需消解')
-            if route in ('auto_service','other_software'):
+            if route == 'auto_service':
+                issues.append('生产准备中选择实际服务，核对已采用参考和可交付格式')
+            if route == 'other_software':
                 issues.append('所选自动服务/软件尚未接通；只保留意向，不切成人工路线')
             if route == 'hybrid' and (not task['parts'] or any(p.get('route') in (None,'hybrid') for p in task['parts'])):
                 issues.append('混合生产尚缺明确部件分工，不能冻结为可执行C2')
@@ -135,7 +137,8 @@ def resolve(ctx, draft):
                 task_revision=task['task_revision'],design_revision=task['design_revision'],plan_ref=task['plan_ref'],
                 original_batch_id=task['batch_id'],
                 original=original,effective=effective,origins=origins,locked=locked,included=task['task_id'] in state['included_tasks'],
-                capability='待接入；仅保留意向' if route in ('auto_service','other_software') else '仅准备交接，未执行生产',
+                capability=('待选服务或待接入；仅准备交接' if route == 'auto_service' else
+                            '待接入；仅保留意向' if route == 'other_software' else '仅准备交接，未执行生产'),
                 issues=issues,original_production_status=task['production']['status'],original_tool=task['production'].get('tool_preference'),
                 protected_dimensions=task['protected_dimensions'],target_dimensions=task['target_dimensions']))
     identities = {}

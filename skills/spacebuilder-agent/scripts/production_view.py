@@ -177,6 +177,78 @@ def page(run):
                  state['task_id'])
 
 
+def hi3d_page(run):
+    state = run.public()
+    binding = state['definition']
+    task = state['task'] or {}
+    quote = state['quote']
+    recovered = state['receipt']
+    downloaded = state['download']
+    statuses = {'queued': '原任务排队', 'running': '原任务生成中', 'success': '服务完成，等待下载',
+                'failed': '原任务失败', 'cancelled': '原任务取消', 'unknown': '原任务状态待核'}
+    if recovered:
+        status = 'GLB 已回收并写入 C3'
+    elif downloaded:
+        status = '已下载，等待独立读取'
+    elif task:
+        status = statuses[task['status']]
+    elif state['claim']:
+        status = '原提交响应待核'
+    elif quote:
+        if not state['quote_current']:
+            status = '原报价已到期'
+        else:
+            status = '已取得报价，等待用户确认' if quote['can_submit'] else '当前报价无法提交'
+    elif state['upload']:
+        status = '已上传冻结参考，等待报价'
+    else:
+        status = '已冻结参考，等待宿主调用'
+    notice = f'<p class="notice" role="status">{status}</p>'
+    if state['source_error']:
+        notice += f'<p class="notice warning">历史执行记录。{safe(state["source_error"])}</p>'
+    ref = binding['reference']
+    preview = image_file(run.directory, ref['file_ref'], ref['sha256'])['preview']
+    request = binding['request']
+    facts = [('任务版本', binding['task_ref']['task_revision']), ('空间版本', binding['plan_ref']['scene_revision']),
+             ('请求', f'{request["version"]} · 高质 · 模型与贴图 · PBR · 私有'),
+             ('冻结参考摘要', ref['sha256'])]
+    if quote:
+        facts += [('报价积分', quote['points']), ('报价编号', quote['quote_id'])]
+        if quote.get('expires_at'):
+            facts.append(('报价有效期', time_label(quote['expires_at'])))
+    if task:
+        facts.append(('原服务任务', task['task_id']))
+    if 'progress' in task:
+        facts.append(('服务进度', f'{task["progress"]:g}%'))
+    if 'actual_points' in task:
+        facts.append(('实际积分', task['actual_points']))
+    model = task.get('model_page_url')
+    link = (f'<p><a href="{safe(model)}" target="_blank" rel="noopener noreferrer">在 Hi3D 查看原模型</a></p>'
+            if model else '')
+    content = (f'{notice}<section class="panel"><h2>{safe(binding["label"])}</h2>{rows(facts)}'
+               f'{link}<figure><img src="{safe(preview)}" alt="已采用参考"><figcaption>已采用参考</figcaption></figure></section>')
+    if downloaded:
+        content += ('<section class="panel"><h2>本地回收</h2>'
+                    + rows((('GLB', run.directory / downloaded['file_ref']),
+                            ('字节', downloaded['bytes']), ('SHA256', downloaded['files'][downloaded['file_ref']])))
+                    + '</section>')
+    if recovered:
+        receipt = recovered['receipt']
+        content += ('<section class="panel"><h2>C3 与实际检查</h2>'
+                    + rows((('回收回执', run.directory / recovered['folder'] / 'receipt.json'),
+                            ('网格三角面', receipt['observed']['triangles']), ('材质', receipt['observed']['materials']),
+                            ('贴图检查', '通过' if recovered['texture_files'] == 'passed' else '需核对'),
+                            ('安装、绝对尺度与用户采用', '待验')))
+                    + '</section>')
+    names = dict(upload='上传参考', quote='服务报价', claim='登记提交', submit='收到原任务', observe='查询原任务',
+                 download='下载模型', receipt='登记 C3')
+    history = ''.join(f'<li>{names[event["kind"]]} · {safe(time_label(event["recorded_at"]))}</li>'
+                      for event in state['history'])
+    if history:
+        content += f'<details class="panel"><summary>执行历史</summary><ol>{history}</ol></details>'
+    return frame(content, binding['task_id'])
+
+
 def frame(content, task_id):
     style = (ASSETS / 'workbench' / 'workbench.css').read_text(encoding='utf-8') + CSS
     sha = base64.b64encode(hashlib.sha256(style.encode()).digest()).decode('ascii')

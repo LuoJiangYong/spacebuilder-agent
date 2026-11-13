@@ -132,28 +132,10 @@ def check_standard(standard, plan, tasks):
     return [[min(xs), min(ys)], [max(xs), max(ys)]]
 
 
-class Run:
+class RunJournal:
     def __init__(self, directory):
         self.directory = Path(directory).resolve(strict=True)
         self.definition = sealed(self.directory / 'run.json', 'run_sha256')
-        require(self.definition['run_version'] == '1', '不支持的执行记录版本')
-        self.standard = self.definition['standard']
-        self.tasks = {task['task_id']: task for task in self.definition['tasks']}
-        self.project_root = Path(self.definition['project_root'])
-
-    def sources(self):
-        binding = self.definition
-        snapshot = load_snapshot(Path(binding['snapshot']))
-        require(snapshot['snapshot_sha256'] == binding['snapshot_sha256'], '任务快照已变化')
-        store = PreparationStore(RouteStore(snapshot, self.project_root, Path(binding['route_store'])))
-        prepared = store.readback(binding['task_id'], binding['package_id'])
-        require(prepared['current'], '冻结任务包已失效，请重读来源和准备版本')
-        folder = Path(prepared['folder'])
-        manifest, plan, tasks = validate_bundle(folder)
-        require(manifest['manifest_sha256'] == binding['manifest_sha256'], '冻结任务包内容变化')
-        base = local(self.project_root, binding['base_ref'])
-        require(file_hash(base) == binding['base_sha256'], '原生基底变化')
-        return folder, manifest, plan, tasks, base
 
     def history(self):
         history = []
@@ -174,6 +156,29 @@ class Run:
             return seal(path, event, 'event_sha256')
         except FileExistsError as exc:
             raise ValueError('执行记录已有并发变化，请重读原操作') from exc
+
+
+class Run(RunJournal):
+    def __init__(self, directory):
+        super().__init__(directory)
+        require(self.definition['run_version'] == '1', '不支持的执行记录版本')
+        self.standard = self.definition['standard']
+        self.tasks = {task['task_id']: task for task in self.definition['tasks']}
+        self.project_root = Path(self.definition['project_root'])
+
+    def sources(self):
+        binding = self.definition
+        snapshot = load_snapshot(Path(binding['snapshot']))
+        require(snapshot['snapshot_sha256'] == binding['snapshot_sha256'], '任务快照已变化')
+        store = PreparationStore(RouteStore(snapshot, self.project_root, Path(binding['route_store'])))
+        prepared = store.readback(binding['task_id'], binding['package_id'])
+        require(prepared['current'], '冻结任务包已失效，请重读来源和准备版本')
+        folder = Path(prepared['folder'])
+        manifest, plan, tasks = validate_bundle(folder)
+        require(manifest['manifest_sha256'] == binding['manifest_sha256'], '冻结任务包内容变化')
+        base = local(self.project_root, binding['base_ref'])
+        require(file_hash(base) == binding['base_sha256'], '原生基底变化')
+        return folder, manifest, plan, tasks, base
 
     def remaining(self, window=None):
         started_at = window['started_at'] if window else self.definition['started_at']

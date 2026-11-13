@@ -3,7 +3,7 @@
   const cache=new Map();
   const views={hero:'效果视图',front:'正面',side:'右侧',top:'顶部',back:'背面',material:'材质细节',parts:'部件'};
   const checks={coverage:'视图覆盖',direction:'方向',silhouette:'轮廓比例',parts:'部件数量',openings:'开口/转角',materials:'材质一致',inference:'遮挡推断标注'};
-  const routes={direct_blender:'AI驱动Blender',external_manual:'人工交接',existing_asset:'复用已有模型',hybrid:'混合生产'};
+  const routes={direct_blender:'AI驱动Blender',external_manual:'人工交接',existing_asset:'复用已有模型',hybrid:'混合生产',auto_service:'第三方3D服务'};
   const references={restore:'依据已有参考还原',blueprint:'线稿/规格蓝图',multiview:'一致多视图',reuse_only:'只沿用资料',undecided:'待决定'};
   const generation={off:'关闭',on:'开启意向，未执行',undecided:'待决定'};
   const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
@@ -85,11 +85,17 @@
       const tool=control('执行工具偏好',[['inherit','继承原工具（路线变化时须处理）'],['clear','明确清除原工具偏好'],['set','明确设置执行工具']]);tool.input.value=s.tool_choice;form.append(tool.wrap);
       tool.input.addEventListener('change',()=>{s.tool_choice=tool.input.value;dirty();});
       const name=control('执行工具名称');name.input.value=s.tool_preference;name.input.placeholder=asset.production.tool_preference||'未指定';form.append(name.wrap);name.input.addEventListener('input',()=>{s.tool_preference=name.input.value;dirty();});
+      if(row.effective.production_route==='auto_service'&&!row.retained){
+        const provider=node('button','选用 Hi3D MCP');provider.type='button';body.append(provider);
+        provider.addEventListener('click',()=>{
+          s.tool_choice='set';s.tool_preference='Hi3D MCP';tool.input.value=s.tool_choice;name.input.value=s.tool_preference;dirty();
+        });
+      }
       const requested=node('fieldset');requested.append(node('legend','实际要求的视图（分别勾选）'));
       for(const [view,label] of Object.entries(views)){const wrap=node('label'),c=node('input');c.type='checkbox';c.checked=s.requested_views.includes(view);c.setAttribute('aria-label','要求视图 '+label);wrap.append(c,node('span',label));requested.append(wrap);c.addEventListener('change',()=>{s.requested_views=[...requested.querySelectorAll('input:checked')].map(el=>el.dataset.view);s.adopted_binding='';dirty();});c.dataset.view=view;}
       body.append(requested);
       if(asset.parts.length){const parts=node('div','','preparation-grid');parts.append(node('h3','混合生产部件分工'));
-        for(const p of asset.parts){const f=control(`部件 ${p.label} (${p.part_id})`,[['','沿用原分工'],...Object.entries(routes).filter(([id])=>id!=='hybrid')]);f.input.value=s.part_routes[p.part_id]||'';parts.append(f.wrap);f.input.addEventListener('change',()=>{if(f.input.value)s.part_routes[p.part_id]=f.input.value;else delete s.part_routes[p.part_id];dirty();});}body.append(parts);}
+        for(const p of asset.parts){const f=control(`部件 ${p.label} (${p.part_id})`,[['','沿用原分工'],...Object.entries(routes).filter(([id])=>id!=='hybrid'&&id!=='auto_service')]);f.input.value=s.part_routes[p.part_id]||'';parts.append(f.wrap);f.input.addEventListener('change',()=>{if(f.input.value)s.part_routes[p.part_id]=f.input.value;else delete s.part_routes[p.part_id];dirty();});}body.append(parts);}
       const reuse=control('复用模型路径（项目根内blend/GLB）');reuse.input.value=s.reuse_file;body.append(reuse.wrap);reuse.input.addEventListener('input',()=>{s.reuse_file=reuse.input.value;s.reuse_sha256='';dirty();});
       const verify=node('button','核对复用文件');verify.type='button';body.append(verify);action(verify,async()=>{const r=await request('preparation/reuse',{task_id:task.workbench_task_id,file_ref:s.reuse_file});s.reuse_sha256=r.sha256;await preview();say('复用文件/hash已读；几何和安装未检查。请保存准备。');});
       if(s.reuse_sha256)body.append(node('code',s.reuse_sha256));

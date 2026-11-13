@@ -365,8 +365,23 @@
             "direct_blender",
             "external_manual",
             "existing_asset",
-            "hybrid"
+            "hybrid",
+            "auto_service"
           ]
+        },
+        "service": {
+          "type": "object",
+          "properties": {
+            "provider": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+            },
+            "transport": {
+              "enum": ["mcp", "api"]
+            }
+          },
+          "required": ["provider", "transport"],
+          "additionalProperties": false
         },
         "tool_preference": {
           "type": "string",
@@ -387,6 +402,11 @@
         "route",
         "status"
       ],
+      "if": {
+        "properties": {"route": {"const": "auto_service"}}
+      },
+      "then": {"required": ["service"]},
+      "else": {"not": {"required": ["service"]}},
       "additionalProperties": false
     },
     "deliverables": {
