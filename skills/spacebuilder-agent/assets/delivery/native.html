@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-izzJO1cU/dlG+yHCp23i151ZmPOE/QbSGzPOAsW3USo='; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' blob:; base-uri 'none'; form-action 'none'">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="viewer.css">
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">{"imports":{"three":"./vendor/build/three.module.js"}}</script>
+  <title>Spacebuilder · 空间交付预览</title>
+</head>
+<body data-delivery>
+  <a class="skip" href="#canvas">跳到空间</a>
+  <header><div class="brand">Spacebuilder <span>空间交付预览</span></div><div class="header-actions">
+    <button id="reload">重读实际成果</button>
+    <label><input type="checkbox" id="solid">降低透明度</label>
+    <label><input type="checkbox" id="dark">深色界面</label>
+  </div></header>
+  <main>
+    <aside class="directory">
+      <h1 id="project">正在读取实际模型</h1>
+      <p id="revision" class="mono"></p>
+      <div id="status" role="status" aria-live="polite">加载中</div>
+      <label>展示方案<select id="scheme"></select></label>
+      <label>房间<select id="room"><option value="">全部房间</option></select></label>
+      <h2>场景实例</h2><div id="instances"></div>
+    </aside>
+    <section class="workspace">
+      <div class="toolbar glass">
+        <label>视图<select id="view">
+          <option value="perspective">透视</option><option value="iso">轴测</option>
+          <option value="top">俯视</option><option value="plan">C1 平面</option><option value="tour">预设导览</option>
+        </select></label>
+        <button id="global">全局</button><button id="single">单件查看</button><button id="reset">镜头复位</button>
+      </div>
+      <div id="canvas" tabindex="0" aria-label="三维空间画布"></div>
+      <div id="plan" hidden aria-label="C1 房间平面"></div>
+      <div id="tour" class="toolbar" hidden>
+        <button id="previous">上一站</button><output id="station"></output><button id="next">下一站</button>
+      </div>
+      <div class="toolbar">
+        <button id="capture">保存预览截图</button><a id="export" download>下载本方案 GLB</a>
+        <small id="resources"></small>
+      </div>
+    </section>
+    <aside class="inspector">
+      <h2 id="selection">尚未选择实例</h2><div id="info"></div>
+      <fieldset><legend>显示图层</legend>
+        <label><input type="checkbox" id="walls-layer" checked>墙体</label>
+        <label><input type="checkbox" id="slab-layer" checked>楼板</label>
+        <label><input type="checkbox" id="ceiling-layer" checked>顶面</label>
+        <label><input type="checkbox" id="instances-layer" checked>室内实例</label>
+        <label><input type="checkbox" id="cut">墙体显示剖切</label>
+      </fieldset>
+      <label>表现<select id="finish"><option value="pbr">原材质</option><option value="white">白模</option></select></label>
+      <label>光照<select id="lighting"><option value="day">明亮</option><option value="evening">低照度</option></select></label>
+      <label>渲染分辨率<select id="quality"><option value="normal">标准</option><option value="low">轻量</option></select></label>
+      <details id="feedback-panel"><summary>提出改色反馈</summary>
+        <label>可调材质<select id="feedback-material"></select></label>
+        <label>建议颜色 <input id="feedback-colour" type="color" value="#b3704b"></label>
+        <button id="feedback">下载反馈草稿</button>
+        <p class="hint">到实例调整页导入草稿，预检并应用所选差异。</p>
+      </details>
+    </aside>
+  </main>
+  <script type="module" src="native.js"></script>
+</body>
+</html>

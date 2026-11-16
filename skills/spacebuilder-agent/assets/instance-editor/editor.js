@@ -31,6 +31,30 @@ export async function start(viewer){
   $('preview-link').hidden=false;$('preview-link').href='preview/';$('mode').textContent='实例调整 · 待应用与成功源分开';
  }
  $('editor').hidden=false;$('changes').hidden=false;
+ const importLabel=document.createElement('label');
+ importLabel.textContent='导入预览反馈 ';
+ const feedback=document.createElement('input');
+ feedback.id='feedback-file';feedback.type='file';feedback.accept='.json,application/json';feedback.disabled=true;
+ importLabel.append(feedback);$('change-list').before(importLabel);
+ feedback.onchange=()=>{
+  const file=feedback.files[0];feedback.value='';
+  if(!file)return;
+  run(async()=>{
+   if(!ready())return;
+   if(file.size>262144)throw Error('反馈文件超出 256 KiB');
+   const draft=JSON.parse(await file.text());
+   if(draft?.edit_version!=='1'||!Array.isArray(draft.operations)||!draft.operations.length)throw Error('反馈草稿格式无效');
+   if(draft.base_revision!==state.revision)throw Error('反馈源版本已过期');
+   const canonical = value => JSON.stringify(value, (_key,item)=>item && typeof item==='object' && !Array.isArray(item)
+     ? Object.fromEntries(Object.keys(item).sort().map(key=>[key,item[key]])) : item);
+   const existing=new Set(operations.map(canonical));
+   const additions=draft.operations.filter(op=>!existing.has(canonical(op)));
+   const combined=[...operations,...additions];
+   const result=await api('draft',{operations:combined,expected:draftDigest,base_revision:draft.base_revision});
+   operations=result.operations;draftDigest=result.digest;selected=new Set(operations.map((_,i)=>i));
+   invalid();render();message('反馈已保存为草稿。请预检并核对所选差异。');
+  });
+ };
  $('translate').onclick=()=>{control.setMode('translate');control.showX=control.showY=true;control.showZ=!row(viewer.selected)?.driven;};
  $('rotate').onclick=()=>{control.setMode('rotate');control.showX=control.showY=false;control.showZ=true;};
  const steps=()=>{control.setTranslationSnap(Number($('step').value)||null);control.setRotationSnap(THREE.MathUtils.degToRad(Number($('angle').value))||null);};$('step').onchange=steps;$('angle').onchange=steps;steps();
@@ -44,11 +68,11 @@ export async function start(viewer){
   for(const d of preview.diff){const g=viewer.groups.get(d.instance_id);g.matrix.copy(fromRows(d.after.matrix));g.matrix.decompose(g.position,g.quaternion,g.scale);g.updateMatrixWorld(true);g.traverse(o=>{if(!o.material)return;const list=Array.isArray(o.material)?o.material:[o.material];const next=list.map(material=>{const c=d.after.colours.find(c=>{const before=d.before.colours.find(b=>b.key===c.key);return c.supported&&before&&(material.name===before.label||material.name==='Web_PBR_'+before.label);});if(!c)return material;viewer.previewMaterials.add(material);const replacement=material.clone();replacement.color?.setRGB(...c.rgba.slice(0,3));return replacement;});o.material=Array.isArray(o.material)?next:next[0];});}
   message('真实原生预检完成，涉及 '+preview.diff.length+' 个实例。请核对差异后应用所选内容。');
  }
- const apply=recover=>run(async()=>{const body=recover?failed:pending&&preview?{request:pending,preview_digest:preview.preview_digest}:null;if(!body)return;failed=body;const response=await api(recover?'recover':'apply',body);pending=null;preview=null;failed=null;$('recover').disabled=true;await refresh();$('diff').textContent='实际应用成功：新源 '+response.revision+'\nBlender副本保存和独立重开、派生模型与实例映射已回读；未选草稿保留。';message((response.replayed?'已返回原已核实结果':'已应用并回载真实新源')+' · '+response.revision.slice(0,12));});
+ const apply=recover=>run(async()=>{const body=recover?failed:pending&&preview?{request:pending,preview_digest:preview.preview_digest}:null;if(!body)return;failed=body;message('正在保存副本、独立重开并核对 GLB…');const response=await api(recover?'recover':'apply',body);pending=null;preview=null;failed=null;$('recover').disabled=true;await refresh();$('diff').textContent='实际应用成功：新源 '+response.revision+'\nBlender副本保存和独立重开、派生模型与实例映射已回读；未选草稿保留。';message((response.replayed?'已返回原已核实结果':'已应用并回载真实新源')+' · '+response.revision.slice(0,12));});
  $('apply').onclick=()=>apply(false);$('recover').onclick=()=>apply(true);
  $('undo').onclick=()=>run(async()=>{pending=await api('undo');preview=await api('preview',{request:pending});showDiff();message('已预览撤销上次应用；应用后将形成新版本，历史保留。');});
  $('reload').onclick=()=>run(()=>refresh());
  window.addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)||e.isComposing)return;if(document.activeElement!==$('canvas')&&document.activeElement!==viewer.renderer.domElement)return;if(e.key.toLowerCase()==='w')$('translate').click();if(e.key.toLowerCase()==='r')$('rotate').click();if(e.key==='Escape'){control.detach();viewer.orbit.enabled=true;}});
  window.addEventListener('blur',()=>{viewer.orbit.enabled=true;control.axis=null;});
- await refresh(false);viewer.select(viewer.selected);
+ await refresh(false);viewer.select(viewer.selected);feedback.disabled=false;
 }

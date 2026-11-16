@@ -1,8 +1,8 @@
 # 下游三维网站预览实施规划
 
-日期：2026-10-29，2026-11-06接续。状态：V0/V1已随获批F4完整目标实现，实际分层验收见[F4记录](contracts/F4-roundtrip-review.md)；V2—V5仍为规划。依据[逐素材分析](workbench-web-reference-analysis-2026-10-29.md)、[主方案](skill-full-workflow-implementation-analysis-2026-10-28.md)和[任务工作台](task-workbench-implementation-plan.md)。V编号为F7-A功能切片，不将局部浏览验收外推整站。
+V0/V1 随 F4 实现，见[F4 记录](contracts/F4-roundtrip-review.md)。2026-11-16 有界 V2–V5 提供实际多视图、方案、预设导览、反馈和独立交付，并可打开 Atlas 本地成果，实测范围见[第 6 批记录](contracts/F7-A-W5-delivery-review.md)。本设计仍依[逐素材分析](workbench-web-reference-analysis-2026-10-29.md)、[主方案](skill-full-workflow-implementation-analysis-2026-10-28.md)和[任务工作台](task-workbench-implementation-plan.md)。
 
-当前运行包为每个真实完成版本的preview目录：本地固定Three.js、GLB/hash、版本1清单、稳定实例/房间映射、拾取/列表/单件/全局/环绕缩放/复位；资源损坏或缺身份时保留上一成功场景。只读包不含editor.js、命令桥、原始资料或生产日志；源调整由绑定工作台实例页预检/应用，见[实际指引](../skills/spacebuilder-agent/references/instance-editing.md)。本地HTTP浏览不等于发布，不含多视图/图层/方案/导览、照片级渲染或动画。后续章节仍为完整设计目标。
+F4 完成版本自带基础 `preview` 目录。选定实际源后可用[本地交付指引](../skills/spacebuilder-agent/references/preview-delivery.md)另出高阶预览。源调整经绑定工作台的 F4 预检和应用。本地播放及实时截图分别取证，照片级渲染、制作动画和发布沿其各自目标推进。后续章节保留完整设计目标。
 
 界面设计见[共用DESIGN初稿](../DESIGN.md)与[预览专项](design/web-preview.md)：沿用中性表面、字体和有限磨砂工具层，采用更轻量的浏览布局；UI主题与场景光照/材质分别控制。设计资料采用见[分析](design-reference-analysis-2026-10-29.md)，当前没有实现查看器或确认视觉样张。
 

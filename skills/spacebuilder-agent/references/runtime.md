@@ -8,6 +8,8 @@ F0源码修订增加全流程/双路由、批次/例外、协作/标准/评分�
 
 有限家具实例编辑和V0/V1浏览见[实例往返](instance-editing.md)：需要实际Blender、绑定C1/C2/C3的原生模型及WebGL浏览器。依赖Three.js 0.180.0和MIT许可已本地随包，无需CDN、云账户或运行Skill重装；只读快照默认不开放源应用。
 
+进阶[本地预览与质量交付](preview-delivery.md)使用同一 Three.js 版本。Atlas SPZ 使用随包的 Spark 2.4.0（MIT），终端只需普通 Python 和现有契约依赖。原生派生和反馈应用使用显式 Blender 路径。可选 Atlas CLI 检测与首次使用指南见工作台质量与交付。
+
 已验证Windows、Python 3.11、Blender 5.1。其他Python/Blender或操作系统版本尚未验证；几何节点接口可能随版本不同。无需Hi3D API、数据库或常驻服务。
 
 普通Python运行validate_contracts.py、build_handoff.py、prepare_references.py、receive_asset.py及build_space.py/enhance_scene.py的启动端。依赖见[requirements.txt](../scripts/requirements.txt)。在用户允许的隔离环境可安装：
@@ -56,7 +58,7 @@ Blender统一面板可手动执行工程内嵌脚本；自动启动模块是单�
 
 ## 能力边界
 
-已提供资料/任务路由、契约/交接、参考准备、有限规则基模、显式增强、资产检查及C3登记；另有有限实例移旋/支撑/改色、副本保存重开和V0/V1浏览。复杂组装/校准仍由AI具体执行；没有通用自动校准、编辑冲突合并、视觉验收、完整网站方案/导览或动画执行器。
+已提供资料与任务路由、契约与交接、参考准备、有限规则基模、显式增强、资产检查及 C3 登记。有限实例移旋、支撑与改色可以保存至新副本并重开。下游可交有界方案、预设站点和 Atlas 本地产物。复杂组装、校准、照片级渲染、新动画和 Atlas 云端执行按当前适配及授权衔接。
 
 全链路入口见[工作流](workflow-map.md)，协作依[交接职责](collaboration.md)，生产/审稿读[标准与有界修复](review-and-scoring.md)，只做工作台/下游读[当前交接边界](workbench-downstream.md)。使用第三方 3D 服务时按[Hi3D MCP 执行](hi3d-mcp-execution.md)核当前宿主连接、请求与费用，回收时用独立后台 Blender。
 

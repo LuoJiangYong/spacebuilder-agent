@@ -298,7 +298,10 @@ def export(config, output):
         mapped={b.get('mesh_name',b['object_name']) for b in config['instances']}
         for name in config['display_objects']:
             source=bpy.data.objects.get(name);require(source is not None and source.type=='MESH','Missing display mesh: '+name)
-            if name not in mapped:evaluated_copy(source,'display-'+name)
+            if name not in mapped:
+                display=evaluated_copy(source,'display-'+name)
+                if source.get('spacebuilder_id'):
+                    display['spacebuilder_id']=source['spacebuilder_id']
         bpy.context.window.scene=runtime
         bpy.ops.export_scene.gltf(filepath=str(output),export_format='GLB',use_active_scene=True,export_extras=True,
             export_animations=False,export_yup=True,export_apply=True,export_materials='EXPORT',export_cameras=False,export_lights=False)

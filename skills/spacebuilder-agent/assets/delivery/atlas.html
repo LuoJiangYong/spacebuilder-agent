@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-zk5r1MN73UF7vK7qCC+kkVTJ5Hmvfrq5Z8G+BFodUJA='; worker-src 'self' blob:; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' blob:; media-src 'self'; base-uri 'none'; form-action 'none'">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">{"imports":{"three":"./vendor/build/three.module.js","three/addons/postprocessing/Pass.js":"./spark/Pass.js"}}</script>
+  <title>Spacebuilder · Atlas 成果浏览</title>
+</head>
+<body class="world">
+  <header><div class="brand">Spacebuilder <span>Atlas 成果</span></div><button id="reload">重新读取</button></header>
+  <main>
+    <aside class="directory">
+      <h1 id="project">正在读取本地成果</h1>
+      <p id="revision"></p>
+      <p>采用该环境自身坐标。项目尺度和安装关系待校准。</p>
+      <p id="status" role="status" aria-live="polite">加载中</p>
+      <div id="artifacts" class="world-assets"></div>
+    </aside>
+    <section class="workspace">
+      <div class="toolbar">
+        <label>查看成果<select id="mode"></select></label>
+        <button id="reset">镜头复位</button><button id="capture">保存预览截图</button>
+      </div>
+      <div id="canvas" tabindex="0" aria-label="Atlas 空间画布"></div>
+      <video id="video" controls preload="metadata" hidden></video>
+    </section>
+    <aside class="inspector">
+      <h2>机位资料</h2>
+      <p id="camera-status"></p>
+      <div id="cameras"></div>
+    </aside>
+  </main>
+  <script type="module" src="atlas.js"></script>
+</body>
+</html>

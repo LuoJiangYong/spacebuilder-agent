@@ -1,0 +1,41 @@
+# 本地空间预览与 Atlas 成果交付
+
+先确认任务、已选成果、实际源版本和交付范围。原生预览、Atlas 环境、静帧和视频可以分别选。可编辑原生场景继续由 C1/C2/C3 和 Blender 管理。两种本地预览包都可以独立开，工作台另显示证据、历史和用户采用。
+
+## 原生预览和反馈
+
+已有工作台快照、匹配任务的 F4 实例编辑存储和实际 Blender 可执行文件时，从成功版本构建交付。需要对照版本时加 `--variant`，填同一编辑存储中实际已完成的 SHA。可选 `--production-run` 读取原任务、标准和匹配来源的完整审稿、图证与复测。
+
+```text
+python scripts/preview_delivery.py native task-view deliveries/model-reference --edit-store edit-records --blender /path/to/blender --tour tour.json
+python scripts/workbench.py serve task-view --project-root project --edit-store edit-records --blender /path/to/blender --delivery-root deliveries
+```
+
+`--tour` 是可选 JSON 数组。每站使用 `label`、C1 的 `room` ID、`eye` 和 `target` 三维坐标，单位米，坐标轴与 C1 一致。程序核站点在室内平面及眼高范围。对照实际模型复核机位和取景。站点之间通过按键切换，现场净空、门扇运动和自由漫游需单独实证。
+
+打开质量与交付中的对应预览。可使用透视、正交轴测、俯视、C1 平面和已登记的预设导览。图层来自实际导出的构件 ID，缺少映射时停用对应控件。剖切、白模、灯光与截图属于浏览显示。切换方案读取实际对应的 GLB，保留镜头和显示设置，加载失败保留刚才可用的模型。
+
+在预览中选实例及可调材质，下载改色反馈草稿。回到工作台实例调整，导入 JSON 后预检并勾选所需内容。F4 应用保留原件，在后台保存和独立重开新副本。旧反馈按源与实例版本拒绝。应用成功后回质量与交付，在上一份原生预览旁选择“构建当前版预览”，打开新链接核对实际 GLB 与原反馈。原档作为历史，受影响的旧审稿保留为历史证据。采用或复核决定在对应成果下明确保存。
+
+## 导入已有 Atlas 文件
+
+工作台质量与交付提供“导入已有 Atlas 文件”，填写项目根内的相对路径。其他目录的文件可用下面的 CLI 按需登记。交付目录使用新建的小写英文、数字和连字符名称。仅登记已有 SPZ 也可打开，其余格式按实际缺件显示。
+
+```text
+python scripts/preview_delivery.py atlas task-view deliveries/world-example --task review-task --label "Atlas 环境" --version "本地版本 1" --spz world.spz --glb world.glb --cameras cameras.json --video world.mp4
+python scripts/workbench.py serve task-view --project-root project --delivery-root deliveries
+```
+
+SPZ 先核文件头，支持 gzip v2/v3，最多 400 万点，实际解码由 Spark 执行。浏览对大场景显示最多 12 万点的均匀采样，页面显示源和采样点数，下载保留完整 SPZ。GLB 使用自包含的二进制 glTF 2.0。机位从 Atlas `cameras.json` 读取，相机和指向本地的 RGB、EXR、置信图按机位归档。浏览对应机位可下载配套文件。MP4 用浏览器实际播放，可从包下载。模型保留各自坐标及尺度待校准的状态，项目安装与语义几何分别核验。
+
+浏览只使用包内固定的 Three.js 和 Spark。选中云端配置才核本机 Node.js、CLI 和项目登录，依页面官方指引安装并私下配置密钥。此入口负责本地已有成果，申请云端生成时需按用户所选服务核实际输入和预算。 [Atlas CLI](https://docs.atlas.worldlabs.ai/cli) · [Spark](https://sparkjs.dev/docs/)
+
+## 单独重开和交付检查
+
+```text
+python scripts/preview_delivery.py serve deliveries/model-reference --port 8091
+```
+
+打开脚本打印的回环地址。复用同一浏览器和端口可恢复该版本的浏览偏好。移动整个包后仍可重新打开，工作台的原生存储和 C1/C2/C3 用于继续编辑。交付入口按清单校验各文件，MP4 支持范围读取。反馈 JSON 需要另在绑定的工作台导入。公开发布依项目授权。
+
+交付时核实版本、实际文件和浏览器读取。依制作简报分别报告包、原生/几何/安装、实时外观、媒体播放和用户采用。截图登记为实时预览。原生照片级渲染和新动画分别交后续制作及验证。

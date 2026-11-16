@@ -1,5 +1,7 @@
 # 户型全流程建模、任务工作台与下游应用实施分析
 
+World Labs Atlas 的产品路线、能力拆分和新用户安装引导见[§9.2](#92-world-labs-atlas-可选世界模型路线)，各批依赖见[分步§17](stepwise-implementation-plan-2026-10-29.md#17-world-labs-atlas-路线与验收)。原步骤 11 已有本地成果入口，实际范围见[验收记录](contracts/F7-A-W5-delivery-review.md)。
+
 2026-11-06接续：原步骤6的[F2-B准备闭环](contracts/F2-B-preparation-review.md)已交付；用户批准原步骤7完整F4＋F7-A V0/V1。本次新增有限实例编辑、真实预检/所选应用、新C3和副本/GLB/浏览回读，实际支持与验证见[F4记录](contracts/F4-roundtrip-review.md)及[运行指引](../skills/spacebuilder-agent/references/instance-editing.md)。下文早期“C3编辑/下游未实现”为相应历史时点；当前仍不代表完整参数依赖、协作/自动服务、墙体联动、完整网站/照片级渲染或动画完成。剩余六个完整目标依[分步§16](stepwise-implementation-plan-2026-10-29.md#16-按完整可验收目标收口2026-11-05)，未自动获批。
 
 日期：2026-10-28，2026-11-03更新。状态：F0、F1-A/B与F1-C首批只读上下文已有验收，证据见[ADR-005](decisions/ADR-005-plan-registration.md)、[F1-A](contracts/F1-A-review.md)、[F1-B](contracts/F1-B-review.md)及[F1-C只读验收](contracts/F1-C-readonly-review.md)。[有限参数预览](contracts/F1-C-parameter-preview-review.md)后已有[单墙height有限编辑](contracts/F1-C-bounded-edit-review.md)，最新[F0下游对话知识/模板](contracts/F0-downstream-dialogue-review.md)本地验收见§9.1；通用参数/C3编辑、精细依赖和下游执行器仍待实施；F2-A最小只读工作台已完成本地验收，见[F2-A记录](contracts/F2-A-workbench-review.md)，不代表完整工作台或3D编辑。CI已恢复逐批核精确SHA；早期“本轮仅讨论/CI延期”按段落日期理解。
@@ -174,6 +176,8 @@
 不同软件共同遵守稳定身份、源版本、空间坐标、局部原点、尺寸来源、可编辑能力、回收格式及实际回执；原生节点/历史不承诺跨软件无损。适配器负责工具差异，用户不用为换生产工具重新提供整套空间资料。外部服务的图数、参数与费用在实际调用时核对，不能从Game的旧Hi3D上限永久写死。
 
 “复用已有3D模型”接入[分类模型素材库](asset-library-implementation-plan.md)后，可从已有项目、用户文件及公共来源选取具体资产。按家具类别、房间、授权、格式和本地可用性浏览。C2绑定选中的实际模型与任务规格，C3承接检查、试摆和实例。第三方生成服务的 MCP/API 实测仍沿步骤9执行，产物回收后可以进入项目资产目录。
+
+当目标是实拍环境补视角、空间方案探索或镜头制作时，按房间或交付项提供[可选世界模型路线](#92-world-labs-atlas-可选世界模型路线)。如果用户采用其中一张视图作为资产参考，沿 F2-B 记录输入、版本与观察，再交相应 C2 任务。整场环境作为项目成果登记。
 
 ## 5. 完整工作链路与可跳转位置
 
@@ -409,6 +413,27 @@ C1管理空间/设计数值与依据，C2管理生产规格，C3管理真实文�
 
 此链路先可在纯对话实现，不依赖完整工作台或全部下游执行器。每次接通工具、格式、可调参数、网站功能、渲染/动画或交付能力时，同批更新选项状态、简报/差异回读、实际交接与验收、专项场景，以及受影响的Skill指引/工作台/下游说明；不能只加菜单而留下旧能力或旧源。实施与验收切片见[分步计划§13](stepwise-implementation-plan-2026-10-29.md#13-对话式下游选项与简报回读的同步演进)。
 
+### 9.2 World Labs Atlas 可选世界模型路线
+
+用户可为单个房间或交付项选择 Atlas，也可沿用已有原生及本地产物。工作台与对话沿 §9.1 回读选择、源版本、机位、所需能力、实际交付和费用范围。选参照图、生成任务和采用成果分别记录。
+
+|用户需要|可选能力与输入|成果及验收依据|
+|---|---|---|
+|补充视角与方案参考|实拍或生成图经 `images2PosedRGBD` 估计姿态和深度，再用 `atlasGenerate` 扩展视角。已有建筑基底时，从 Blender 导出已知机位和线性深度，以 `atlasChisel` 做深度引导的表现图|RGB、相机内外参及实际提供的深度和掩码成组登记。检查重叠视图、门窗和关键物件，标明遮挡区和生成补全。选中图可接 F2-B 参考|
+|环境模型与交互浏览|已核的 RGBD 视图经 `posedImages2Splats` 生成 SPZ，按需用 `splats2Mesh` 转 GLB。也可导入用户已有的本地成果|SPZ 用 Spark 读取，GLB 按实际文件和贴图回读。环境成果保留自身坐标。与项目叠合前核轴向、尺度、变换和锚点，尺度未知时保持待校准|
+|静帧表现|选择原生 Blender 渲染、SPZ 定机位截图或 Atlas 生成效果图|分别记录源、机位、配方、画幅和文件。原生照片级结果核重渲和视觉质量，截图核读取和取景，生成图核布局、开口和视角一致性|
+|漫游或镜头视频|选择原生设计漫游、已导入 SPZ 的本地录制，或由 `atlasGenerate` 按轨迹生成帧、用 FFmpeg 编码。手工路线也可接收 Viewfinder 导出的媒体|先验关键机位与重叠覆盖，再核帧次序、镜头连续性、完整解码和观看。原生设计漫游另核实际模型净空与穿墙|
+
+C1 持有项目尺寸和结构依据，原生 Blend 持有可编辑构件。整场世界关联项目、源版本及所含文件。生成深度的尺度依据、Atlas 到 Blender 的坐标转换和对齐检查独立记录。需要作为独立家具或构件试装的网格须经过既有 C2/C3 的尺寸、锚点和安装检查。 [任务总览](https://docs.atlas.worldlabs.ai/task-overview) · [相机与深度](https://docs.atlas.worldlabs.ai/cameras-and-posed-images) · [Chisel](https://docs.atlas.worldlabs.ai/atlas-chisel-tutorial) · [帧序列成片](https://docs.atlas.worldlabs.ai/scene-to-video)
+
+**能力解耦。** 核心工作流按补视角、生成效果图、重建、网格转换、浏览、截图或编码等实际动作组织输入和交付。Atlas 适配器持有供应商字段、权限、计费和异步操作，浏览器、Blender 或编码器读取本地成果和来源记录。优先复用现有运行日志的冻结与恢复机制。记录原操作 ID、幂等请求、实际终态和产物哈希。超时续查或续拉原任务，限流按服务指示退避，额度不足显示可恢复状态。下载后保存可独立读回的本地副本，凭据仅进入终端或后端的配置。 [异步任务](https://docs.atlas.worldlabs.ai/operations) · [错误与重试](https://docs.atlas.worldlabs.ai/errors)
+
+**首次使用。** 用户选择 Atlas 时按所需动作检测环境。已有本地文件可直接导入。终端或 agent 执行检查 Node.js 22+ 和官方 CLI。缺项时引导 Windows 用户配置 Node.js，并在命令提示符运行 `npm install -g @worldlabsai/cli`。用户在自己的终端运行 `worldlabs auth login` 配置项目密钥，再用 `worldlabs auth status` 和 `worldlabs tasks list` 做预检。Codex 可按需运行 `worldlabs skills install --client codex`。工作台自动执行优先用项目级密钥调用 HTTP API，支持 OAuth 的宿主可选官方 MCP。MCP 上传工具当前支持图像，RGBD 素材优先走 API 或 CLI。Atlas 推理走云端，本地安装项为客户端和可选扩展。 [Quickstart](https://docs.atlas.worldlabs.ai/quickstart) · [CLI](https://docs.atlas.worldlabs.ai/cli) · [MCP](https://docs.atlas.worldlabs.ai/mcp)
+
+**兼容与更新。** 现有 Blender 实测基线为 5.1.1。SPZ 浏览优先验证 Spark，Atlas 扩展按官方要求在 Blender 5.3+ 隔离验收。记录已验证的 CLI、Spark、宿主和任务接口版本及核对日期。上游变化先用已保存样例验接口兼容和旧成果重开，再按范围做云端小样。适配异常时可回退到上一通过验证的版本，已归档文件仍可独立打开。 [Spark](https://docs.atlas.worldlabs.ai/rendering-with-spark) · [Blender](https://docs.atlas.worldlabs.ai/blender)
+
+2026-11-15评估核对了用户提供的 Hermes 本地实测。读到三份各 200 万点的 SPZ 文件头、星月夜的 GLB 和 8 机位 RGBD 配套文件，完整解码一条既有成片。广州马场提供 SPZ 已回收、GLB 因额度缺失的案例。Atlas 轨迹回执返回画面帧，现有 MP4 由本地编码与合成获得。项目内的浏览、机位导入、原生重开和 API 实跑留给[分步验收](stepwise-implementation-plan-2026-10-29.md#17-world-labs-atlas-路线与验收)。
+
 ## 10. 技术路线与拟议文件职责
 
 建议延续Python＋Blender原生母版，前端采用Three.js，先本地桌面目标。框架是否引入React/Vite在前端第一批决定，当前无须为分析新装依赖。宿主适配、图纸读取、生产服务、源编辑和网页显示各有接口，不让前端依赖开发仓库的私有缓存。
@@ -455,6 +480,8 @@ C1管理空间/设计数值与依据，C2管理生产规格，C3管理真实文�
 依赖：F0→F1-A→F1-B→F1-C→F2-A，F1三批共同构成空间与交接底座；F3依赖共同上下文与实际宿主，可与工作台分批推进。F4依赖F1-C和F2-A的任务/实例选择及必要编辑入口，不依赖全部F2-D；F5依赖墙体语义和F4确认闭环，避免“交付页等编辑、编辑又等完整交付页”的循环。已有合格空间可检查后接续F1-C，独立资产可采用局部空间。F6的参考/生产选项在F0就应可见，自动生成适配依赖相应规格/预算与回收，不要求等工作台/墙体编辑全部完成；F7可在快照稳定后用现有合格场景先做小样；F8依赖实际运行/相机与通行检查。
 
 F2是上述A—D的统称，分页面接入真实能力，不要求F2先完成所有后端。F2-B的手工资料/路线可先做，F2-C的运行按钮依赖F3/F6；源修改由F4/F5提供，F2-D的实际派生依F7-A/B/F8。预览V0/V1可先用合格资产/房间，不等待全屋或完整工作台；反馈应用需W4的共同变更契约。闭环按[三条验收故事](workbench-web-workflow-closure-review-2026-10-29.md)逐段取证，不能由阶段编号连通推导功能通过。
+
+Atlas 按已有阶段接入。F2-B 可接经采用的参考图，F2-D/W5 随 F7-A 先接本地世界成果。F7-B 可在深度与相机配准验证后接入生成静帧，F8/W6 再接用户选定的镜头路线。每项沿用现有简报、成果和验收回读。 [实施与依赖](stepwise-implementation-plan-2026-10-29.md#17-world-labs-atlas-路线与验收)
 
 **F0已获本轮启动安排**：只实施源码Skill工作流/路由和按需参考、行为走读及必要记录，不建页面/服务、不改189或安装版。按用户最新决定，本地验证完成后提交/推送，远端CI延后集中补验；既有账户阻塞不作为本批前置。交付后建议F1-A先验证统一空间来源/尺度，后续F1-C及工作台按真实消费者细化，不自动开下一批。具体见[分步计划](stepwise-implementation-plan-2026-10-29.md)。
 

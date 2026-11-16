@@ -1,0 +1,211 @@
+"""Private workbench readback and decisions for sealed local preview packages."""
+from datetime import datetime, timezone
+from pathlib import Path
+import shutil
+
+from preview_delivery import ID, build_atlas, build_native, inventory, sha
+from production_view import frame, rows, safe
+from scene_edit import require, write
+from workbench import digest, local, read_json
+
+
+DECISIONS = {'adopted': '已采用', 'review': '需复核', 'pending': '待确认'}
+
+
+class Deliveries:
+    def __init__(self, root, snapshot_path, snapshot, project_root, edits=None):
+        self.root = Path(root).resolve()
+        require(self.root.is_dir(), '需要已存在的本地交付目录')
+        self.snapshot_path = Path(snapshot_path).resolve()
+        self.snapshot = snapshot
+        self.project_root = Path(project_root)
+        self.edits = edits
+
+    def entries(self):
+        return {record['id']: (folder, record) for folder, record in inventory(self.root, self.snapshot)}
+
+    def history(self, record):
+        folder = self.root / '.decisions' / record['id']
+        result = []
+        for path in sorted(folder.glob('d*.json')):
+            item = read_json(local(folder, path.name))
+            checksum = item.pop('digest', None)
+            require(checksum == digest(item) and item['delivery'] == record['digest']
+                    and item['sequence'] == len(result)+1, '采用记录来源不一致')
+            item['digest'] = checksum
+            result.append(item)
+        return result
+
+    def adopt(self, record, status, note, expected):
+        require(status in DECISIONS and len(note) <= 600, '采用决定或说明超出范围')
+        folder = local(self.root, '.decisions/' + record['id'])
+        folder.mkdir(parents=True, exist_ok=True)
+        lock = folder / '.lock'
+        with lock.open('x'):
+            pass
+        try:
+            history = self.history(record)
+            latest = history[-1] if history else {}
+            require(expected == latest.get('digest',''), '采用记录已变化，请刷新再记录')
+            if latest.get('status') == status and latest.get('note') == note:
+                return
+            item = dict(sequence=len(history)+1, status=status, note=note, delivery=record['digest'],
+                        actor='workbench_user', at=datetime.now(timezone.utc).isoformat())
+            item['digest'] = digest(item)
+            write(folder / f'd{item["sequence"]:08d}.json', item)
+        finally:
+            lock.unlink()
+
+    def publish(self, folder, record):
+        require(self.edits is not None and record['kind'] == 'native', '当前没有匹配的原生应用存储')
+        current = self.edits.head()
+        require(record['binding']['task_id'] == current['config']['task_id']
+                and record['binding']['plan'] == current['plan_ref'], '不能混用其他任务或 C1 的方案')
+        manifest = checked_manifest(folder, record)
+        revision = current['revision']
+        output = self.root / ('model-' + revision[:24])
+        if output.is_dir():
+            require(self.entries().get(output.name, (None, {}))[1].get('source',{}).get('version') == revision,
+                    '本版本交付目录与成功源不一致')
+            return
+        return build_native(self.snapshot_path, self.edits, output,
+                            [record['source']['version']], manifest['tour'])
+
+    def import_atlas(self, values):
+        require(ID.fullmatch(values['entry']), '交付目录名使用小写英文、数字和连字符')
+        sources = {key: local(self.project_root, values[key]) for key in ('spz','glb','cameras','video') if values[key]}
+        return build_atlas(self.snapshot_path, values['task'], self.root/values['entry'],
+                           values['title'], values['version'], sources)
+
+    def page(self, input_health):
+        state = None
+        warning = ''
+        if self.edits is not None:
+            try:
+                state = self.edits.head()
+                self.edits.originals()
+            except (ValueError, OSError):
+                warning = '<p class="notice warning">原生源或已完成文件有变化，已归档成果按历史查看。</p>'
+        entries = sorted(self.entries().values(), key=lambda entry: entry[1]['created_at'], reverse=True)
+        task_rows = {row['workbench_task_id']: row for row in self.snapshot['tasks']}
+        parts = []
+        for folder, record in entries:
+            task = task_rows[record['binding']['task_id']]
+            try:
+                old = any(input_health['files'][ref]['status'] != 'unchanged' for ref in task['input_refs'])
+                historical = old or (record['kind']=='native' and (
+                    state is not None and record['source']['version'] != state['revision']
+                    or bool(warning)
+                ))
+                publish = (not old and not warning and state is not None and record['kind']=='native'
+                           and record['binding']['task_id'] == state['config']['task_id'] and historical)
+                parts.append(card(folder, record, task, self.history(record), historical, publish))
+            except (OSError, ValueError, KeyError, TypeError) as error:
+                parts.append(f'<section class="panel"><h2>{safe(record["label"])}</h2>'
+                             f'<p class="notice error">{safe(error)}</p></section>')
+        cli = '已发现 CLI，项目登录待单独检测' if shutil.which('worldlabs') or shutil.which('worldlabs.cmd') else '当前环境未发现 CLI'
+        node = '已发现 Node.js，版本需核对' if shutil.which('node') else '当前环境未发现 Node.js'
+        options = ''.join(f'<option value="{safe(key)}">{safe(task["label"])}</option>' for key, task in task_rows.items())
+        setup = f"""<section class="panel"><h2>Atlas 本地导入与云端配置</h2>
+<details><summary>导入已有 Atlas 文件</summary>
+<p>填项目根下的相对路径。其他目录的原件可用 <code>preview_delivery.py atlas</code> 登记。</p>
+<form method="post" action="./import">
+<label>关联任务 <select name="task">{options}</select></label>
+<label>交付目录名 <input name="entry" required maxlength="64" pattern="[a-z0-9][a-z0-9\\-]*"></label>
+<label>显示名称 <input name="title" required maxlength="160"></label>
+<label>来源版本 <input name="version" required maxlength="160"></label>
+<label>SPZ 文件 <input name="spz"></label><label>GLB 文件 <input name="glb"></label>
+<label>机位清单 <input name="cameras"></label><label>MP4 文件 <input name="video"></label>
+<button>导入为本地交付包</button></form></details>
+<details><summary>配置可选的 Atlas 命令行</summary><p>{node}。{cli}。</p>
+<p>CLI 需要 Node.js 22+。在 Windows 命令提示符运行 <code>npm install -g @worldlabsai/cli</code>。
+在自己的终端配置项目密钥 <code>worldlabs auth login</code>，再用 <code>worldlabs auth status</code> 与
+<code>worldlabs tasks list</code> 检查。</p>
+<a href="https://docs.atlas.worldlabs.ai/quickstart" target="_blank" rel="noopener noreferrer">Atlas 官方安装说明</a></details></section>"""
+        navigation = '<p><a href="../edit/">打开实例调整并导入反馈</a></p>' if self.edits is not None else ''
+        cards = ''.join(parts) or '<section class="panel"><p>该工作台还没有已登记的交付包。</p></section>'
+        return frame(warning + navigation + cards + setup, '本地项目成果与采用记录', title='质量与交付', forms=True)
+
+
+def checked_manifest(folder, record):
+    path = local(folder, 'manifest.json')
+    require(sha(path) == record['files']['manifest.json'], '交付清单已变化或缺失')
+    return read_json(path)
+
+
+def file_status(folder, record, ref):
+    try:
+        path = local(folder, ref)
+        if not path.is_file():
+            return '文件缺失'
+        return '文件摘要一致' if sha(path) == record['files'][ref] else '文件已变化'
+    except (OSError, ValueError, KeyError):
+        return '不可读取'
+
+
+def quality_html(record, historical):
+    quality = record['quality']
+    if quality is None or not quality['rounds']:
+        return '<p>本交付版本待完整审稿与质量复核。</p>'
+    entries = quality['rounds']
+    trend = ' → '.join(str(row['total']) for row in entries if row['scope']=='full' and row['total'] is not None)
+    latest = entries[-1]
+    if historical:
+        judgment = '历史审稿 · 当前源待复核'
+    elif latest['scope'] == 'full' and latest['accepted']:
+        judgment = '本版本有独立完整审稿通过记录'
+    else:
+        judgment = '待完整审稿或复测'
+    result = f'<p>{judgment} · 完整审稿分数 {safe(trend or "待评分")}</p>'
+    result += rows([('原审稿文件摘要', quality['reviewed_sha256']), ('交付副本摘要', quality['model_sha256']),
+                    ('标准摘要', quality['standard_sha256'])])
+    for review in entries:
+        details = rows([('审稿人', review['reviewer']), ('轮次', review['id']),
+                        ('范围', '完整审稿' if review['scope']=='full' else '专项复测'), ('总分', review['total'])])
+        checks = ''.join(f'<li>{safe(key)} · {safe(value)}</li>' for key, value in review['checks'].items())
+        scores = ''.join(f'<li>{safe(key)} · {safe(value["value"])} · {safe(value["observation"])}</li>'
+                         for key, value in review['scores'].items())
+        issues = ''.join(f'<li>{safe(issue["issue_id"])} · {safe(issue["state"])} · '
+                         f'{safe(issue["observation"])} · {safe(issue["close_when"])}</li>' for issue in review['issues'])
+        evidence = ''.join(f'<figure><img loading="lazy" src="{safe(item["preview"])}" alt="审稿机位图">'
+                           f'<figcaption>{safe(ref)} · <code>{safe(item["sha256"])}</code></figcaption></figure>'
+                           for ref, item in review['evidence'].items() if item['preview'].startswith('data:image/png;base64,'))
+        result += (f'<details><summary>{safe(review["reviewer"])} · {safe(review["id"])}</summary>'
+                   f'{details}<ul>{checks}{scores}{issues}</ul>{evidence}</details>')
+    return result
+
+
+def card(folder, record, task, history, historical, publish):
+    main = checked_manifest(folder, record)
+    url = 'packages/' + record['id'] + '/'
+    kind = record['kind']
+    status = '历史来源' if historical else ('本地环境参考' if kind=='atlas' else '当前交付来源')
+    summary = rows([('任务', task['label']), ('来源', main['source'].get('provider','Blender')),
+                    ('版本', record['source']['version']), ('来源状态', status)])
+    if kind == 'atlas':
+        checks = [(key.upper(), file_status(folder, record, item['ref']) if item.get('ref') else
+                   '未提供' if item['status']=='missing' else '文件格式无效') for key,item in main['artifacts'].items()]
+        cameras = main['cameras']
+        count = sum(row['status']=='checked' and all(file_status(folder, record, i['ref'])=='文件摘要一致'
+                    for i in row['files'].values()) for row in cameras)
+        checks.append(('机位资料', f'{count}/{len(cameras)} 机位资料齐全'))
+    else:
+        checks = [(f'GLB 版本 {item["number"]}', file_status(folder, record, item['model'])) for item in main['variants']]
+    latest = history[-1] if history else {}
+    options = ''.join(f'<option value="{key}"{" selected" if key==latest.get("status","pending") else ""}>{text}</option>'
+                      for key,text in DECISIONS.items())
+    inputs = (f'<input type="hidden" name="entry" value="{record["id"]}">'
+              f'<input type="hidden" name="delivery" value="{record["digest"]}">')
+    publish_form = (f'<form method="post" action="./publish">{inputs}'
+                    '<button>构建当前版预览</button></form>') if publish else ''
+    decisions = ''.join(f'<li>{safe(item["at"])} · {DECISIONS[item["status"]]} · {safe(item["note"])}</li>'
+                        for item in history)
+    return f"""<section class="panel">
+<h2>{safe(record['label'])}</h2>{summary}{rows(checks)}
+<p><a href="{url}" target="_blank" rel="noopener">打开本交付预览</a></p>{publish_form}
+{quality_html(record,historical) if kind=='native' else ''}
+<details><summary>用户采用 · {DECISIONS[latest.get('status','pending')]}</summary>
+<form method="post" action="./decision">{inputs}<input type="hidden" name="expected" value="{safe(latest.get('digest',''))}">
+<label>决定 <select name="status">{options}</select></label>
+<label>采用或复核说明 <input name="note" maxlength="600" value="{safe(latest.get('note',''))}"></label>
+<button>保存用户决定</button></form><ul>{decisions}</ul></details></section>"""

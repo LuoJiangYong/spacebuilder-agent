@@ -230,7 +230,8 @@ def load_snapshot(output):
     return snapshot
 
 
-def html(snapshot, *, route_editing=False, instance_label=None, production_task=None, production_kind='local', wall_task=None):
+def html(snapshot, *, route_editing=False, instance_label=None, production_task=None, production_kind='local',
+         wall_task=None, deliveries=False):
     ui = ASSETS / 'workbench'
     css = (ui / 'workbench.css').read_text(encoding='utf-8')
     js = (ui / 'workbench.js').read_text(encoding='utf-8')
@@ -259,6 +260,8 @@ def html(snapshot, *, route_editing=False, instance_label=None, production_task=
     if wall_task is not None:
         from html import escape
         links.append(f'<a id="wall-editor-entry" class="nav-button" href="./walls/" data-task="{escape(wall_task)}" hidden>直墙联动</a>')
+    if deliveries:
+        links.append('<a class="nav-button" href="./deliveries/">质量与交付</a>')
     nav = '<nav class="workspace-nav" aria-label="当前工作区">'
     page = page.replace(nav, nav + ''.join(links), 1)
     return page
@@ -276,7 +279,8 @@ def build(project_file, root, output):
     return snapshot
 
 
-def make_server(output, root, port=0, *, route_store=None, edit_store=None, blender=None, production_run=None, wall_store=None):
+def make_server(output, root, port=0, *, route_store=None, edit_store=None, blender=None, production_run=None,
+                wall_store=None, delivery_root=None):
     snapshot = load_snapshot(output)
     root = Path(root).resolve()
     from route_plan import RouteConflict, RouteStore, parse
@@ -330,22 +334,27 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
         if (production.project_root != root or binding['snapshot_sha256'] != snapshot['snapshot_sha256']
                 or binding['task_id'] not in {t['workbench_task_id'] for t in snapshot['tasks']}):
             raise ValueError('执行记录属于另一工程任务或快照')
+    deliveries = None
+    if delivery_root is not None:
+        from delivery_view import Deliveries
+        deliveries = Deliveries(delivery_root, output, snapshot, root, edits)
     page = html(snapshot, route_editing=routes is not None, instance_label=edits.head()['config']['label'] if edits else None,
                 production_task=production.definition['task_id'] if production else None,
-                production_kind=production_kind, wall_task=wall_task).encode('utf-8')
+                production_kind=production_kind, wall_task=wall_task, deliveries=deliveries is not None).encode('utf-8')
     token = secrets.token_urlsafe(24)
+    delivery_prefix = '/' + token + '/deliveries/'
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *_args):
             pass  # Do not copy private URL tokens or project names into HTTP access logs.
 
-        def respond(self, code, data=b'', mime='text/plain; charset=utf-8'):
+        def respond(self, code, data=b'', mime='text/plain; charset=utf-8', *, referrer='no-referrer'):
             self.send_response(code)
             self.send_header('Content-Type', mime)
             self.send_header('Content-Length', str(len(data)))
             self.send_header('Cache-Control', 'no-store')
             self.send_header('X-Content-Type-Options', 'nosniff')
-            self.send_header('Referrer-Policy', 'no-referrer')
+            self.send_header('Referrer-Policy', referrer)
             self.send_header('Content-Security-Policy', "frame-ancestors 'none'")
             self.end_headers()
             self.wfile.write(data)
@@ -360,9 +369,84 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
             self.respond(409 if isinstance(exc,RouteConflict) else 400,
                          encoded(dict(error=str(exc),mode='preparation_only')), 'application/json; charset=utf-8')
 
+        def delivery_page(self, notice=None, code=200):
+            if notice is not None:
+                from production_view import frame, safe
+                page = frame(f'<p class="notice error" role="status">{safe(notice)}</p>',
+                             '请刷新已归档成果', title='质量与交付')
+            else:
+                page = deliveries.page(health(snapshot, root))
+            # HTML form navigation otherwise sends a null Origin under no-referrer.
+            # Same-origin still withholds the private route from external links.
+            self.respond(code, page.encode('utf-8'), 'text/html; charset=utf-8', referrer='same-origin')
+
+        def delivery_member(self, path):
+            from preview_delivery import serve_member
+            entry, _, ref = path.removeprefix(delivery_prefix + 'packages/').partition('/')
+            package = deliveries.entries().get(entry)
+            if package is None:
+                return self.respond(404)
+            try:
+                serve_member(self, *package, ref)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+            except (OSError, ValueError):
+                self.send_error(409, 'Delivery member missing or changed')
+
+        def delivery_action(self, action):
+            try:
+                length = int(self.headers.get('Content-Length','0'))
+                if not (0 < length <= 8192 and not self.headers.get('Transfer-Encoding')
+                        and self.headers.get('Content-Type','').split(';')[0]=='application/x-www-form-urlencoded'):
+                    raise ValueError('需要有界的交付表单')
+                self.connection.settimeout(5)
+                raw = self.rfile.read(length).decode('utf-8')
+                fields = {
+                    'import': {'task','entry','title','version','spz','glb','cameras','video'},
+                    'publish': {'entry','delivery'},
+                    'decision': {'entry','delivery','status','note','expected'},
+                }[action]
+                form = parse_qs(raw, keep_blank_values=True, strict_parsing=True, max_num_fields=len(fields))
+                if form.keys() != fields or not all(len(v)==1 for v in form.values()):
+                    raise ValueError('无效的交付操作字段')
+                values = {key: value[0] for key,value in form.items()}
+                if action=='import':
+                    deliveries.import_atlas(values)
+                else:
+                    match = deliveries.entries().get(values['entry'])
+                    if match is None or match[1]['digest'] != values['delivery']:
+                        raise ValueError('交付版本已变化，刷新后重试')
+                    folder, record = match
+                    if action=='publish':
+                        task = next(row for row in snapshot['tasks'] if row['workbench_task_id']==record['binding']['task_id'])
+                        files = health(snapshot, root)['files']
+                        if any(files[ref]['status']!='unchanged' for ref in task['input_refs']):
+                            raise ValueError('先重读已变化的任务来源')
+                        deliveries.publish(folder, record)
+                    else:
+                        deliveries.adopt(record, values['status'], values['note'], values['expected'])
+            except (OSError, ValueError, KeyError) as exc:
+                return self.delivery_page(str(exc), 409)
+            self.send_response(303)
+            self.send_header('Location', delivery_prefix)
+            self.send_header('Content-Length', '0')
+            self.end_headers()
+
+        def do_HEAD(self):
+            path = urlsplit(self.path).path
+            if deliveries is not None and path.startswith(delivery_prefix + 'packages/') and self.allowed():
+                return self.delivery_member(path)
+            self.send_error(404)
+
         def do_GET(self):
             if not self.allowed():
                 return self.respond(403)
+            if deliveries is not None:
+                path = urlsplit(self.path).path
+                if path == delivery_prefix:
+                    return self.delivery_page()
+                if path.startswith(delivery_prefix + 'packages/'):
+                    return self.delivery_member(path)
             if self.path == '/' + token + '/':
                 return self.respond(200, page, 'text/html; charset=utf-8')
             if self.path == '/' + token + '/health':
@@ -422,6 +506,11 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
             self.respond(404)
 
         def do_POST(self):
+            if deliveries is not None and self.path.startswith(delivery_prefix) and self.path[len(delivery_prefix):] in (
+                    'publish','decision','import'):
+                if not self.allowed():
+                    return self.respond(403)
+                return self.delivery_action(self.path.removeprefix(delivery_prefix))
             if self.path == '/' + token + '/run/':
                 return self.respond(405 if self.allowed() else 403)
             instance_prefix = '/' + token + '/edit/api/'
@@ -434,16 +523,16 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
                     action=self.path[len(edit_prefix):]
                     fields=dict(state=set(),draft={'operations','expected'},preview={'request'},apply={'request','preview_digest'},recover={'request','preview_digest'},undo=set())
                     if action not in fields or (action == 'undo' and editor is walls):return self.respond(404)
-                    if editor is walls:
-                        fields['draft'].add('base_revision')
                     length=int(self.headers.get('Content-Length','0'))
                     if not 0<length<=262144 or self.headers.get('Transfer-Encoding') or self.headers.get('Content-Type','').split(';')[0]!='application/json':raise ValueError('Bounded edit JSON required')
                     self.connection.settimeout(5);payload=parse(self.rfile.read(length).decode('utf-8'))
+                    if action=='draft' and (editor is walls or isinstance(payload,dict) and 'base_revision' in payload):
+                        fields['draft'].add('base_revision')
                     if not isinstance(payload,dict) or set(payload)!=fields[action]:raise ValueError('Unsupported edit operation fields')
                     if action=='state':result=editor.public()
                     elif action=='draft':
                         expected_base = payload.get('base_revision')
-                        if editor is walls and (not isinstance(expected_base, str) or not re.fullmatch('[a-f0-9]{64}', expected_base)):
+                        if 'base_revision' in fields['draft'] and (not isinstance(expected_base, str) or not re.fullmatch('[a-f0-9]{64}', expected_base)):
                             raise ValueError('保存草稿需要当前源版本')
                         result=editor.save(payload['operations'],payload['expected'],expected_base=expected_base)
                     elif action=='preview':result=editor.preview(payload['request'])
@@ -533,6 +622,7 @@ def main():
             child.add_argument('--wall-store',type=Path)
             child.add_argument('--blender',type=Path)
             child.add_argument('--production-run',type=Path)
+            child.add_argument('--delivery-root',type=Path)
     for child in (create, *[commands.choices[n] for n in ('check', 'serve')]):
         child.add_argument('--project-root', type=Path, required=True)
     args = parser.parse_args()
@@ -547,7 +637,8 @@ def main():
             return int(bool(changed(snapshot, current)))
         else:
             server = make_server(args.output, args.project_root, args.port, route_store=args.route_store, edit_store=args.edit_store,
-                                 blender=args.blender, production_run=args.production_run, wall_store=args.wall_store)
+                                 blender=args.blender, production_run=args.production_run, wall_store=args.wall_store,
+                                 delivery_root=args.delivery_root)
             mode = ('wall_edit' if args.wall_store else 'production_readback' if args.production_run else 'instance_edit' if args.edit_store
                     else 'route_preparation' if args.route_store else 'read_only')
             print(json.dumps(dict(url=server.workbench_url, mode=mode, stop='Ctrl+C')), flush=True)
