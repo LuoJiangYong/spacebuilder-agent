@@ -10,6 +10,8 @@ from workbench import digest, local, read_json
 
 
 DECISIONS = {'adopted': '已采用', 'review': '需复核', 'pending': '待确认'}
+STILLS = {'pending': '待诊断', 'sampled': '已有样张', 'cropped': '主体超出画幅',
+          'rendered': '已出图 · 复渲待验', 'reproduced': '已出图 · 复渲像素一致'}
 
 
 class Deliveries:
@@ -93,13 +95,12 @@ class Deliveries:
             task = task_rows[record['binding']['task_id']]
             try:
                 old = any(input_health['files'][ref]['status'] != 'unchanged' for ref in task['input_refs'])
-                historical = old or (record['kind']=='native' and (
-                    state is not None and record['source']['version'] != state['revision']
-                    or bool(warning)
-                ))
+                same_task = self.edits is not None and record['binding']['task_id']==self.edits.binding['config']['task_id']
+                historical = old or (record['kind'] in ('native','stills') and same_task and (
+                    state is not None and record['source']['version'] != state['revision'] or bool(warning)))
                 publish = (not old and not warning and state is not None and record['kind']=='native'
                            and record['binding']['task_id'] == state['config']['task_id'] and historical)
-                parts.append(card(folder, record, task, self.history(record), historical, publish))
+                parts.append(card(folder, record, task, self.history(record), historical, publish, same_task and state is not None))
             except (OSError, ValueError, KeyError, TypeError) as error:
                 parts.append(f'<section class="panel"><h2>{safe(record["label"])}</h2>'
                              f'<p class="notice error">{safe(error)}</p></section>')
@@ -175,13 +176,40 @@ def quality_html(record, historical):
     return result
 
 
-def card(folder, record, task, history, historical, publish):
+def still_details(folder, record, manifest):
+    stage = manifest['settings']
+    checks = manifest['checks']
+    recipe = manifest['recipe']
+    attempts = '、'.join(manifest['failures']) or '无'
+    caption = [('实际渲染环境', f"{stage['engine']} · {stage['device']} · Blender {stage['blender']}"),
+               ('正式出图配方', f"{recipe['width']}×{recipe['height']} · {recipe['samples']} samples · {stage['transform']}"),
+               ('原生', '几何与材质读回一致' if checks['geometry']=='matched' else '待核'),
+               ('失败尝试', attempts)]
+    contacts = ''.join(f'<li>{safe(row["instance_id"])} · '
+                       + (f'{safe(row["kind"])} · {row["samples"]} 点 · 偏差 {row["offset"]*1000:.5f} mm'
+                          if row['status']=='passed' else '待核') + '</li>'
+                       for row in checks['contacts'])
+    views = []
+    for view in manifest['views']:
+        files = {role: file_status(folder,record,image['ref']) for role,image in view['files'].items()}
+        outcome = STILLS[view['status']]
+        if any(check!='文件摘要一致' for check in files.values()):
+            outcome = '静帧文件需复核'
+        roles = {'diagnostic':'诊断图','sample':'样张','final':'正式静帧'}
+        details = rows((roles[role],check) for role,check in files.items())
+        views.append(f'<details><summary>{safe(view["label"])} · {safe(outcome)}</summary>{details}</details>')
+    return rows(caption) + (f'<ul>{contacts}</ul>' if contacts else '') + ''.join(views)
+
+
+def card(folder, record, task, history, historical, publish, current=False):
     main = checked_manifest(folder, record)
     url = 'packages/' + record['id'] + '/'
     kind = record['kind']
-    status = '历史来源' if historical else ('本地环境参考' if kind=='atlas' else '当前交付来源')
+    status = '历史来源' if historical else (
+        '本地环境参考' if kind=='atlas' else '当前交付来源' if current else '已归档源版本')
     summary = rows([('任务', task['label']), ('来源', main['source'].get('provider','Blender')),
                     ('版本', record['source']['version']), ('来源状态', status)])
+    details = ''
     if kind == 'atlas':
         checks = [(key.upper(), file_status(folder, record, item['ref']) if item.get('ref') else
                    '未提供' if item['status']=='missing' else '文件格式无效') for key,item in main['artifacts'].items()]
@@ -189,8 +217,12 @@ def card(folder, record, task, history, historical, publish):
         count = sum(row['status']=='checked' and all(file_status(folder, record, i['ref'])=='文件摘要一致'
                     for i in row['files'].values()) for row in cameras)
         checks.append(('机位资料', f'{count}/{len(cameras)} 机位资料齐全'))
-    else:
+    elif kind == 'native':
         checks = [(f'GLB 版本 {item["number"]}', file_status(folder, record, item['model'])) for item in main['variants']]
+        details = quality_html(record,historical)
+    else:
+        checks = []
+        details = still_details(folder,record,main)
     latest = history[-1] if history else {}
     options = ''.join(f'<option value="{key}"{" selected" if key==latest.get("status","pending") else ""}>{text}</option>'
                       for key,text in DECISIONS.items())
@@ -201,9 +233,9 @@ def card(folder, record, task, history, historical, publish):
     decisions = ''.join(f'<li>{safe(item["at"])} · {DECISIONS[item["status"]]} · {safe(item["note"])}</li>'
                         for item in history)
     return f"""<section class="panel">
-<h2>{safe(record['label'])}</h2>{summary}{rows(checks)}
-<p><a href="{url}" target="_blank" rel="noopener">打开本交付预览</a></p>{publish_form}
-{quality_html(record,historical) if kind=='native' else ''}
+<h2>{safe(record['label'])}</h2>{summary}{rows(checks) if checks else ''}
+<p><a href="{url}" target="_blank" rel="noopener">{"打开静帧" if kind=="stills" else "打开本交付预览"}</a></p>{publish_form}
+{details}
 <details><summary>用户采用 · {DECISIONS[latest.get('status','pending')]}</summary>
 <form method="post" action="./decision">{inputs}<input type="hidden" name="expected" value="{safe(latest.get('digest',''))}">
 <label>决定 <select name="status">{options}</select></label>

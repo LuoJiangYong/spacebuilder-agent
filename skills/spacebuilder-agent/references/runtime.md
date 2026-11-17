@@ -10,6 +10,8 @@ F0源码修订增加全流程/双路由、批次/例外、协作/标准/评分�
 
 进阶[本地预览与质量交付](preview-delivery.md)使用同一 Three.js 版本。Atlas SPZ 使用随包的 Spark 2.4.0（MIT），终端只需普通 Python 和现有契约依赖。原生派生和反馈应用使用显式 Blender 路径。可选 Atlas CLI 检测与首次使用指南见工作台质量与交付。
 
+[同源多机位静帧](still-rendering.md)沿已完成的 F4 版本，普通 Python 启动独立 Blender 进程。当前实测环境为 Blender 5.1.1 的 Cycles CPU。机位、配方、诊断、样张、静帧和复渲按封存状态由 W5 浏览。
+
 已验证Windows、Python 3.11、Blender 5.1。其他Python/Blender或操作系统版本尚未验证；几何节点接口可能随版本不同。无需Hi3D API、数据库或常驻服务。
 
 普通Python运行validate_contracts.py、build_handoff.py、prepare_references.py、receive_asset.py及build_space.py/enhance_scene.py的启动端。依赖见[requirements.txt](../scripts/requirements.txt)。在用户允许的隔离环境可安装：

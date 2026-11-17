@@ -39,6 +39,11 @@ output { font-variant-numeric: tabular-nums; }
 .world summary { cursor: pointer; }
 .world details p { margin: .35rem 0; }
 .world details img { border-radius: 6px; width: 100%; }
+.stills figure { margin: 0; }
+.stills figure img { background: #e1e6ee; display: block; width: 100%; max-height: 72vh; object-fit: contain; border-radius: 8px; }
+.stills figcaption { padding-top: .5rem; color: #495e76; font-size: .88rem; }
+.stills dt { margin-top: .65rem; font-size: .8rem; color: #495e76; }
+.stills dd { margin: .12rem 0; font-size: .88rem; overflow-wrap: anywhere; }
 @media (max-width: 920px) {
   .world main { grid-template-columns: minmax(175px,1fr) minmax(260px,3fr); }
   .world .inspector { grid-column: 1/-1; }

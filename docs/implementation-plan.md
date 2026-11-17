@@ -1,14 +1,16 @@
 # spacebuilder agent — 开发实施规划
 
 日期：2026-09-15
-状态：2026-11-16 原步骤 11 接通有界原生预览、W5 交付与 Atlas 本地成果。原步骤 10 的受控墙体联动、步骤 9 的 Hi3D MCP 单图生产、F0、F1-A/B/C、F2-A/B、F3、F4 及 189 副本见各批记录。现场安装、用户采用和其他外部服务分别取证。CI 按批核精确 SHA。
+状态：2026-11-17 原步骤 12 接通原生静帧与 W5 回读。步骤 11 的原生预览及 Atlas 本地成果、步骤 10 的墙体联动、步骤 9 的 Hi3D 单图生产及此前交付见各批记录。现场安装、用户采用和外部服务分别取证。CI 按批核精确 SHA。
 依赖：../AGENTS.md、../CONSTITUTION.md、decisions/ADR-001-spatialforge-skill.md。
 
 ## 当前执行顺序：首版工作流优先
 
-2026-11-16 [第 6 批（原步骤 11）](contracts/F7-A-W5-delivery-review.md)提供本地多视图、实际方案、预设导览、反馈应用后重新派生、审稿及采用回读和 Atlas 本地导入。工作台与独立预览沿版本化交付记录重开。原步骤 12 的渲染和步骤 13 的新动画按后续范围推进。
+2026-11-17 [第 7 批（原步骤 12）](contracts/F7-B-stills-review.md)使用已重开的原生第 2 版，完成多机位诊断、彩色样张、所选 Cycles 静帧与独立复渲。W5 回读源版本、构图、支撑、配方、图像及历史，用户采用仍待确认。下一完整目标为原步骤 13 的短动画与 W6 接续。
 
-2026-11-15用户要求补入可选 World Labs Atlas 路线，已更新[主实施方案](skill-full-workflow-implementation-analysis-2026-10-28.md#92-world-labs-atlas-可选世界模型路线)与[分步实施规划](stepwise-implementation-plan-2026-10-29.md#17-world-labs-atlas-路线与验收)。建议第 6 批（原步骤 11）完成原生预览与 W5 交付，同批验已有 Atlas 本地成果导入与重开。云端小样、同机位表现图及短镜头接原步骤 12—13 的可选路线。当前交付为规划。
+2026-11-16 [第 6 批（原步骤 11）](contracts/F7-A-W5-delivery-review.md)提供本地多视图、实际方案、预设导览、反馈应用后重新派生、审稿及采用回读和 Atlas 本地导入。工作台与独立预览沿版本化交付记录重开。
+
+2026-11-15用户要求补入可选 World Labs Atlas 路线，已更新[主实施方案](skill-full-workflow-implementation-analysis-2026-10-28.md#92-world-labs-atlas-可选世界模型路线)与[分步实施规划](stepwise-implementation-plan-2026-10-29.md#17-world-labs-atlas-路线与验收)。第 6 批已验已有 Atlas 本地成果导入与重开。云端小样、同机位表现图及短镜头仍按原步骤 12—13 的可选路线规划。
 
 2026-11-13用户批准原步骤10（F5 / W4）。在同一 C1 和真实可编辑基底上接通限定直墙联动，按结构来源、墙段连接、室内边界和洞口宿主求解；所选组独立保存和重开后发布新 C1/C2/C3 与原生模型。实际范围、工作台恢复和精确 SHA 验收见[步骤10记录](contracts/F5-wall-linkage-review.md)。
 

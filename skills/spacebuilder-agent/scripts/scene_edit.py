@@ -152,15 +152,15 @@ def validate_request(request,state):
     return request
 
 
-def native(blender,model,config,action,output,*,worker='blender_instances.py',**extra):
+def native(blender,model,config,action,output,*,worker='blender_instances.py',timeout=180,**extra):
     output=Path(output);output.mkdir(parents=True,exist_ok=False)
     payload=dict(config=copy.deepcopy(config),action=action,output=str(output),**extra)
     write(output/'request.json',payload)
     command=[str(blender),'--background','--factory-startup','--disable-autoexec',str(model),'--python-exit-code','1',
              '--python',str(Path(__file__).with_name(worker)),'--',str(output/'request.json')]
-    try:result=subprocess.run(command,capture_output=True,encoding='utf-8',errors='replace',timeout=180)
+    try:result=subprocess.run(command,capture_output=True,encoding='utf-8',errors='replace',timeout=timeout)
     except subprocess.TimeoutExpired as exc:
-        (output/'blender.log').write_text('Native process exceeded 180 seconds; incomplete, no source publication.',encoding='utf-8')
+        (output/'blender.log').write_text(f'Native process exceeded {timeout} seconds; incomplete, no source publication.',encoding='utf-8')
         raise EditConflict('Native time budget exceeded; attempt retained, use explicit recovery after diagnosis') from exc
     (output/'blender.log').write_text(result.stdout+result.stderr,encoding='utf-8')
     require(result.returncode==0 and (output/'native.json').is_file(),'Native operation failed; retained attempt: '+(result.stdout+result.stderr)[-1600:])
@@ -183,6 +183,25 @@ def make_preview(folder,state):
     shutil.copytree(ASSETS/'instance-editor/vendor',destination/'vendor')
 
 
+@contextmanager
+def writer_lock(folder,recover=False):
+    path=folder/'writer.lock'
+    try:stream=path.open('x',encoding='utf-8')
+    except FileExistsError:
+        require(recover,'An edit is running; query its original operation before retrying')
+        guard=folder/'recovery.lock'
+        try:recovery=guard.open('x',encoding='utf-8')
+        except FileExistsError:raise EditConflict('Another explicit recovery is already checking the original writer')
+        try:
+            require(not process_alive(int(path.read_text(encoding='utf-8'))),'Original writer is still alive; do not start another edit')
+            archive=folder/'abandoned-locks';archive.mkdir(exist_ok=True)
+            path.rename(archive/(secrets.token_hex(8)+'.txt'));stream=path.open('x',encoding='utf-8')
+        finally:recovery.close();guard.unlink()
+    try:
+        stream.write(str(os.getpid()));stream.close();yield
+    finally:path.unlink()
+
+
 class EditStore:
     request_schema = 'instance-edit.schema.json'
 
@@ -192,23 +211,8 @@ class EditStore:
         self.binding=read_json(self.folder/'binding.json')
         self.root=Path(self.binding['project_root'])
 
-    @contextmanager
     def lock(self,recover=False):
-        path=self.folder/'writer.lock'
-        try:stream=path.open('x',encoding='utf-8')
-        except FileExistsError:
-            require(recover,'An edit is running; query its original operation before retrying')
-            guard=self.folder/'recovery.lock'
-            try:recovery=guard.open('x',encoding='utf-8')
-            except FileExistsError:raise EditConflict('Another explicit recovery is already checking the original writer')
-            try:
-                require(not process_alive(int(path.read_text(encoding='utf-8'))),'Original writer is still alive; do not start another edit')
-                archive=self.folder/'abandoned-locks';archive.mkdir(exist_ok=True)
-                path.rename(archive/(secrets.token_hex(8)+'.txt'));stream=path.open('x',encoding='utf-8')
-            finally:recovery.close();guard.unlink()
-        try:
-            stream.write(str(os.getpid()));stream.close();yield
-        finally:path.unlink()
+        return writer_lock(self.folder,recover)
 
     def originals(self):
         for ref,expected in self.binding['inputs'].items():
