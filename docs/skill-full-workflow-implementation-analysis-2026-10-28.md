@@ -430,7 +430,7 @@ C1 持有项目尺寸和结构依据，原生 Blend 持有可编辑构件。整�
 
 **首次使用。** 用户选择 Atlas 时按所需动作检测环境。已有本地文件可直接导入。终端或 agent 执行检查 Node.js 22+ 和官方 CLI。缺项时引导 Windows 用户配置 Node.js，并在命令提示符运行 `npm install -g @worldlabsai/cli`。用户在自己的终端运行 `worldlabs auth login` 配置项目密钥，再用 `worldlabs auth status` 和 `worldlabs tasks list` 做预检。Codex 可按需运行 `worldlabs skills install --client codex`。工作台自动执行优先用项目级密钥调用 HTTP API，支持 OAuth 的宿主可选官方 MCP。MCP 上传工具当前支持图像，RGBD 素材优先走 API 或 CLI。Atlas 推理走云端，本地安装项为客户端和可选扩展。 [Quickstart](https://docs.atlas.worldlabs.ai/quickstart) · [CLI](https://docs.atlas.worldlabs.ai/cli) · [MCP](https://docs.atlas.worldlabs.ai/mcp)
 
-**兼容与更新。** 现有 Blender 实测基线为 5.1.1。SPZ 浏览优先验证 Spark，Atlas 扩展按官方要求在 Blender 5.3+ 隔离验收。记录已验证的 CLI、Spark、宿主和任务接口版本及核对日期。上游变化先用已保存样例验接口兼容和旧成果重开，再按范围做云端小样。适配异常时可回退到上一通过验证的版本，已归档文件仍可独立打开。 [Spark](https://docs.atlas.worldlabs.ai/rendering-with-spark) · [Blender](https://docs.atlas.worldlabs.ai/blender)
+**兼容与更新。** 仓库原生质量门和短原生漫游锁定 Blender 5.3.0；历史实证沿原版本解释。SPZ 浏览优先验证 Spark，Atlas 扩展另按届时官方文档在 5.3 环境隔离验收。获批的 Atlas 批次先以当时官方文档勾对可用任务、输入输出、费用与权限，再用实际调用区分 API、CLI、MCP、Blender 扩展、浏览器和本地编码器可执行的动作、鉴权入口及失败恢复。记录实测版本和核对日期；保留文档承诺、实际成功及未知的区分。上游变化先验已存样例和旧成果重开，再按范围做云端小样。适配异常时可回退到上一通过验证的版本，已归档文件仍可独立打开。 [Spark](https://docs.atlas.worldlabs.ai/rendering-with-spark) · [Blender](https://docs.atlas.worldlabs.ai/blender)
 
 2026-11-15评估核对了用户提供的 Hermes 本地实测。读到三份各 200 万点的 SPZ 文件头、星月夜的 GLB 和 8 机位 RGBD 配套文件，完整解码一条既有成片。广州马场提供 SPZ 已回收、GLB 因额度缺失的案例。Atlas 轨迹回执返回画面帧，现有 MP4 由本地编码与合成获得。项目内的浏览、机位导入、原生重开和 API 实跑留给[分步验收](stepwise-implementation-plan-2026-10-29.md#17-world-labs-atlas-路线与验收)。
 

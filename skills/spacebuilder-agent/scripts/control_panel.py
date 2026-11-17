@@ -88,11 +88,19 @@ class SPACEBUILDER_PT_controls(bpy.types.Panel):
             box=layout.box(); box.label(text=mod.name)
             for socket in mod.node_group.interface.items_tree:
                 if socket.item_type!='SOCKET' or socket.in_out!='INPUT' or socket.socket_type=='NodeSocketGeometry': continue
-                if socket.identifier not in mod: continue
-                path=mod.path_from_id()+'["'+socket.identifier+'"]'
+                inputs=getattr(getattr(mod,'properties',None),'inputs',None)
+                value=getattr(inputs,socket.identifier,None) if inputs is not None else None
+                if inputs is None:
+                    if socket.identifier not in mod: continue
+                    owner, prop = mod, '["'+socket.identifier+'"]'
+                    path=mod.path_from_id()+prop
+                else:
+                    if not hasattr(value,'value'): continue
+                    owner, prop = value, 'value'
+                    path=value.path_from_id(prop)
                 driven=bool(obj.animation_data and any(fc.data_path==path for fc in obj.animation_data.drivers))
                 if driven: continue  # The authoritative controls are the object parameters above.
-                row=box.row(); row.prop(mod,'["'+socket.identifier+'"]',text=socket.name)
+                row=box.row(); row.prop(owner,prop,text=socket.name)
         if not obj.get('spacebuilder_ui_parameters'):
             box=layout.box(); box.label(text=tr('整体位置／旋转／比例','Object transform'))
             box.prop(obj,'location',text=tr('位置','Location')); box.prop(obj,'rotation_euler',text=tr('旋转','Rotation')); box.prop(obj,'scale',text=tr('比例','Scale'))

@@ -5,6 +5,7 @@ Blender world metres, row-major matrices. Only rigid placement and plain linked
 Principled colour controls are supported; geometry and protected data stay native.
 """
 import hashlib
+import copy
 import json
 import math
 from pathlib import Path
@@ -131,7 +132,43 @@ def capture(config):
                 unit_system=bpy.context.scene.unit_settings.system, scale_length=bpy.context.scene.unit_settings.scale_length),allow_nan=False))
 
 
+def match_frozen_capture(actual, expected):
+    """Only account for the known load-time RNA/default differences of older scenes."""
+    if actual == expected:
+        return 'exact'
+    if bpy.app.version < (5, 3, 0):
+        return None
+    from blender_editability import legacy_modifier_path
+    normal = copy.deepcopy(actual)
+    added = {'Thin Wall': False, 'Transmission Dispersion Scale': 0.0,
+             'Transmission Dispersion Abbe Number': 20.0}
+
+    def remove_defaults(graph, old):
+        if not graph or not old:
+            return
+        for node, prior in zip(graph['nodes'], old['nodes']):
+            if node['type'] == prior['type'] == 'ShaderNodeBsdfPrincipled':
+                known = {item[0] for item in prior['inputs']}
+                linked = {link[3] for link in graph['links'] if link[2] == node['name']}
+                node['inputs'] = [[key, value] for key, value in node['inputs']
+                                  if not (key in added and key not in known and key not in linked
+                                          and value == added[key])]
+            remove_defaults(node['group'], prior['group'])
+
+    for name, row in normal['objects'].items():
+        old = expected['objects'].get(name)
+        if old is None:
+            return None
+        for driver, prior in zip(row['drivers'], old['drivers']):
+            if legacy_modifier_path(driver[0]) == prior[0]:
+                driver[0] = prior[0]
+        for item, prior in zip(row['materials'], old['materials']):
+            remove_defaults(item['graph'], prior['graph'])
+    return 'compatible-rna-and-principled-defaults' if normal == expected else None
+
+
 def clone_colour(obj, key, rgba, binding=None):
+    from blender_editability import modifier_inputs, modifier_value, set_modifier_value
     name=(binding or {}).get('colour_roles',{}).get(key,key)
     candidates = [m for m in materials(obj) if m.get('spacebuilder_colour_key', m.name) == key or m.name==name]
     require(len(set(candidates)) == 1, 'Missing or ambiguous colour control: ' + key)
@@ -159,11 +196,11 @@ def clone_colour(obj, key, rgba, binding=None):
                     socket.default_value = replacement
         return result
     for modifier in obj.modifiers:
-        if modifier.type == 'NODES':
+        if modifier.type == 'NODES' and modifier.node_group:
             modifier.node_group = copy_tree(modifier.node_group)
-            for socket_key in list(modifier.keys()):
-                if modifier[socket_key] == original:
-                    modifier[socket_key] = replacement
+            for socket_key in modifier_inputs(modifier):
+                if modifier_value(modifier,socket_key) == original:
+                    set_modifier_value(modifier,socket_key,replacement)
     obj.update_tag(refresh={'OBJECT','DATA','TIME'})
     bpy.context.scene.frame_set(bpy.context.scene.frame_current)
     bpy.context.view_layer.update()

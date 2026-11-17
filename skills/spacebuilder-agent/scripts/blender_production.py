@@ -89,6 +89,7 @@ def fixed_view(output, camera_position, target, size, samples, lens_mm=45):
 
 def editability(obj, baseline):
     """Exercise the actual Height modifier input and restore the evaluated mesh."""
+    from blender_editability import modifier_value, set_modifier_value
     modifiers = [modifier for modifier in obj.modifiers if modifier.type == 'NODES' and modifier.node_group]
     controls = [(modifier, socket.identifier) for modifier in modifiers
                 for socket in modifier.node_group.interface.items_tree
@@ -96,14 +97,14 @@ def editability(obj, baseline):
     if len(controls) != 1:
         return dict(status='failed', reason='Expected one native Height (m) socket')
     modifier, key = controls[0]
-    old = float(modifier[key])
+    old = float(modifier_value(modifier,key))
     try:
-        modifier[key] = old + .01
+        set_modifier_value(modifier,key,old + .01)
         obj.update_tag()
         bpy.context.view_layer.update()
         changed = extent(points(obj))
     finally:
-        modifier[key] = old
+        set_modifier_value(modifier,key,old)
         obj.update_tag()
         bpy.context.view_layer.update()
     restored = extent(points(obj))

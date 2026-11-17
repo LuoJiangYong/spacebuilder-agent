@@ -13,7 +13,7 @@ jobs:
       matrix:
         os: [ubuntu-24.04, windows-2025]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    timeout-minutes: 20
     env:
       PYTHONUTF8: '1'
     steps:
@@ -29,5 +29,7 @@ jobs:
         run: python -m unittest discover -s tests -p "test_*.py" -v
       - name: Check package allowlist and internal references
         run: python tests/package_skill.py --output dist/ci-package
+      - name: Run the pinned Blender quality gate
+        run: python tests/blender_quality_gate.py --report dist/blender-quality.json
       - name: State coverage boundary
-        run: python -c "print('Blender execution, real installation, visual acceptance and downstream runtime are NOT covered by this CI.')"
+        run: python -c "print('CI covers contract checks, package integrity and synthetic background Blender checks. Project media, browser playback, installation, provider execution and user acceptance are verified separately.')"

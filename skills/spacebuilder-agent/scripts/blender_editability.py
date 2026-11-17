@@ -2,6 +2,7 @@
 import hashlib
 import json
 from pathlib import Path
+import re
 import bpy
 
 LABELS = {
@@ -25,17 +26,81 @@ def label(key, language):
     return LABELS[key][0 if language == 'zh-CN' else 1]
 
 
+def typed_inputs(modifier):
+    # Blender 5.2 moved geometry-node inputs from ID properties to typed RNA.
+    return getattr(getattr(modifier, 'properties', None), 'inputs', None)
+
+
+def modifier_inputs(modifier):
+    inputs = typed_inputs(modifier)
+    if inputs is None:
+        return tuple(key for key in modifier.keys() if re.fullmatch(r'Socket_\d+', key))
+    return tuple(s.identifier for s in modifier.node_group.interface.items_tree
+                 if s.item_type == 'SOCKET' and s.in_out == 'INPUT'
+                 and hasattr(getattr(inputs, s.identifier, None), 'value'))
+
+
+def modifier_value(modifier, identifier):
+    inputs = typed_inputs(modifier)
+    return modifier[identifier] if inputs is None else getattr(inputs, identifier).value
+
+
+def set_modifier_value(modifier, identifier, value):
+    inputs = typed_inputs(modifier)
+    if inputs is None:
+        modifier[identifier] = value
+    else:
+        getattr(inputs, identifier).value = value
+
+
+def modifier_path(modifier, identifier):
+    inputs = typed_inputs(modifier)
+    if inputs is None:
+        return modifier.path_from_id()+'["'+identifier+'"]'
+    return getattr(inputs, identifier).path_from_id('value')
+
+
+def legacy_modifier_path(path):
+    return re.sub(r'^(modifiers\["(?:[^"\\]|\\.)*"\])\.properties\.inputs\.(Socket_\d+)\.value$',
+                  r'\1["\2"]', path)
+
+
+def fingerprint_value(value):
+    if hasattr(value, 'to_list'):
+        return value.to_list()
+    if isinstance(value, bpy.types.bpy_prop_array):
+        return list(value)
+    if isinstance(value, bool):
+        return int(value)
+    return value
+
+
+def fingerprint_inputs(modifier):
+    inputs = typed_inputs(modifier)
+    if inputs is None:
+        # Preserve build-v1 fingerprints, including field attribute switches.
+        return {key: fingerprint_value(value) for key, value in modifier.items() if key.startswith('Socket_')}
+    result = {}
+    for key in modifier_inputs(modifier):
+        item = getattr(inputs, key)
+        result[key] = fingerprint_value(item.value)
+        for prop in ('use_attribute', 'attribute_name'):
+            if hasattr(item, prop):
+                result[key+'_'+prop] = fingerprint_value(getattr(item, prop))
+    return result
+
+
 def construction_signature(o,route):
     """The original build-v1 geometry fingerprint, shared with read-only inspection."""
     props={k:o[k] for k in o.keys() if k.startswith('sb_')}
     drivers=[]
     if o.animation_data:
         for fc in o.animation_data.drivers:
-            drivers.append((fc.data_path,fc.array_index,fc.driver.expression,[(v.name,[(t.data_path,t.id.name if t.id else None) for t in v.targets]) for v in fc.driver.variables]))
+            drivers.append((legacy_modifier_path(fc.data_path),fc.array_index,fc.driver.expression,[(v.name,[(t.data_path,t.id.name if t.id else None) for t in v.targets]) for v in fc.driver.variables]))
     node_state=[]
     for m in o.modifiers:
         if m.type=='NODES' and m.node_group:
-            node_state.append(dict(name=m.node_group.name,props={k:(v.to_list() if hasattr(v,'to_list') else int(v) if isinstance(v,bool) else v) for k,v in m.items() if k.startswith('Socket_')},
+            node_state.append(dict(name=m.node_group.name,props=fingerprint_inputs(m),
                 nodes=[(n.name,n.bl_idname,[(s.identifier,repr(s.default_value[:]) if hasattr(getattr(s,'default_value',None),'__len__') and not isinstance(s.default_value,str) else repr(getattr(s,'default_value',None))) for s in n.inputs]) for n in m.node_group.nodes],
                 links=[(l.from_node.name,l.from_socket.identifier,l.to_node.name,l.to_socket.identifier) for l in m.node_group.links]))
     data=dict(vertices=[list(v.co) for v in o.data.vertices],faces=[list(p.vertices) for p in o.data.polygons],
@@ -64,9 +129,9 @@ def parameter_details(obj,route,language):
             row['inputs']={}
             for key in ('size','offset','rotation','pivot'):
                 socket=next((s for s in mod.node_group.interface.items_tree if s.item_type=='SOCKET' and s.in_out=='INPUT' and s.name==label(key,language)),None)
-                if socket and socket.identifier in mod:
-                    row['inputs'][key]=dict(identifier=socket.identifier,value=list(mod[socket.identifier]),
-                        path=mod.path_from_id()+'["'+socket.identifier+'"]')
+                if socket and socket.identifier in modifier_inputs(mod):
+                    row['inputs'][key]=dict(identifier=socket.identifier,value=list(modifier_value(mod,socket.identifier)),
+                        path=modifier_path(mod,socket.identifier))
             row['node_types']=[n.bl_idname for n in mod.node_group.nodes]
             nodes=list(mod.node_group.nodes)
             row['graph']=[dict(type=n.bl_idname,mode=getattr(n,'mode',None),operation=getattr(n,'operation',None),
@@ -142,7 +207,8 @@ def geometry_controls(obj, language, name=None, pivot=(0.,0.,0.), relative=False
     group.links.new(transform.outputs['Geometry'],post.inputs['Geometry']); group.links.new(inp.outputs[label('pivot',language)],post.inputs['Translation'])
     out=group.nodes.new('NodeGroupOutput'); out.location=(620,0); group.links.new(post.outputs['Geometry'],out.inputs[0])
     modifier=obj.modifiers.new(label('geometry',language)+' · '+label('size',language),'NODES'); modifier.node_group=group
-    for key,value in [('size',(1.,1.,1.)),('offset',(0.,0.,0.)),('rotation',(0.,0.,0.)),('pivot',pivot)]: modifier[sockets[key]]=value
+    for key,value in [('size',(1.,1.,1.)),('offset',(0.,0.,0.)),('rotation',(0.,0.,0.)),('pivot',pivot)]:
+        set_modifier_value(modifier,sockets[key],value)
     obj['spacebuilder_geometry_route']='geometry_nodes'
     return modifier,sockets
 

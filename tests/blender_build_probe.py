@@ -33,3 +33,26 @@ elif mode=='preserved':
     assert abs(objects['south'].dimensions.z-3.4)<1e-5
     assert abs(objects['east'].dimensions.z-3)<1e-5
     Path(out).write_text(json.dumps(dict(user_object_preserved=True,selected_height=objects['south'].dimensions.z,unselected_height=objects['east'].dimensions.z)),encoding='utf-8')
+elif mode=='walkthrough':
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'skills/spacebuilder-agent/scripts'))
+    from blender_walkthrough import evaluated_obstacles, segment_triangle, sweep
+
+    def stops(*eyes):
+        return [dict(frame=i*24+1, eye=point) for i, point in enumerate(eyes)]
+    obstacles = evaluated_obstacles()
+    bounds = [[0,0,0],[4,3,0]]
+    clear = sweep(obstacles, stops((.5,.45,1.5),(3.5,.45,1.5)), bounds, .2)
+    assert clear['status'] == 'passed', clear
+    near = sweep(obstacles, stops((.32,.15,1.5),(.62,.15,1.5)), bounds, .2)
+    assert near['status'] == 'blocked' and 0 < near['segments'][0]['clearance_m'] < .2, near
+    blocked = sweep(obstacles, stops((.45,.45,1.5),(.45,-.3,1.5),(3.5,.45,1.5)), bounds, .2)
+    assert blocked['status'] == 'blocked' and blocked['segments'][0]['object'] == wall.name, blocked
+    buried = sweep(obstacles, stops((.32,0,1.5),(.62,0,1.5)), bounds, .2)
+    assert buried['status']=='blocked' and buried['segments'][0]['clearance_m']==0, buried
+    triangle = tuple(map(Vector, ((-1, 0, 0), (1, 0, 0), (0, 1, 0))))
+    # Closest point lies between endpoint frames and directly above the face.
+    distance, t = segment_triangle(Vector((0,-2,.1)), Vector((0,2,.1)), triangle)
+    assert abs(distance-.1) < 1e-6 and 0 < t < 1, (distance, t)
+    Path(out).write_text(json.dumps(dict(route=clear, near_miss=near['segments'][0],
+        wall_crossing=blocked['segments'][0], inside_solid=buried['segments'][0], continuous_triangle_distance=distance)),
+        encoding='utf-8')

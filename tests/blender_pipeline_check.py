@@ -9,6 +9,7 @@ import sys
 import tempfile
 
 parser=argparse.ArgumentParser(); parser.add_argument('--blender',required=True); parser.add_argument('--report',type=Path,required=True)
+parser.add_argument('--walkthrough', action='store_true', help='Exercise a continuous route on the built native fixture')
 args=parser.parse_args(); root=Path(__file__).resolve().parents[1]
 builder=root/'skills/spacebuilder-agent/scripts/build_space.py'; probe=root/'tests/blender_build_probe.py'
 example=root/'skills/spacebuilder-agent/assets/examples/build-demo'
@@ -47,7 +48,11 @@ with tempfile.TemporaryDirectory() as tmp:
     c['geometry_route']='driver_mesh'; c['route_reason']='Regression test of explicit legacy route'; c['ui_language']='en'
     (tmp/'fallback.json').write_text(json.dumps(c),encoding='utf-8')
     build(tmp/'plan2.json',tmp/'fallback.json',tmp/'fallback.blend')
-    args.report.write_text(json.dumps(dict(node_route_build=True,geometry=json.loads((tmp/'geometry.json').read_text()),
+    report = dict(node_route_build=True,geometry=json.loads((tmp/'geometry.json').read_text()),
         local_update=json.loads((tmp/'preserved.json').read_text()),manual_conflict_rejected=True,source_hash_unchanged=before,
-        english_explicit_driver_route=True),indent=2),encoding='utf-8')
+        english_explicit_driver_route=True)
+    if args.walkthrough:
+        inspect('walkthrough', initial, tmp/'walkthrough.json')
+        report['walkthrough'] = json.loads((tmp/'walkthrough.json').read_text(encoding='utf-8'))
+    args.report.write_text(json.dumps(report,indent=2),encoding='utf-8')
 print('BLENDER_PIPELINE_PASS',args.report)

@@ -87,7 +87,7 @@ def compile_build(plan, config):
 def worker(manifest_path, output, report_path, base=None, selected=None):
     import bpy
     sys.path.insert(0,str(Path(__file__).resolve().parent))
-    from blender_editability import label, parameter_ui, component_collection, geometry_controls, make_surface, embed_panel, construction_signature
+    from blender_editability import label, parameter_ui, component_collection, geometry_controls, make_surface, embed_panel, construction_signature, modifier_path
     payload=json.loads(Path(manifest_path).read_text(encoding='utf-8'))
     manifest=payload['manifest']
     route=manifest['geometry_route']; language=manifest['ui_language']
@@ -168,7 +168,7 @@ def worker(manifest_path, output, report_path, base=None, selected=None):
             size_path='scale'
             if route=='geometry_nodes':
                 mod,sockets=geometry_controls(o,language)
-                size_path=mod.path_from_id()+'["'+sockets['size']+'"]'
+                size_path=modifier_path(mod,sockets['size'])
             def drive(path,index,expr,*names): driven(o,size_path if path=='scale' else path,index,expr,[(n,o,n) for n in names])
             if kind in ('wall','slab'):
                 depth='thickness' if kind=='wall' else 'width'

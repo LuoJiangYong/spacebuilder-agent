@@ -2,6 +2,7 @@
   "package": "spacebuilder-agent",
   "version": "0.1.0-rc1",
   "files": [
+    "assets/blender-lock.json",
     "assets/delivery/atlas.html",
     "assets/delivery/atlas.js",
     "assets/delivery/common.js",
@@ -13,6 +14,8 @@
     "assets/delivery/stills.html",
     "assets/delivery/stills.js",
     "assets/delivery/style.css",
+    "assets/delivery/walkthrough.html",
+    "assets/delivery/walkthrough.js",
     "SKILL.md",
     "agents/openai.yaml",
     "assets/examples/asset-assembly.json",
@@ -73,6 +76,7 @@
     "assets/schemas/route-plan.schema.json",
     "assets/schemas/space-plan.schema.json",
     "assets/schemas/still-render.schema.json",
+    "assets/schemas/walkthrough-render.schema.json",
     "assets/schemas/spatial-context-request.schema.json",
     "assets/schemas/wall-edit.schema.json",
     "assets/schemas/wall-height-edit.schema.json",
@@ -112,6 +116,7 @@
     "references/still-rendering.md",
     "references/wall-height-edit.md",
     "references/wall-linkage.md",
+    "references/walkthrough-rendering.md",
     "references/workbench-downstream.md",
     "references/workbench-readonly.md",
     "references/workflow-map.md",
@@ -120,6 +125,7 @@
     "scripts/blender_instances.py",
     "scripts/blender_production.py",
     "scripts/blender_stills.py",
+    "scripts/blender_walkthrough.py",
     "scripts/blender_walls.py",
     "scripts/build_handoff.py",
     "scripts/build_space.py",
@@ -139,6 +145,7 @@
     "scripts/receive_asset.py",
     "scripts/register_plan.py",
     "scripts/render_stills.py",
+    "scripts/render_walkthrough.py",
     "scripts/requirements.txt",
     "scripts/route_plan.py",
     "scripts/scene_edit.py",
@@ -146,6 +153,7 @@
     "scripts/wall_dependencies.py",
     "scripts/wall_edit.py",
     "scripts/wall_geometry.py",
+    "scripts/walkthrough_path.py",
     "scripts/workbench.py"
   ]
 }

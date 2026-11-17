@@ -11,7 +11,7 @@ from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from blender_instances import capture, mesh, require, surface_snap
+from blender_instances import capture, match_frozen_capture, mesh, require, surface_snap
 
 
 def diagnostics(camera, view, objects):
@@ -136,7 +136,8 @@ def main():
     output = Path(request['output'])
     phase = request['action']
     before = capture(config)
-    require(before == request['expected'], '渲染读取的原生几何、材质、实例或坐标不匹配')
+    compatibility = match_frozen_capture(before, request['expected'])
+    require(compatibility, '渲染读取的原生几何、材质、实例或坐标不匹配')
     contacts = contact_evidence(config)
     objects = {row['instance_id']: bpy.data.objects[row.get('mesh_name',row['object_name'])] for row in config['instances']}
     scene = bpy.context.scene
@@ -175,7 +176,7 @@ def main():
     version = bpy.app.build_hash.decode('ascii', errors='replace')
     settings = dict(engine='Cycles', device='CPU', transform='AgX', look='None', bounces=6,
                     denoise=True, threads=6, blender=bpy.app.version_string, build=version,
-                    frame=scene.frame_current, existing_lights=sum(
+                    frame=scene.frame_current, source_capture=compatibility, existing_lights=sum(
                         obj.type=='LIGHT' and obj.name not in placed_lights for obj in scene.objects))
     report = dict(phase=phase, geometry='matched', contacts=contacts, settings=settings, views=rows)
     (output/'native.json').write_text(json.dumps(report,allow_nan=False,ensure_ascii=False,indent=2),encoding='utf-8')

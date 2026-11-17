@@ -24,7 +24,9 @@ python -m pip install -r scripts/requirements.txt
 
 register_plan.py也运行于普通Python，复用既有jsonschema依赖；[显式平面配准](plan-registration.md)可输出新C1/来源副本/诊断/回读报告，无需Blender/GDAL/QGIS，不承担OCR或DWG转换。原C1/C2/C3仍为0.1，配准说明另为1；后续空间基底/安装另验。
 
-build_space.py在后台Blender保存C1/绑定快照及版本化框架证据，最后产出回读报告；详见[空间基底接续](space-building.md)。当前本地实证为Blender5.1.1的有界合成房间，不能推广为所有版本/图纸、现场安装或工作台运行通过；旧无框架基底须保留并另建，不静默更新。
+build_space.py在后台Blender保存C1/绑定快照及版本化框架证据，最后产出回读报告；详见[空间基底接续](space-building.md)。原 Blender 5.1.1 实证来自有界合成房间，不能推广为所有版本/图纸、现场安装或工作台运行通过；旧无框架基底须保留并另建，不静默更新。
+
+仓库新增原生质量门以及[短漫游](walkthrough-rendering.md)，以[Blender 锁](../assets/blender-lock.json)为准。旧验收记录沿各自版本解释；历史场景只有通过原生读回才能继续。漫游另需本机 FFmpeg（支持 libx264）与 ffprobe；浏览工作台及独立本地播放不需要 Blender 或编码器。
 
 build_spatial_context.py在普通Python生成[只读空间片段](spatial-context.md)，复用现有依赖；C1-only不需Blender。显式附原生基底时须提供Blender路径，在独立后台只读核模型/内嵌快照与报告，不保存、不替换当前场景。build_handoff.py的--context/--context-root可选消费该快照；未提供时沿原行为，不自动要求或创建全屋数据。
 

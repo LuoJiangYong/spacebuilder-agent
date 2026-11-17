@@ -96,7 +96,7 @@ class Deliveries:
             try:
                 old = any(input_health['files'][ref]['status'] != 'unchanged' for ref in task['input_refs'])
                 same_task = self.edits is not None and record['binding']['task_id']==self.edits.binding['config']['task_id']
-                historical = old or (record['kind'] in ('native','stills') and same_task and (
+                historical = old or (record['kind'] in ('native','stills','walkthrough') and same_task and (
                     state is not None and record['source']['version'] != state['revision'] or bool(warning)))
                 publish = (not old and not warning and state is not None and record['kind']=='native'
                            and record['binding']['task_id'] == state['config']['task_id'] and historical)
@@ -201,6 +201,24 @@ def still_details(folder, record, manifest):
     return rows(caption) + (f'<ul>{contacts}</ul>' if contacts else '') + ''.join(views)
 
 
+def walkthrough_details(folder, record, manifest):
+    media, route = manifest['media'], manifest['route']
+    closest = min(route['segments'], key=lambda row: row['clearance_m'])
+    file_check = file_status(folder, record, media['ref'])
+    proof_check = file_status(folder, record, manifest['evidence'])
+    return rows([
+        ('实际视频', f'{media["width"]}×{media["height"]} · {media["frames"]} 帧 · '
+                    f'{media["fps"]} fps · {media["duration_s"]:.3f} 秒 · H.264'),
+        ('文件回读', file_check),
+        ('独立重开与全片解码', '已通过 · 原生复核帧 ' + '、'.join(map(str, manifest['rechecked_frames']))
+         if media['full_decode']=='passed' and file_check==proof_check=='文件摘要一致' else '本地文件需复核'),
+        ('实际路线最小净空', f'{closest["clearance_m"]:.3f} 米（要求 {route["clearance_m"]:.2f} 米） · {closest["object"]}'),
+        ('渲染环境', f'Blender {manifest["blender"]} · {manifest["build"]}'),
+        ('同任务失败与恢复', f'{len(manifest["failed_attempts"])} 次失败尝试 · '
+                              f'复用 {len(manifest["reused_chunks"])} 个已核验帧段'),
+    ])
+
+
 def card(folder, record, task, history, historical, publish, current=False):
     main = checked_manifest(folder, record)
     url = 'packages/' + record['id'] + '/'
@@ -220,9 +238,12 @@ def card(folder, record, task, history, historical, publish, current=False):
     elif kind == 'native':
         checks = [(f'GLB 版本 {item["number"]}', file_status(folder, record, item['model'])) for item in main['variants']]
         details = quality_html(record,historical)
-    else:
+    elif kind == 'stills':
         checks = []
         details = still_details(folder,record,main)
+    else:
+        checks = []
+        details = walkthrough_details(folder,record,main)
     latest = history[-1] if history else {}
     options = ''.join(f'<option value="{key}"{" selected" if key==latest.get("status","pending") else ""}>{text}</option>'
                       for key,text in DECISIONS.items())
@@ -232,9 +253,10 @@ def card(folder, record, task, history, historical, publish, current=False):
                     '<button>构建当前版预览</button></form>') if publish else ''
     decisions = ''.join(f'<li>{safe(item["at"])} · {DECISIONS[item["status"]]} · {safe(item["note"])}</li>'
                         for item in history)
+    open_label = {'stills': '打开静帧', 'walkthrough': '打开原生漫游'}.get(kind, '打开本交付预览')
     return f"""<section class="panel">
 <h2>{safe(record['label'])}</h2>{summary}{rows(checks) if checks else ''}
-<p><a href="{url}" target="_blank" rel="noopener">{"打开静帧" if kind=="stills" else "打开本交付预览"}</a></p>{publish_form}
+<p><a href="{url}" target="_blank" rel="noopener">{open_label}</a></p>{publish_form}
 {details}
 <details><summary>用户采用 · {DECISIONS[latest.get('status','pending')]}</summary>
 <form method="post" action="./decision">{inputs}<input type="hidden" name="expected" value="{safe(latest.get('digest',''))}">

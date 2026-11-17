@@ -44,6 +44,12 @@ output { font-variant-numeric: tabular-nums; }
 .stills figcaption { padding-top: .5rem; color: #495e76; font-size: .88rem; }
 .stills dt { margin-top: .65rem; font-size: .8rem; color: #495e76; }
 .stills dd { margin: .12rem 0; font-size: .88rem; overflow-wrap: anywhere; }
+.walkthrough #samples { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin-top: .5rem; }
+.walkthrough figure { margin: 0; }
+.walkthrough figure img { width: 100%; display: block; border-radius: 6px; }
+.walkthrough figcaption, .walkthrough dt { font-size: .82rem; color: #495e76; }
+.walkthrough dt { margin-top: .65rem; }
+.walkthrough dd { margin: .12rem 0; font-size: .88rem; overflow-wrap: anywhere; }
 @media (max-width: 920px) {
   .world main { grid-template-columns: minmax(175px,1fr) minmax(260px,3fr); }
   .world .inspector { grid-column: 1/-1; }
