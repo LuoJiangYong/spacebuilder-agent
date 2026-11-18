@@ -19,15 +19,23 @@ def download(root, pin):
     entry = pin['archives'][platform]
     archive = root/entry['name']
     series = '.'.join(pin['version'].split('.')[:2])
-    base = f'https://download.blender.org/release/Blender{series}/'
-    subprocess.run(['curl', '--fail', '--location', '--proto', '=https',
-                    '--retry', '3', '--max-time', '600', '--output', str(archive),
-                    base+entry['name']], check=True)
+    sources = ('https://download.blender.org', 'https://mirror.clarkson.edu/blender')
+    for source in sources:
+        url = f'{source}/release/Blender{series}/{entry["name"]}'
+        transfer = subprocess.run(['curl', '--fail', '--location', '--proto', '=https',
+                                   '--connect-timeout', '20', '--retry', '2', '--retry-max-time', '120',
+                                   '--max-time', '300', '--output', str(archive), url])
+        if transfer.returncode == 0:
+            break
+        archive.unlink(missing_ok=True)
+        print(f'BLENDER_ARCHIVE_DOWNLOAD_FAILED {url} curl={transfer.returncode}', file=sys.stderr, flush=True)
+    else:
+        raise RuntimeError(f'Unable to download pinned Blender archive: {entry["name"]}')
     with archive.open('rb') as stream:
         checksum = hashlib.file_digest(stream, 'sha256').hexdigest()
     if checksum != entry['sha256']:
         raise ValueError(f'Unexpected official Blender archive SHA-256: {checksum}')
-    print(f'BLENDER_ARCHIVE_VERIFIED {entry["name"]} {checksum}', flush=True)
+    print(f'BLENDER_ARCHIVE_VERIFIED {entry["name"]} {checksum} {url}', flush=True)
     target = root/'binary'
     target.mkdir()
     shutil.unpack_archive(archive, target)

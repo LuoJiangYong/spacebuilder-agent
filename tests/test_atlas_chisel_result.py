@@ -68,7 +68,7 @@ class ChiselResultTest(unittest.TestCase):
 
     def test_download_must_match_terminal_image_and_original_operation(self):
         image, receipt = self.verify()
-        self.assertEqual(image,self.download/'original.jpg')
+        self.assertTrue(image.samefile(self.download/'original.jpg'))
         self.assertEqual(receipt['operation_id'],'op-one')
         self.op['response']['frames'][0]['imageAsset']['assetId'] = 'substituted'
         put(self.download/'operation.json',self.op)

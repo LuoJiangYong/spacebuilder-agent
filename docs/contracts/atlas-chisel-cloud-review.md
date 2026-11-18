@@ -17,6 +17,8 @@ World Labs CLI 0.6.0 上传 2,279,878 字节单通道 EXR，服务返回 `READY`
 |可见开口及饰面|右上窗洞位置保留，成图增加了窗框、中梃、木地板和踢脚线。门洞未入画，现场安装和视觉采用仍各自待验。|
 |W5 成果|关联准备摘要、原生版本、原操作回执和实际图像。与 Blender 同机位参考并排查看，画面对照和用户采用分开记录。包内回执使用本地可核对的 ID 和摘要，原始服务记录保留在本地取证目录。|
 
-本机 289 项普通测试，288 通过、1 项受现有符号链接权限限制跳过。159 文件候选包 SHA-256 为 `a8e941f87c2bdc00f9adbf7390675d3d20498c94f797226606f7a70773ec7741`。解包后从相同的原操作下载重新核验并封存，成图摘要相同。Chromium 13 项实测通过，覆盖准备与成图关联、当前及历史来源、图像下载摘要与回执、移动后重开、损坏拒读、还原恢复、窄屏与本地出站检查。精确提交 CI、日志及原始 annotations 保存于 `ci-cloud`。
+本机 289 项普通测试，288 通过、1 项受现有符号链接权限限制跳过。159 文件候选包 SHA-256 为 `a8e941f87c2bdc00f9adbf7390675d3d20498c94f797226606f7a70773ec7741`。解包后从相同的原操作下载重新核验并封存，成图摘要相同。Chromium 13 项实测通过，覆盖准备与成图关联、当前及历史来源、图像下载摘要与回执、移动后重开、损坏拒读、还原恢复、窄屏与本地出站检查。
+
+首个提交 `b1c0b8b` 的 Windows 测试把同一临时文件的长短路径当成不同，Ubuntu 通过行为测试和打包后遇到 Blender 主下载源 HTTP 403。修复改为按文件身份比较，加入仅在传输失败时启用的 Blender 官方列表备用镜像，两路下载均校验相同的归档摘要和构建号。首跑 CI 日志和原始 annotations 保存于 `ci-cloud`，修复提交另见 `ci-cloud-final`。 [Blender 官方镜像列表](https://projects.blender.org/infrastructure/mirror/wiki)
 
 本地取证在 `test/outputs/atlas-chisel-20261118`。原操作在 `cloud-overview`，W5 交付在 `cloud-deliveries/overview-chisel-result`，可移动包为 `atlas-chisel-result-overview.zip`。运行同目录的 `reopen-chisel-result.ps1`，从 W5「质量与交付」打开成图对照。带 `-Standalone` 可独立重开。生成图采用待确认，本次范围止于该原生来源的一张表现图。
