@@ -105,7 +105,7 @@ def operation_evidence(prepared, run, download, record, public):
     return image, receipt
 
 
-def image_evidence(image, ffmpeg, ffprobe):
+def decode_image(image, ffmpeg, ffprobe):
     require(0 < image.stat().st_size <= LIMIT, '成图为空或超出交付包的单文件上限')
     version = sha(image)
     probe = subprocess.run([str(ffprobe), '-v', 'error', '-select_streams', 'v',
@@ -121,7 +121,11 @@ def image_evidence(image, ffmpeg, ffprobe):
                                     '-threads:v', '1', '-f', 'rawvideo', 'pipe:1'])
     require(len(decoded) == WIDTH*HEIGHT*3 and sha(image) == version, '成图单帧解码或摘要检查失败')
     name = 'atlas-image.' + ('png' if codec == 'png' else 'jpg')
-    return dict(ref=name, width=WIDTH, height=HEIGHT, sha256=version, decode='passed')
+    return dict(ref=name, width=WIDTH, height=HEIGHT, sha256=version, decode='passed'), decoded
+
+
+def image_evidence(image, ffmpeg, ffprobe):
+    return decode_image(image, ffmpeg, ffprobe)[0]
 
 
 def observations(path):

@@ -434,6 +434,8 @@ C1 持有项目尺寸和结构依据，原生 Blend 持有可编辑构件。整�
 
 2026-11-18 用 Blender 5.3.0、Atlas 扩展 0.1.4 和 CLI 0.6.0 取证。原生 SPZ、扩展离线 RGBD 及其重开、CLI 资产访问与单机位深度准备已实测。一次获批的云端单图验证单通道 EXR 上传、任务权限、原操作读回和实际出图。W5 呈现关联准备、成图与用户采用。 [工具边界](contracts/atlas-chisel-input-review.md) · [云端实证](contracts/atlas-chisel-cloud-review.md)
 
+同日用 CLI 0.6.0 和同源两组原生 RGBD 跑通一次 `atlasGenerate v1`，48 个返回机位与输入对齐。Blender 核本地几何与投影，Atlas 返回按序 JPEG，FFmpeg 本地编码并全解码，W6 回读 MP4、原操作、实际观看和用户采用。已验受控两秒短段及原下载恢复。 [实测与工具边界](contracts/atlas-generate-w6-review.md)
+
 2026-11-15评估核对了用户提供的 Hermes 本地实测。读到三份各 200 万点的 SPZ 文件头、星月夜的 GLB 和 8 机位 RGBD 配套文件，完整解码一条既有成片。广州马场提供 SPZ 已回收、GLB 因额度缺失的案例。Atlas 轨迹回执返回画面帧，现有 MP4 由本地编码与合成获得。项目内的浏览、机位导入、原生重开和 API 实跑留给[分步验收](stepwise-implementation-plan-2026-10-29.md#17-world-labs-atlas-路线与验收)。
 
 ## 10. 技术路线与拟议文件职责

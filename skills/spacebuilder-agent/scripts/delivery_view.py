@@ -106,7 +106,8 @@ class Deliveries:
             try:
                 old = any(input_health['files'][ref]['status'] != 'unchanged' for ref in task['input_refs'])
                 same_task = self.edits is not None and record['binding']['task_id']==self.edits.binding['config']['task_id']
-                native_source = record['kind'] in ('native','stills','walkthrough','atlas-chisel-input','atlas-chisel-result')
+                native_source = record['kind'] in ('native','stills','walkthrough','atlas-chisel-input',
+                                                   'atlas-chisel-result','atlas-walkthrough')
                 historical = old or (native_source and same_task and (
                     state is not None and record['source']['version'] != state['revision'] or bool(warning)))
                 publish = (not old and not warning and state is not None and record['kind']=='native'
@@ -219,15 +220,27 @@ def still_details(folder, record, manifest):
 
 def walkthrough_details(folder, record, manifest):
     media, route = manifest['media'], manifest['route']
-    closest = min(route['segments'], key=lambda row: row['clearance_m'])
     file_check = file_status(folder, record, media['ref'])
     proof_check = file_status(folder, record, manifest['evidence'])
-    return rows([
+    media_rows = [
         ('实际视频', f'{media["width"]}×{media["height"]} · {media["frames"]} 帧 · '
                     f'{media["fps"]} fps · {media["duration_s"]:.3f} 秒 · H.264'),
         ('文件回读', file_check),
+    ]
+    verified = media['full_decode']=='passed' and file_check==proof_check=='文件摘要一致'
+    if manifest['kind'] == 'atlas-walkthrough':
+        operation = manifest['operation']
+        require(operation['task'] == 'atlasGenerate' and operation['state'] == 'SUCCEEDED', 'Atlas 镜头状态无效')
+        return rows(media_rows + [
+            ('云端原操作', f'{operation["id"]} · {operation["version"]}'),
+            ('按序返回机位', f'{manifest["matched_cameras"]}/{media["frames"]} 对齐'),
+            ('全片解码与回执', '已通过' if verified else '本地文件需复核'),
+            ('原生路线最小净空', f'{route["minimum_clearance_m"]:.3f} 米（要求 {route["clearance_required_m"]:.2f} 米）'),
+        ])
+    closest = min(route['segments'], key=lambda row: row['clearance_m'])
+    return rows(media_rows + [
         ('独立重开与全片解码', '已通过 · 原生复核帧 ' + '、'.join(map(str, manifest['rechecked_frames']))
-         if media['full_decode']=='passed' and file_check==proof_check=='文件摘要一致' else '本地文件需复核'),
+         if verified else '本地文件需复核'),
         ('实际路线最小净空', f'{closest["clearance_m"]:.3f} 米（要求 {route["clearance_m"]:.2f} 米） · {closest["object"]}'),
         ('渲染环境', f'Blender {manifest["blender"]} · {manifest["build"]}'),
         ('同任务失败与恢复', f'{len(manifest["failed_attempts"])} 次失败尝试 · '
@@ -290,6 +303,7 @@ def card(folder, record, task, history, historical, publish, current=False, rela
     decisions = ''.join(f'<li>{safe(item["at"])} · {DECISIONS[item["status"]]} · {safe(item["note"])}</li>'
                         for item in history)
     open_label = {'stills': '打开静帧', 'walkthrough': '打开原生漫游',
+                  'atlas-walkthrough': '打开 Atlas 短镜头',
                   'atlas-chisel-result': '打开 Atlas 成图对照'}.get(kind, '打开本交付预览')
     return f"""<section class="panel">
 <h2>{safe(record['label'])}</h2>{summary}{rows(checks) if checks else ''}
