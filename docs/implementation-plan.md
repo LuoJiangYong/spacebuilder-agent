@@ -1,10 +1,12 @@
 # spacebuilder agent — 开发实施规划
 
 日期：2026-09-15
-状态：2026-11-17 原步骤 13 的有界原生漫游与 W6 已完成本地实证交付。步骤 12 的原生静帧、步骤 11 的原生预览及 Atlas 本地成果、步骤 10 的墙体联动、步骤 9 的 Hi3D 单图生产及此前交付见各批记录。现场安装、用户采用和外部服务分别取证。CI 按批核精确 SHA。
+状态：2026-11-18 已完成 AtlasChisel 单机位本地准备和 Blender 5.3 工具验证，云端样图待确认输入与价格。原生漫游、静帧、原生预览及 Atlas 已有环境、墙体联动、Hi3D 单图生产及此前交付见各批记录。现场安装、用户采用和外部服务分别取证。CI 按批核精确 SHA。
 依赖：../AGENTS.md、../CONSTITUTION.md、decisions/ADR-001-spatialforge-skill.md。
 
 ## 当前执行顺序：首版工作流优先
+
+2026-11-18 [AtlasChisel 单机位准备](contracts/atlas-chisel-input-review.md)已用锁定版 Blender 为同一合成房间导出单通道线性深度、RUB 相机及同机位参考，W5 可独立重开。读回验证覆盖已有 SPZ、扩展离线 RGBD 与 CLI 资产访问。单张云端成果和回执仍按[原步骤 12 的 Atlas 路线](stepwise-implementation-plan-2026-10-29.md#17-world-labs-atlas-路线与验收)验收。
 
 2026-11-17 [第 8 批（原步骤 13）](contracts/F8-W6-walkthrough-review.md)沿同一合成房间交付 6 秒原生 MP4、可移动包和 W6 重开。实际连续净空、全片解码、独立像素复渲及浏览器通过；用户采用待确认。仓库质量门锁定 Blender 5.3.0。新案例、189 副本、安装与宿主自然语言调用及 Atlas 可选路线仍按各自批准范围。
 

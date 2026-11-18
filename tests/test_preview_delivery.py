@@ -11,7 +11,7 @@ from unittest.mock import patch
 from urllib.parse import urlencode, urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'skills/spacebuilder-agent/scripts'))
-from preview_delivery import build_atlas, inventory, open_package, standalone, tour_stations
+from preview_delivery import build_atlas, inventory, open_package, seal_package, standalone, task_binding, tour_stations
 from workbench import digest, encoded, make_server, read_json
 
 
@@ -157,3 +157,26 @@ class PreviewDeliveryTest(unittest.TestCase):
         bad=urlencode(dict(form,entry='world-other',video='../demo.mp4'))
         self.assertEqual(self.request(server,'POST',path+'import',headers,bad)[0],409)
         self.assertFalse((self.catalog/'world-other').exists())
+
+    def test_chisel_preparation_cannot_be_adopted_as_generated_result(self):
+        self.bundle.mkdir(parents=True)
+        (self.bundle/'index.html').write_text('test', encoding='utf-8')
+        artifacts = dict(depth='depth.exr', camera='camera.json', request='request-template.json',
+                         evidence='checks.json')
+        for ref in artifacts.values():
+            (self.bundle/ref).write_bytes(b'fixture')
+        public = dict(kind='atlas-chisel-input', label='单机位准备', status='prepared',
+                      source={'version': 'native-2', 'provider': 'Blender'}, artifacts=artifacts,
+                      view={'label': '入口'}, depth={'width': 1280, 'height': 720})
+        record = seal_package(self.bundle,self.bundle,task_binding(self.snapshot,'review'),public)
+        server = self.run_server(make_server(self.output,self.project,delivery_root=self.catalog))
+        path = urlsplit(server.workbench_url).path+'deliveries/'
+        page = self.request(server,'GET',path)[2].decode('utf-8')
+        self.assertIn('已准备 · 云端待提交',page)
+        self.assertNotIn('保存用户决定',page)
+        body = urlencode(dict(entry=self.bundle.name,delivery=record['digest'],status='adopted',
+                              note='',expected=''))
+        self.assertEqual(self.request(server,'POST',path+'decision',
+                                      {'Content-Type':'application/x-www-form-urlencoded'},body)[0],409)
+        status,headers,_ = self.request(server,'GET',path+'packages/atlas-test/depth.exr')
+        self.assertEqual((status,headers['Content-Type']),(200,'image/x-exr'))

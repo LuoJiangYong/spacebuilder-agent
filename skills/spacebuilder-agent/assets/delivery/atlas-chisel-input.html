@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <title>Spacebuilder · AtlasChisel 单机位准备</title>
+</head>
+<body class="world stills">
+  <header><div class="brand">Spacebuilder <span>AtlasChisel</span></div><button id="reload">重新读取</button></header>
+  <main>
+    <aside class="directory">
+      <h1 id="project">AtlasChisel 单机位准备</h1><p id="revision"></p>
+      <p id="status" role="status" aria-live="polite">加载中</p>
+      <p id="state"></p>
+    </aside>
+    <section class="workspace" aria-label="同机位参考和深度">
+      <figure><img id="rgb" alt="1280×720 原生 Blender 参考图"><figcaption>同机位 Blender 参考图</figcaption></figure>
+      <figure><img id="depth" alt="1280×720 深度灰度预览"><figcaption>深度预览，越亮越近，纯黑表示没有击中表面。</figcaption></figure>
+    </section>
+    <aside class="inspector">
+      <h2>机位与格式</h2><p id="spec"></p>
+      <ul>
+        <li><a id="exr" download>下载线性深度 EXR</a></li>
+        <li><a id="camera" download>下载相机 JSON</a></li>
+        <li><a id="request" download>下载请求模板</a></li>
+        <li><a id="checks" download>下载投影检查</a></li>
+      </ul>
+    </aside>
+  </main>
+  <script type="module" src="atlas-chisel-input.js"></script>
+</body>
+</html>

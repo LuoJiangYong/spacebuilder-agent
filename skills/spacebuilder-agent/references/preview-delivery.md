@@ -30,6 +30,8 @@ SPZ 先核文件头，支持 gzip v2/v3，最多 400 万点，实际解码由 Sp
 
 浏览只使用包内固定的 Three.js 和 Spark。选中云端配置才核本机 Node.js、CLI 和项目登录，依页面官方指引安装并私下配置密钥。此入口负责本地已有成果，申请云端生成时需按用户所选服务核实际输入和预算。 [Atlas CLI](https://docs.atlas.worldlabs.ai/cli) · [Spark](https://sparkjs.dev/docs/)
 
+需要从已有原生静帧准备深度和相机时，使用 [AtlasChisel 单机位准备](atlas-chisel-preparation.md)。W5 可打开当前及历史准备包，读取实际 EXR、相机及投影检查，展示云端待提交状态。
+
 ## 单独重开和交付检查
 
 ```text

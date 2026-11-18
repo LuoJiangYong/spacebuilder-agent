@@ -39,6 +39,7 @@ class Deliveries:
         return result
 
     def adopt(self, record, status, note, expected):
+        require(record['kind'] != 'atlas-chisel-input', '准备包尚无可采用的生成成果')
         require(status in DECISIONS and len(note) <= 600, '采用决定或说明超出范围')
         folder = local(self.root, '.decisions/' + record['id'])
         folder.mkdir(parents=True, exist_ok=True)
@@ -96,7 +97,7 @@ class Deliveries:
             try:
                 old = any(input_health['files'][ref]['status'] != 'unchanged' for ref in task['input_refs'])
                 same_task = self.edits is not None and record['binding']['task_id']==self.edits.binding['config']['task_id']
-                historical = old or (record['kind'] in ('native','stills','walkthrough') and same_task and (
+                historical = old or (record['kind'] in ('native','stills','walkthrough','atlas-chisel-input') and same_task and (
                     state is not None and record['source']['version'] != state['revision'] or bool(warning)))
                 publish = (not old and not warning and state is not None and record['kind']=='native'
                            and record['binding']['task_id'] == state['config']['task_id'] and historical)
@@ -227,6 +228,16 @@ def card(folder, record, task, history, historical, publish, current=False):
         '本地环境参考' if kind=='atlas' else '当前交付来源' if current else '已归档源版本')
     summary = rows([('任务', task['label']), ('来源', main['source'].get('provider','Blender')),
                     ('版本', record['source']['version']), ('来源状态', status)])
+    if kind == 'atlas-chisel-input':
+        require(main['status'] == 'prepared', 'AtlasChisel 准备包状态无效')
+        depth = main['depth']
+        artifacts = main['artifacts']
+        checks = [('准备状态', '已准备 · 云端待提交'), ('机位', main['view']['label']),
+                  ('深度规格', f'{depth["width"]}×{depth["height"]} · 线性米制 EXR')]
+        checks.extend((label, file_status(folder, record, artifacts[key])) for label, key in (
+            ('EXR', 'depth'), ('相机', 'camera'), ('请求模板', 'request'), ('投影检查', 'evidence')))
+        return (f'<section class="panel"><h2>{safe(record["label"])}</h2>{summary}{rows(checks)}'
+                f'<p><a href="{url}" target="_blank" rel="noopener">打开单机位准备包</a></p></section>')
     details = ''
     if kind == 'atlas':
         checks = [(key.upper(), file_status(folder, record, item['ref']) if item.get('ref') else

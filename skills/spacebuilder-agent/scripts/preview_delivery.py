@@ -26,7 +26,7 @@ MIME = {
     '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
     '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8',
     '.glb': 'model/gltf-binary', '.mp4': 'video/mp4', '.png': 'image/png',
-    '.jpg': 'image/jpeg',
+    '.jpg': 'image/jpeg', '.exr': 'image/x-exr',
 }
 
 
@@ -330,7 +330,8 @@ def open_package(folder):
     record = read_json(local(folder, 'delivery.json'))
     checksum = record.pop('digest', None)
     require(record.get('delivery_version') == '1' and record.get('id') == folder.name
-            and record.get('kind') in ('native', 'atlas', 'stills', 'walkthrough') and checksum == digest(record), '交付记录已改变')
+            and record.get('kind') in ('native', 'atlas', 'stills', 'walkthrough', 'atlas-chisel-input')
+            and checksum == digest(record), '交付记录已改变')
     require(isinstance(record.get('files'), dict) and {'manifest.json', 'index.html'} <= record['files'].keys(),
             '交付记录缺少入口')
     record['digest'] = checksum
