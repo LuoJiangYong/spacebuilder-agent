@@ -277,7 +277,7 @@ F1-C剩余实例/参数/受影响关系随第2、5批实际消费者补齐，不
 
 Atlas 用户选择、成果身份、API/CLI/MCP、首次安装与版本维护见[主方案§9.2](skill-full-workflow-implementation-analysis-2026-10-28.md#92-world-labs-atlas-可选世界模型路线)。执行沿 §16 的原步骤 11—13 组织。步骤 11 已接通 Atlas 本地导入、预览和交付，见[步骤 11 记录](contracts/F7-A-W5-delivery-review.md)。步骤 12 已交[原生静帧](contracts/F7-B-stills-review.md)，步骤 13 的[原生漫游](contracts/F8-W6-walkthrough-review.md)与 Atlas 的可选路线分别验收。Atlas 获选后，以届时官方文档、5.3 隔离环境和实测补齐能力及工具边界。
 
-2026-11-18 接续原步骤 12 的可选路线，[单机位准备和工具实证](contracts/atlas-chisel-input-review.md)交付 1280×720 相机、线性 EXR、同机位参考、请求模板和 W5 重开。已跑通原生 SPZ 及扩展离线 RGBD 往返。Atlas 云端单图以确认后的当次输入、项目费率和实际响应取证。
+2026-11-18 接续原步骤 12 的可选路线，[单机位准备和工具实证](contracts/atlas-chisel-input-review.md)交付 1280×720 相机、线性 EXR、同机位参考、请求模板和 W5 重开。已跑通原生 SPZ 及扩展离线 RGBD 往返。用户批准一次云端单图，已按[原操作验收](contracts/atlas-chisel-cloud-review.md)回读真实 JPEG、同机位视觉结果及 W5 交付。
 
 ### 原步骤 11 的执行范围
 

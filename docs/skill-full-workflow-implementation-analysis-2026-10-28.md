@@ -432,7 +432,7 @@ C1 持有项目尺寸和结构依据，原生 Blend 持有可编辑构件。整�
 
 **兼容与更新。** 仓库原生质量门和短原生漫游锁定 Blender 5.3.0；历史实证沿原版本解释。SPZ 浏览优先验证 Spark，Atlas 扩展另按届时官方文档在 5.3 环境隔离验收。获批的 Atlas 批次先以当时官方文档勾对可用任务、输入输出、费用与权限，再用实际调用区分 API、CLI、MCP、Blender 扩展、浏览器和本地编码器可执行的动作、鉴权入口及失败恢复。记录实测版本和核对日期；保留文档承诺、实际成功及未知的区分。上游变化先验已存样例和旧成果重开，再按范围做云端小样。适配异常时可回退到上一通过验证的版本，已归档文件仍可独立打开。 [Spark](https://docs.atlas.worldlabs.ai/rendering-with-spark) · [Blender](https://docs.atlas.worldlabs.ai/blender)
 
-2026-11-18 用 Blender 5.3.0、Atlas 扩展 0.1.4 和 CLI 0.6.0 取证。原生 SPZ、扩展离线 RGBD 及其重开、CLI 资产访问与单机位深度准备已实测。W5 分开呈现本地准备状态与生成结果，云端费用和任务权限仍待当次核验。 [工具边界与实证](contracts/atlas-chisel-input-review.md)
+2026-11-18 用 Blender 5.3.0、Atlas 扩展 0.1.4 和 CLI 0.6.0 取证。原生 SPZ、扩展离线 RGBD 及其重开、CLI 资产访问与单机位深度准备已实测。一次获批的云端单图验证单通道 EXR 上传、任务权限、原操作读回和实际出图。W5 呈现关联准备、成图与用户采用。 [工具边界](contracts/atlas-chisel-input-review.md) · [云端实证](contracts/atlas-chisel-cloud-review.md)
 
 2026-11-15评估核对了用户提供的 Hermes 本地实测。读到三份各 200 万点的 SPZ 文件头、星月夜的 GLB 和 8 机位 RGBD 配套文件，完整解码一条既有成片。广州马场提供 SPZ 已回收、GLB 因额度缺失的案例。Atlas 轨迹回执返回画面帧，现有 MP4 由本地编码与合成获得。项目内的浏览、机位导入、原生重开和 API 实跑留给[分步验收](stepwise-implementation-plan-2026-10-29.md#17-world-labs-atlas-路线与验收)。
 

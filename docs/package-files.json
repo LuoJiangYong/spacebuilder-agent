@@ -128,6 +128,7 @@
     "scripts/blender_instances.py",
     "scripts/blender_production.py",
     "scripts/atlas_chisel_input.py",
+    "scripts/atlas_chisel_result.py",
     "scripts/blender_chisel_input.py",
     "scripts/blender_stills.py",
     "scripts/blender_walkthrough.py",

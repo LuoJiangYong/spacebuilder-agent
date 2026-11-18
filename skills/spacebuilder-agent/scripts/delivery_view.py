@@ -91,17 +91,32 @@ class Deliveries:
                 warning = '<p class="notice warning">原生源或已完成文件有变化，已归档成果按历史查看。</p>'
         entries = sorted(self.entries().values(), key=lambda entry: entry[1]['created_at'], reverse=True)
         task_rows = {row['workbench_task_id']: row for row in self.snapshot['tasks']}
+        chisel_results = {}
+        for folder, record in entries:
+            if record['kind'] == 'atlas-chisel-result':
+                try:
+                    result = checked_manifest(folder, record)
+                    if result['status'] == 'completed':
+                        chisel_results.setdefault(result['preparation_digest'], record)
+                except (OSError, ValueError, KeyError, TypeError):
+                    continue
         parts = []
         for folder, record in entries:
             task = task_rows[record['binding']['task_id']]
             try:
                 old = any(input_health['files'][ref]['status'] != 'unchanged' for ref in task['input_refs'])
                 same_task = self.edits is not None and record['binding']['task_id']==self.edits.binding['config']['task_id']
-                historical = old or (record['kind'] in ('native','stills','walkthrough','atlas-chisel-input') and same_task and (
+                native_source = record['kind'] in ('native','stills','walkthrough','atlas-chisel-input','atlas-chisel-result')
+                historical = old or (native_source and same_task and (
                     state is not None and record['source']['version'] != state['revision'] or bool(warning)))
                 publish = (not old and not warning and state is not None and record['kind']=='native'
                            and record['binding']['task_id'] == state['config']['task_id'] and historical)
-                parts.append(card(folder, record, task, self.history(record), historical, publish, same_task and state is not None))
+                related = chisel_results.get(record['digest'])
+                if related and (related['binding'] != record['binding']
+                                or related['source']['version'] != record['source']['version']):
+                    related = None
+                parts.append(card(folder, record, task, self.history(record), historical, publish,
+                                  same_task and state is not None, related))
             except (OSError, ValueError, KeyError, TypeError) as error:
                 parts.append(f'<section class="panel"><h2>{safe(record["label"])}</h2>'
                              f'<p class="notice error">{safe(error)}</p></section>')
@@ -220,7 +235,7 @@ def walkthrough_details(folder, record, manifest):
     ])
 
 
-def card(folder, record, task, history, historical, publish, current=False):
+def card(folder, record, task, history, historical, publish, current=False, related=None):
     main = checked_manifest(folder, record)
     url = 'packages/' + record['id'] + '/'
     kind = record['kind']
@@ -232,12 +247,15 @@ def card(folder, record, task, history, historical, publish, current=False):
         require(main['status'] == 'prepared', 'AtlasChisel 准备包状态无效')
         depth = main['depth']
         artifacts = main['artifacts']
-        checks = [('准备状态', '已准备 · 云端待提交'), ('机位', main['view']['label']),
+        phase = '已准备 · 关联单图已回读' if related else '已准备 · 云端待提交'
+        checks = [('准备状态', phase), ('机位', main['view']['label']),
                   ('深度规格', f'{depth["width"]}×{depth["height"]} · 线性米制 EXR')]
         checks.extend((label, file_status(folder, record, artifacts[key])) for label, key in (
             ('EXR', 'depth'), ('相机', 'camera'), ('请求模板', 'request'), ('投影检查', 'evidence')))
+        link = (f' · <a href="packages/{related["id"]}/" target="_blank" rel="noopener">查看关联单图</a>'
+                if related else '')
         return (f'<section class="panel"><h2>{safe(record["label"])}</h2>{summary}{rows(checks)}'
-                f'<p><a href="{url}" target="_blank" rel="noopener">打开单机位准备包</a></p></section>')
+                f'<p><a href="{url}" target="_blank" rel="noopener">打开单机位准备包</a>{link}</p></section>')
     details = ''
     if kind == 'atlas':
         checks = [(key.upper(), file_status(folder, record, item['ref']) if item.get('ref') else
@@ -252,6 +270,13 @@ def card(folder, record, task, history, historical, publish, current=False):
     elif kind == 'stills':
         checks = []
         details = still_details(folder,record,main)
+    elif kind == 'atlas-chisel-result':
+        require(main['status'] == 'completed', 'AtlasChisel 成图状态无效')
+        refs = main['artifacts']
+        camera = '已对齐' if main['camera']['status'] == 'matched' else '机位有差异，待复核'
+        checks = [('任务状态', '云端单图已完成'), ('返回机位', camera),
+                  ('生成图', file_status(folder,record,refs['image'])),
+                  ('操作回执', file_status(folder,record,refs['receipt']))]
     else:
         checks = []
         details = walkthrough_details(folder,record,main)
@@ -264,7 +289,8 @@ def card(folder, record, task, history, historical, publish, current=False):
                     '<button>构建当前版预览</button></form>') if publish else ''
     decisions = ''.join(f'<li>{safe(item["at"])} · {DECISIONS[item["status"]]} · {safe(item["note"])}</li>'
                         for item in history)
-    open_label = {'stills': '打开静帧', 'walkthrough': '打开原生漫游'}.get(kind, '打开本交付预览')
+    open_label = {'stills': '打开静帧', 'walkthrough': '打开原生漫游',
+                  'atlas-chisel-result': '打开 Atlas 成图对照'}.get(kind, '打开本交付预览')
     return f"""<section class="panel">
 <h2>{safe(record['label'])}</h2>{summary}{rows(checks) if checks else ''}
 <p><a href="{url}" target="_blank" rel="noopener">{open_label}</a></p>{publish_form}

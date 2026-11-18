@@ -180,3 +180,31 @@ class PreviewDeliveryTest(unittest.TestCase):
                                       {'Content-Type':'application/x-www-form-urlencoded'},body)[0],409)
         status,headers,_ = self.request(server,'GET',path+'packages/atlas-test/depth.exr')
         self.assertEqual((status,headers['Content-Type']),(200,'image/x-exr'))
+
+    def test_chisel_offline_preparation_links_to_only_its_completed_result(self):
+        binding = task_binding(self.snapshot,'review')
+        self.bundle.mkdir(parents=True)
+        (self.bundle/'index.html').write_text('test',encoding='utf-8')
+        refs = dict(depth='depth.exr',camera='camera.json',request='request-template.json',evidence='checks.json')
+        for ref in refs.values():
+            (self.bundle/ref).write_bytes(b'fixture')
+        source = dict(version='original',provider='Blender')
+        prepared = seal_package(self.bundle,self.bundle,binding,dict(kind='atlas-chisel-input',label='单机位准备',
+                               status='prepared',source=source,artifacts=refs,view={'label':'入口'},
+                               depth={'width':1280,'height':720}))
+        for name, predecessor in (('result-right',prepared['digest']),('result-other','unrelated-digest')):
+            folder=self.catalog/name
+            folder.mkdir()
+            (folder/'index.html').write_text('test',encoding='utf-8')
+            (folder/'atlas-image.jpg').write_bytes(b'fixture image')
+            (folder/'atlas-receipt.json').write_bytes(b'fixture receipt')
+            seal_package(folder,folder,binding,dict(kind='atlas-chisel-result',label=name,status='completed',
+                         source=dict(source,provider='AtlasChisel'),preparation_digest=predecessor,
+                         artifacts={'image':'atlas-image.jpg','receipt':'atlas-receipt.json'},camera={'status':'matched'}))
+        server=self.run_server(make_server(self.output,self.project,delivery_root=self.catalog))
+        path=urlsplit(server.workbench_url).path+'deliveries/'
+        page=self.request(server,'GET',path)[2].decode('utf-8')
+        self.assertIn('已准备 · 关联单图已回读',page)
+        self.assertIn('href="packages/result-right/" target="_blank" rel="noopener">查看关联单图',page)
+        self.assertNotIn('href="packages/result-other/" target="_blank" rel="noopener">查看关联单图',page)
+        self.assertIn('用户采用 · 待确认',page)

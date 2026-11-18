@@ -1,6 +1,6 @@
 # AtlasChisel 单机位准备与 Blender 5.3 验收
 
-2026-11-18 用户要求继续下一批次，按[分步计划 §17](../stepwise-implementation-plan-2026-10-29.md#17-world-labs-atlas-路线与验收)接续原步骤 12 的 Atlas 可选路线。本地实证使用 `dual-assets / plan-room / space-r3 / room-a` 和正式静帧「入口方向全景」。原生版本为 `74de60d53f7018ef235147dd03c5be12abb8afee36af204ea87aaedc7db74fc6`，原生 Blend 的 SHA-256 为 `87ba89aed38a0c415c7269e7dae0f0f7381352dae73d81cf796d1cefb5a9a7ca`。云端单图待确认同次上传内容和开发者项目费率。
+2026-11-18 用户要求继续下一批次，按[分步计划 §17](../stepwise-implementation-plan-2026-10-29.md#17-world-labs-atlas-路线与验收)接续原步骤 12 的 Atlas 可选路线。本地实证使用 `dual-assets / plan-room / space-r3 / room-a` 和正式静帧「入口方向全景」。原生版本为 `74de60d53f7018ef235147dd03c5be12abb8afee36af204ea87aaedc7db74fc6`，原生 Blend 的 SHA-256 为 `87ba89aed38a0c415c7269e7dae0f0f7381352dae73d81cf796d1cefb5a9a7ca`。用户随后批准一次云端调用，实际结果见[单图实跑与 W5 回读](atlas-chisel-cloud-review.md)。
 
 ## 单机位实测
 
@@ -13,7 +13,7 @@
 |工具|本次证据与适用范围|
 |---|---|
 |Blender 5.3.0，构建 `02f0899d78e3`|实际求值本批合成场景、渲染同机位参考并输出深度。原生 `wm.spz_import` 导入星月夜 200 万点的高斯点云，保存新 Blend 后在独立后台进程重开，点数和属性一致。SPZ 与 C1 的实际尺度及安装关系仍待独立校准。 [Atlas Blender 说明](https://docs.atlas.worldlabs.ai/blender) · [Blender SPZ](https://docs.blender.org/manual/en/5.3/modeling/geometry_nodes/input/import/spz.html)|
-|World Labs Atlas 扩展 0.1.4|官方 ZIP 校验通过，SHA-256 为 `227aa6cce448d9aa86e3037cf1803c74ea5d240b7e690075ca789851564ae4da`。隔离后台以 `project.import` 和 `frames.list` 离线导入已有星月夜 RGBD 的一帧及本批单通道 EXR 配套机位，各自保存重开，分别得到 750,319 和 870,161 点。首次直接调用 `frames.import` 的公开相机记录形状被拒绝，通过 `project.import` 的相邻 `cameras.json` 入口接续。扩展的在线能力需独立在线权限和项目密钥，Blender MCP 是宿主控制桥。该发行包的内部 Chisel 捕获写三个相同颜色通道，公开 API 文档要求单通道。本地导入验证了本批单通道文件，服务端接收仍待首跑。 [Atlas 扩展安装与检查](https://github.com/worldlabsai/skills/blob/main/skills/atlas-blender/references/setup.md)|
+|World Labs Atlas 扩展 0.1.4|官方 ZIP 校验通过，SHA-256 为 `227aa6cce448d9aa86e3037cf1803c74ea5d240b7e690075ca789851564ae4da`。隔离后台以 `project.import` 和 `frames.list` 离线导入已有星月夜 RGBD 的一帧及本批单通道 EXR 配套机位，各自保存重开，分别得到 750,319 和 870,161 点。首次直接调用 `frames.import` 的公开相机记录形状被拒绝，通过 `project.import` 的相邻 `cameras.json` 入口接续。扩展的在线能力需独立在线权限和项目密钥，Blender MCP 是宿主控制桥。该发行包的内部 Chisel 捕获写三个相同颜色通道，公开 API 文档要求单通道。本地扩展导入验证了本批单通道文件，后续实际 API 调用也接受了同一文件。 [Atlas 扩展安装与检查](https://github.com/worldlabsai/skills/blob/main/skills/atlas-blender/references/setup.md)|
 |World Labs CLI 0.6.0 与 HTTP API|Node v25.5.0 下真实列出六种任务，项目资产访问复核通过，公开健康检查 HTTP 200。一次资产访问读取失效后复查成功。已确认文件上传、任务提交、原操作读取及产物下载各有入口，资产可读与任务提交权限分别验证。实际限额用开发者平台费率。获得授权后保存单次请求及幂等键，超时续查原 operation，链接失效重取原资产。 [CLI 安装和鉴权](https://docs.atlas.worldlabs.ai/cli) · [API](https://docs.atlas.worldlabs.ai/api-reference) · [计费](https://docs.atlas.worldlabs.ai/billing) · [操作](https://docs.atlas.worldlabs.ai/operations)|
 |Atlas MCP|官方文档给出 OAuth 项目选择和同名任务工具，图像上传限于 JPEG、PNG、WebP。当前宿主没有连接 Atlas 任务工具，本地 EXR 的拟提交路径为项目 CLI 或 HTTP API。 [Atlas MCP](https://docs.atlas.worldlabs.ai/mcp)|
 |W5、Spark 和 FFmpeg|W5 读取本次米制深度、相机、投影证据和本地状态。进程开合与文件恢复均用回环浏览器验证。Spark 继续沿用已有环境浏览验收；帧序列编码沿用 F8 边界。 [既有本地世界成果](F7-A-W5-delivery-review.md) · [原生媒体](F8-W6-walkthrough-review.md)|

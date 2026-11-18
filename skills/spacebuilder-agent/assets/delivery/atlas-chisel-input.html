@@ -18,8 +18,13 @@
       <p id="state"></p>
     </aside>
     <section class="workspace" aria-label="同机位参考和深度">
-      <figure><img id="rgb" alt="1280×720 原生 Blender 参考图"><figcaption>同机位 Blender 参考图</figcaption></figure>
-      <figure><img id="depth" alt="1280×720 深度灰度预览"><figcaption>深度预览，越亮越近，纯黑表示没有击中表面。</figcaption></figure>
+      <div id="chisel-frames" class="chisel-frames">
+        <figure hidden id="generated-figure"><img id="generated" alt="AtlasChisel 生成的单机位 RGB 图"><figcaption>AtlasChisel 生成图</figcaption></figure>
+        <figure><img id="rgb" alt="1280×720 原生 Blender 参考图"><figcaption>同机位 Blender 参考图</figcaption></figure>
+      </div>
+      <details><summary>深度预览</summary>
+        <figure><img id="depth" alt="1280×720 深度灰度预览"><figcaption>越亮越近，纯黑表示没有击中表面。</figcaption></figure>
+      </details>
     </section>
     <aside class="inspector">
       <h2>机位与格式</h2><p id="spec"></p>
@@ -28,7 +33,10 @@
         <li><a id="camera" download>下载相机 JSON</a></li>
         <li><a id="request" download>下载请求模板</a></li>
         <li><a id="checks" download>下载投影检查</a></li>
+        <li hidden id="generated-link"><a id="download-result" download>下载生成图</a></li>
+        <li hidden id="receipt-link"><a id="receipt" download>下载操作回执</a></li>
       </ul>
+      <section id="observations" hidden><h2>画面对照</h2><ul id="visual"></ul></section>
     </aside>
   </main>
   <script type="module" src="atlas-chisel-input.js"></script>
