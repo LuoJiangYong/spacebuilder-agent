@@ -154,6 +154,7 @@
     "scripts/render_stills.py",
     "scripts/render_walkthrough.py",
     "scripts/requirements.txt",
+    "scripts/room_references.py",
     "scripts/route_plan.py",
     "scripts/scene_edit.py",
     "scripts/validate_contracts.py",

@@ -93,3 +93,5 @@ description: 基于户型图、尺寸、实拍或文字规划空间与核心建�
 已有有限实例编辑与[本地预览及质量交付](references/preview-delivery.md)。用户可选已有原生方案或 Atlas 本地成果，沿实际版本重开、读取审稿证据及登记采用。需要[同源多机位静帧](references/still-rendering.md)时，先做诊断和样张，按选定机位出图及独立复渲。选定 AtlasChisel 时，从已验静帧[准备单机位深度与相机，回读原操作成图](references/atlas-chisel-preparation.md)。[单房间原生漫游](references/walkthrough-rendering.md)用锁定版 Blender 检查路线、渲染并回读 MP4。[Atlas 短镜头](references/walkthrough-rendering.md#atlas-短镜头与-w6)按用户确认的路线和素材调用指定外部任务，本地按原操作回收成片。其他动画及通用安装校准按宿主实际能力另行判断。
 
 用户要求下游，或已有可用阶段成果准备交付时，读[工作台与下游交接](references/workbench-downstream.md)：给相关选项、实际能力与理由，承接多选/沿用/改选/仅准备/暂缓，按中文模板回读制作简报及真实成果。已有暂缓决定保留，无关保存/复测/CI不重复触发。打开工作台可走[只读任务/资料/空间入口](references/workbench-readonly.md)，需要有限实例编辑时进入上方实际入口；调度/评分和其他制作能力仍须分别核实。
+
+已选的 AtlasChisel 效果图可从 W5 加入[同一房间的方案参考](references/preview-delivery.md#房间方案参考)，供后续按原图及来源对照。

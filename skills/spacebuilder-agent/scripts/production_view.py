@@ -249,15 +249,16 @@ def hi3d_page(run):
     return frame(content, binding['task_id'])
 
 
-def frame(content, subtitle, *, title='执行与回收', forms=False):
+def frame(content, subtitle, *, title='执行与回收', forms=False, image_files=False, refresh='./'):
     style = (ASSETS / 'workbench' / 'workbench.css').read_text(encoding='utf-8') + CSS
     sha = base64.b64encode(hashlib.sha256(style.encode()).digest()).decode('ascii')
     form_source = "'self'" if forms else "'none'"
-    policy = f"default-src 'none'; style-src 'sha256-{sha}'; img-src data:; base-uri 'none'; form-action {form_source}"
+    image_source = "data: 'self'" if image_files else "data:"
+    policy = f"default-src 'none'; style-src 'sha256-{sha}'; img-src {image_source}; base-uri 'none'; form-action {form_source}"
     return f"""<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="{policy}"><link rel="icon" href="data:,">
 <title>spacebuilder · {safe(title)}</title><style>{style}</style></head>
 <body><main class="execution" id="main"><header>
-<a href="../">返回工作台</a><a href="./">刷新记录</a><h1>{safe(title)}</h1><p>{safe(subtitle)}{' · 只读' if not forms else ''}</p>
+<a href="../">返回工作台</a><a href="{safe(refresh)}">刷新记录</a><h1>{safe(title)}</h1><p>{safe(subtitle)}{' · 只读' if not forms else ''}</p>
 </header>{content}</main></body></html>"""

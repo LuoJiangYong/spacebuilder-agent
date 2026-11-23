@@ -1,10 +1,12 @@
 # spacebuilder agent — 开发实施规划
 
 日期：2026-09-15
-状态：2026-11-18 已完成 AtlasChisel 单图及 W5 回读、一次 Atlas 短镜头及 W6 回读、Blender 5.3 工具验证。原生漫游、静帧、原生预览及 Atlas 已有环境、墙体联动、Hi3D 单图生产及此前交付见各批记录。现场安装、用户采用和外部服务分别取证。CI 按批核精确 SHA。
+状态：2026-11-23 已接通 W5 到房间方案参考。AtlasChisel 单图、Atlas 短镜头、Blender 5.3 工具验证及此前原生交付见各批记录。现场安装、用户采用和外部服务分别取证。CI 按批核精确 SHA。
 依赖：../AGENTS.md、../CONSTITUTION.md、decisions/ADR-001-spatialforge-skill.md。
 
 ## 当前执行顺序：首版工作流优先
+
+2026-11-23 [房间方案参考](contracts/atlas-room-reference-review.md)已从 W5 收取所选效果图，按同一项目、任务及房间定位，核原图、机位、原生版本和 Atlas 操作。已实测重新打开、查看历史来源和恢复损坏文件。
 
 2026-11-18 [Atlas 短镜头](contracts/atlas-generate-w6-review.md)按原步骤 13 的可选路线，使用同一原生房间的两组 RGBD 与 48 个机位提交一次 `atlasGenerate`。实际结果已按原操作和帧序编码成两秒 MP4，W6 可播放、复核及历史重开。用户采用待确认。
 

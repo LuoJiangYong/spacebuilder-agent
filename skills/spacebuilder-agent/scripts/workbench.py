@@ -261,7 +261,7 @@ def html(snapshot, *, route_editing=False, instance_label=None, production_task=
         from html import escape
         links.append(f'<a id="wall-editor-entry" class="nav-button" href="./walls/" data-task="{escape(wall_task)}" hidden>直墙联动</a>')
     if deliveries:
-        links.append('<a class="nav-button" href="./deliveries/">质量与交付</a>')
+        links.append('<a id="deliveries-entry" class="nav-button" href="./deliveries/">质量与交付</a>')
     nav = '<nav class="workspace-nav" aria-label="当前工作区">'
     page = page.replace(nav, nav + ''.join(links), 1)
     return page
@@ -343,6 +343,7 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
                 production_kind=production_kind, wall_task=wall_task, deliveries=deliveries is not None).encode('utf-8')
     token = secrets.token_urlsafe(24)
     delivery_prefix = '/' + token + '/deliveries/'
+    room_reference_path = '/' + token + '/room-references/'
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *_args):
@@ -405,11 +406,13 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
                     'import': {'task','entry','title','version','spz','glb','cameras','video'},
                     'publish': {'entry','delivery'},
                     'decision': {'entry','delivery','status','note','expected'},
+                    'room-reference': {'entry','delivery'},
                 }[action]
                 form = parse_qs(raw, keep_blank_values=True, strict_parsing=True, max_num_fields=len(fields))
                 if form.keys() != fields or not all(len(v)==1 for v in form.values()):
                     raise ValueError('无效的交付操作字段')
                 values = {key: value[0] for key,value in form.items()}
+                location = delivery_prefix
                 if action=='import':
                     deliveries.import_atlas(values)
                 else:
@@ -423,14 +426,34 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
                         if any(files[ref]['status']!='unchanged' for ref in task['input_refs']):
                             raise ValueError('先重读已变化的任务来源')
                         deliveries.publish(folder, record)
+                    elif action == 'room-reference':
+                        from delivery_view import checked_manifest
+                        manifest = checked_manifest(folder, record)
+                        location = room_reference_path + deliveries.room_references.add(folder, record, manifest)
                     else:
                         deliveries.adopt(record, values['status'], values['note'], values['expected'])
-            except (OSError, ValueError, KeyError) as exc:
+            except (OSError, ValueError, KeyError, TypeError) as exc:
                 return self.delivery_page(str(exc), 409)
             self.send_response(303)
-            self.send_header('Location', delivery_prefix)
+            self.send_header('Location', location)
             self.send_header('Content-Length', '0')
             self.end_headers()
+
+        def room_reference(self, query_string):
+            try:
+                query = parse_qs(query_string, strict_parsing=True, max_num_fields=3)
+                if query.keys() not in ({'task','room'}, {'task','room','image'}) or any(len(v) != 1 for v in query.values()):
+                    return self.respond(400, '请选择任务和房间。'.encode('utf-8'))
+                task, room = query['task'][0], query['room'][0]
+                if 'image' in query:
+                    from preview_delivery import serve_member
+                    return serve_member(self, *deliveries.room_references.member(task, room, query['image'][0]))
+                html_page = deliveries.room_reference_page(task, room, health(snapshot, root))
+                return self.respond(200, html_page.encode('utf-8'), 'text/html; charset=utf-8')
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+            except (OSError, ValueError, KeyError, TypeError):
+                self.respond(409, '房间参考缺失、已变化或不属于当前任务。'.encode('utf-8'))
 
         def do_HEAD(self):
             path = urlsplit(self.path).path
@@ -442,11 +465,14 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
             if not self.allowed():
                 return self.respond(403)
             if deliveries is not None:
-                path = urlsplit(self.path).path
+                parsed = urlsplit(self.path)
+                path = parsed.path
                 if path == delivery_prefix:
                     return self.delivery_page()
                 if path.startswith(delivery_prefix + 'packages/'):
                     return self.delivery_member(path)
+                if path == room_reference_path:
+                    return self.room_reference(parsed.query)
             if self.path == '/' + token + '/':
                 return self.respond(200, page, 'text/html; charset=utf-8')
             if self.path == '/' + token + '/health':
@@ -507,7 +533,7 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
 
         def do_POST(self):
             if deliveries is not None and self.path.startswith(delivery_prefix) and self.path[len(delivery_prefix):] in (
-                    'publish','decision','import'):
+                    'publish','decision','import','room-reference'):
                 if not self.allowed():
                     return self.respond(403)
                 return self.delivery_action(self.path.removeprefix(delivery_prefix))

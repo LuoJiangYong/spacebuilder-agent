@@ -5,6 +5,7 @@ import shutil
 
 from preview_delivery import ID, build_atlas, build_native, inventory, sha
 from production_view import frame, rows, safe
+from room_references import RoomReferences
 from scene_edit import require, write
 from workbench import digest, local, read_json
 
@@ -22,6 +23,7 @@ class Deliveries:
         self.snapshot = snapshot
         self.project_root = Path(project_root)
         self.edits = edits
+        self.room_references = RoomReferences(self.root, snapshot)
 
     def entries(self):
         return {record['id']: (folder, record) for folder, record in inventory(self.root, self.snapshot)}
@@ -80,15 +82,25 @@ class Deliveries:
         return build_atlas(self.snapshot_path, values['task'], self.root/values['entry'],
                            values['title'], values['version'], sources)
 
+    def native_state(self):
+        if self.edits is None:
+            return None, False
+        try:
+            state = self.edits.head()
+            self.edits.originals()
+            return state, False
+        except (ValueError, OSError):
+            return None, True
+
+    def room_reference_page(self, task_id, room_id, input_health):
+        state, changed = self.native_state()
+        same_task = self.edits is not None and self.edits.binding['config']['task_id'] == task_id
+        return self.room_references.page(task_id, room_id, input_health, state if same_task else None,
+                                         same_task and changed)
+
     def page(self, input_health):
-        state = None
-        warning = ''
-        if self.edits is not None:
-            try:
-                state = self.edits.head()
-                self.edits.originals()
-            except (ValueError, OSError):
-                warning = '<p class="notice warning">原生源或已完成文件有变化，已归档成果按历史查看。</p>'
+        state, changed = self.native_state()
+        warning = ('<p class="notice warning">原生源或已完成文件有变化，已归档成果按历史查看。</p>' if changed else '')
         entries = sorted(self.entries().values(), key=lambda entry: entry[1]['created_at'], reverse=True)
         task_rows = {row['workbench_task_id']: row for row in self.snapshot['tasks']}
         chisel_results = {}
@@ -270,6 +282,7 @@ def card(folder, record, task, history, historical, publish, current=False, rela
         return (f'<section class="panel"><h2>{safe(record["label"])}</h2>{summary}{rows(checks)}'
                 f'<p><a href="{url}" target="_blank" rel="noopener">打开单机位准备包</a>{link}</p></section>')
     details = ''
+    can_reference = False
     if kind == 'atlas':
         checks = [(key.upper(), file_status(folder, record, item['ref']) if item.get('ref') else
                    '未提供' if item['status']=='missing' else '文件格式无效') for key,item in main['artifacts'].items()]
@@ -287,9 +300,12 @@ def card(folder, record, task, history, historical, publish, current=False, rela
         require(main['status'] == 'completed', 'AtlasChisel 成图状态无效')
         refs = main['artifacts']
         camera = '已对齐' if main['camera']['status'] == 'matched' else '机位有差异，待复核'
+        image_status = file_status(folder, record, refs['image'])
+        receipt_status = file_status(folder, record, refs['receipt'])
         checks = [('任务状态', '云端单图已完成'), ('返回机位', camera),
-                  ('生成图', file_status(folder,record,refs['image'])),
-                  ('操作回执', file_status(folder,record,refs['receipt']))]
+                  ('生成图', image_status), ('操作回执', receipt_status)]
+        can_reference = (main.get('view', {}).get('room') in task.get('space_ids', [])
+                         and image_status == receipt_status == '文件摘要一致')
     else:
         checks = []
         details = walkthrough_details(folder,record,main)
@@ -300,6 +316,8 @@ def card(folder, record, task, history, historical, publish, current=False, rela
               f'<input type="hidden" name="delivery" value="{record["digest"]}">')
     publish_form = (f'<form method="post" action="./publish">{inputs}'
                     '<button>构建当前版预览</button></form>') if publish else ''
+    reference_form = (f'<form method="post" action="./room-reference">{inputs}'
+                      '<button>加入房间方案参考</button></form>') if can_reference else ''
     decisions = ''.join(f'<li>{safe(item["at"])} · {DECISIONS[item["status"]]} · {safe(item["note"])}</li>'
                         for item in history)
     open_label = {'stills': '打开静帧', 'walkthrough': '打开原生漫游',
@@ -307,7 +325,7 @@ def card(folder, record, task, history, historical, publish, current=False, rela
                   'atlas-chisel-result': '打开 Atlas 成图对照'}.get(kind, '打开本交付预览')
     return f"""<section class="panel">
 <h2>{safe(record['label'])}</h2>{summary}{rows(checks) if checks else ''}
-<p><a href="{url}" target="_blank" rel="noopener">{open_label}</a></p>{publish_form}
+<p><a href="{url}" target="_blank" rel="noopener">{open_label}</a></p>{publish_form}{reference_form}
 {details}
 <details><summary>用户采用 · {DECISIONS[latest.get('status','pending')]}</summary>
 <form method="post" action="./decision">{inputs}<input type="hidden" name="expected" value="{safe(latest.get('digest',''))}">

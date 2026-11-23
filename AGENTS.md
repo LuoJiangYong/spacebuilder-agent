@@ -44,6 +44,8 @@
 
 ## 接手顺序
 
+2026-11-23 用户批准 W5 到同一房间的方案参考交接。已用真实 AtlasChisel JPEG 核对来源、机位和操作号，在隔离包验浏览器、历史来源、损坏和恢复，现有 W5 采用状态按原记录回读。见[房间方案参考验收](docs/contracts/atlas-room-reference-review.md)。按持续授权同步源码并核精确 SHA 两平台 CI，收口后停止。
+
 2026-11-18 用户批准原步骤 13 的 Atlas 短镜头。沿用同一原生房间、锁定 Blender 5.3.0 和预检的首末 RGBD、48 个相机，只执行了一次 `atlasGenerate`，按原操作读回两秒成片。局部生成变化、W6 回读、旧源与失败恢复见[Atlas 短镜头验收](docs/contracts/atlas-generate-w6-review.md)。用户采用待确认，按本地、候选包、浏览器和精确 SHA 两平台 CI 收口后停止。
 
 2026-11-18 用户要求继续下一批次，按 [Atlas 单机位验收](docs/contracts/atlas-chisel-input-review.md)从原步骤 12 的可选路线接续。范围为已验的同一合成房间和一台正式机位，准备同尺寸深度、相机、请求及 W5 重开，实测锁定 Blender 5.3、Atlas 扩展、CLI 与本地预览的边界。用户随后批准一次单图调用，已按原操作下载并[完成 W5 回读](docs/contracts/atlas-chisel-cloud-review.md)，视觉采用待确认。候选安装、189、公开发布和其他路线沿各自范围。普通与隔离验证后按持续授权同步，并核精确 SHA 的两平台 CI。

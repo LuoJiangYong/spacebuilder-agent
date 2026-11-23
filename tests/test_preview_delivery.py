@@ -1,4 +1,5 @@
 """Local delivery boundaries and recovery. Browser and Blender run separately."""
+import base64
 import gzip
 from http.client import HTTPConnection
 from pathlib import Path
@@ -11,7 +12,7 @@ from unittest.mock import patch
 from urllib.parse import urlencode, urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'skills/spacebuilder-agent/scripts'))
-from preview_delivery import build_atlas, inventory, open_package, seal_package, standalone, task_binding, tour_stations
+from preview_delivery import build_atlas, inventory, open_package, seal_package, sha, standalone, task_binding, tour_stations
 from workbench import digest, encoded, make_server, read_json
 
 
@@ -208,3 +209,89 @@ class PreviewDeliveryTest(unittest.TestCase):
         self.assertIn('href="packages/result-right/" target="_blank" rel="noopener">查看关联单图',page)
         self.assertNotIn('href="packages/result-other/" target="_blank" rel="noopener">查看关联单图',page)
         self.assertIn('用户采用 · 待确认',page)
+
+    def room_reference_fixture(self, source_room='room-a'):
+        self.snapshot['tasks'][0].update(
+            plan=dict(project_id='project-a', scene_id='scene-a', scene_revision='v1',
+                      spaces=[dict(space_id='room-a', label='主房间'), dict(space_id='room-b', label='次房间')]),
+            space_ids=['room-a', 'room-b'],
+        )
+        self.save_snapshot()
+        self.bundle.mkdir(parents=True)
+        (self.bundle/'index.html').write_text('fixture', encoding='utf-8')
+        image = self.bundle/'atlas-image.png'
+        image.write_bytes(base64.b64decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='))
+        camera = dict(intrinsics=dict(width=1, height=1, fx=1., fy=1., cx=.5, cy=.5),
+                      extrinsics=dict(coordinateSystem='rub', position=[0, 1, 2], quaternion=[0, 0, 0, 1]))
+        receipt = dict(task='atlasChisel', task_version='v1', operation_id='fixture-operation', completed=True,
+                       returned_camera=camera, image=dict(ref=image.name, sha256=sha(image), width=1, height=1,
+                                                         decode='passed'))
+        (self.bundle/'atlas-receipt.json').write_bytes(encoded(receipt))
+        manifest = dict(kind='atlas-chisel-result', label='单图', status='completed',
+                        source=dict(version='native-v1', model_sha256='1'*64, provider='AtlasChisel'),
+                        view=dict(id='overview', label='入口全景', room=source_room),
+                        artifacts=dict(image=image.name, receipt='atlas-receipt.json'), camera={'status':'matched'},
+                        preparation_digest='preflight')
+        record = seal_package(self.bundle, self.bundle, task_binding(self.snapshot, 'review'), manifest)
+        return record, image, camera
+
+    def save_snapshot(self):
+        self.snapshot.pop('snapshot_sha256', None)
+        self.snapshot['snapshot_sha256'] = digest(self.snapshot)
+        (self.output/'snapshot.json').write_bytes(encoded(self.snapshot))
+
+    def reference_action(self, server, record):
+        path = urlsplit(server.workbench_url).path+'deliveries/room-reference'
+        form = urlencode(dict(entry=self.bundle.name, delivery=record['digest']))
+        return self.request(server, 'POST', path, {'Content-Type':'application/x-www-form-urlencoded'}, form)
+
+    def test_room_reference_reopens_from_sealed_copy_in_its_own_room(self):
+        padding = max(12, 108 - len(str(self.root/'deliveries')) - 1)
+        self.catalog = self.root / ('d' * padding) / 'deliveries'
+        self.bundle = self.catalog/'atlas-test'
+        record, source, camera = self.room_reference_fixture()
+        raw = source.read_bytes()
+        server = self.run_server(make_server(self.output, self.project, delivery_root=self.catalog))
+        status, headers, _ = self.reference_action(server, record)
+        self.assertEqual(status, 303)
+        href = headers['Location']
+        self.assertEqual(self.reference_action(server, record)[1]['Location'], href)
+        references = list((self.catalog/'.room-references').glob('*/*/reference.json'))
+        self.assertEqual(len(references), 1)
+        persisted = read_json(references[0])
+        self.assertEqual(persisted['camera'], camera)
+        self.assertEqual(persisted['operation']['id'], 'fixture-operation')
+        self.assertEqual(persisted['image']['sha256'], sha(source))
+        self.assertFalse((self.catalog/'.decisions').exists())
+        self.bundle.rename(self.root/'archived-delivery')
+        self.snapshot['tasks'][0]['plan']['scene_revision'] = 'v2'
+        self.save_snapshot()
+        restarted = self.run_server(make_server(self.output, self.project, delivery_root=self.catalog))
+        href = urlsplit(restarted.workbench_url).path + 'room-references/?task=review&room=room-a'
+        body = self.request(restarted, 'GET', href)[2].decode('utf-8')
+        self.assertIn('历史来源', body)
+        self.assertIn('fixture-operation', body)
+        image_url = href + '&image=' + record['digest']
+        self.assertEqual(self.request(restarted, 'GET', image_url)[2], raw)
+        self.assertNotIn('fixture-operation', self.request(restarted, 'GET', href.replace('room-a', 'room-b'))[2].decode('utf-8'))
+        self.assertEqual(self.request(restarted, 'GET', image_url.replace('room-a', 'room-b'))[0], 409)
+        image = references[0].with_name('reference.png')
+        image.write_bytes(b'changed')
+        self.assertEqual(self.request(restarted, 'GET', image_url)[0], 409)
+        self.assertNotIn('<img ', self.request(restarted, 'GET', href)[2].decode('utf-8'))
+        image.write_bytes(raw)
+        self.assertEqual(self.request(restarted, 'GET', image_url)[2], raw)
+
+    def test_room_reference_refuses_source_room_outside_the_task(self):
+        record, _, _ = self.room_reference_fixture(source_room='elsewhere')
+        server = self.run_server(make_server(self.output, self.project, delivery_root=self.catalog))
+        self.assertEqual(self.reference_action(server, record)[0], 409)
+        self.assertFalse((self.catalog/'.room-references').exists())
+
+    def test_room_reference_refuses_changed_w5_bytes_before_registration(self):
+        record, source, _ = self.room_reference_fixture()
+        source.write_bytes(b'changed')
+        server = self.run_server(make_server(self.output, self.project, delivery_root=self.catalog))
+        self.assertEqual(self.reference_action(server, record)[0], 409)
+        self.assertFalse(list((self.catalog/'.room-references').glob('*/*/reference.json')))

@@ -169,6 +169,12 @@
       const room=rooms(t).find(r=>r.space_id===state.space);
       panel.append(node('h2',room?.label || '任务范围'),node('code',room?.space_id || t.workbench_task_id));
       panel.append(detail([['空间版本',t.plan.scene_revision],['单位 / 尺度',`${t.plan.coordinate_frame.unit} / ${label(t.plan.coordinate_frame.scale_status,{known:'已知',assumed:'暂定',unknown:'未知'})}`],['边界',room?.boundary?'C1记录已提供；非本轮几何验收':'未知'],['三维基底',t.base?'文件/报告/C1已关联；本轮未重开':'未附本任务基底证据'],['资产任务',`${t.assets.filter(a=>a.task).length} 项有效记录`],['实例',`${t.instances.filter(i=>i.instance.room_ref===state.space).length} 项登记`]]));
+      if (room && $('deliveries-entry')) {
+        const link = node('a', '房间方案参考', 'nav-button');
+        const query = new URLSearchParams({task:t.workbench_task_id, room:room.space_id});
+        link.href = `./room-references/?${query}`;
+        panel.append(link);
+      }
       if (t.base) { panel.append(node('h3','既有基底证据'),node('p',t.base.model_ref,'subtle'),node('p',t.base.report_status || '未附报告状态','subtle'),node('p',`未建项：${t.base.unbuilt_elements.join('、') || '报告未列出'}`,'subtle')); }
       panel.append(node('h3','当前可做'),node('p',wallEditing(t)?'直墙联动入口提供墙段参数、所选预检和新副本回读。':instanceEditing?'此页查看原任务/资料登记；实例调整入口读取绑定任务的真实新源、变更和V0/V1浏览。其他制作能力按实际范围接入。':'查看任务、资料、版本和登记位置。生产路线、参数应用、3D浏览和下游制作待接入。','subtle'));
       for (const asset of t.assets.filter(a=>a.task)) {
