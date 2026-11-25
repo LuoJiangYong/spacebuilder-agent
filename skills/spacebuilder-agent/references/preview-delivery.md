@@ -2,6 +2,16 @@
 
 先确认任务、已选成果、实际源版本和交付范围。原生预览、Atlas 环境、静帧和视频可以分别选。可编辑原生场景继续由 C1/C2/C3 和 Blender 管理。本地交付包可以独立开，工作台另显示证据、历史和用户采用。
 
+## 重开已有工作台与房间成果
+
+从项目入口核对工作台快照、项目根和交付根。用实际选中的 Skill 安装目录内的 `scripts/workbench.py` 启动。短镜头和房间参考可沿用已有交付，用户采用在「质量与交付」中按各个成果读取。
+
+```text
+python -B /path/to/spacebuilder-agent/scripts/workbench.py serve task-view --project-root project --delivery-root deliveries
+```
+
+要核对当前原生版本，使用同一任务的版本存储，追加 `--edit-store edit-records --blender /path/to/blender`。把项目和版本存储一起复制到新目录时，在**副本**的 `edit-records/binding.json` 将 `project_root` 指到复制后的项目根，再按原 `inputs` 摘要校验副本。保留原生版本、原文件和成果记录。仅查看时按页面入口读图或播放，无需保存决定或应用编辑。
+
 ## 原生预览和反馈
 
 已有工作台快照、匹配任务的 F4 实例编辑存储和实际 Blender 可执行文件时，从成功版本构建交付。需要对照版本时加 `--variant`，填同一编辑存储中实际已完成的 SHA。可选 `--production-run` 读取原任务、标准和匹配来源的完整审稿、图证与复测。
@@ -48,6 +58,6 @@ SPZ 先核文件头，支持 gzip v2/v3，最多 400 万点，实际解码由 Sp
 python scripts/preview_delivery.py serve deliveries/model-reference --port 8091
 ```
 
-打开脚本打印的回环地址。复用同一浏览器和端口可恢复该版本的浏览偏好。移动整个包后仍可重新打开，工作台的原生存储和 C1/C2/C3 用于继续编辑。交付入口按清单校验各文件，MP4 支持范围读取。反馈 JSON 需要另在绑定的工作台导入。公开发布依项目授权。
+打开脚本打印的回环地址。复用同一浏览器和端口可恢复该版本的浏览偏好。移动整个包时保留交付目录名，再从新位置独立打开。工作台的原生存储和 C1/C2/C3 用于继续编辑。交付入口按清单校验各文件，MP4 支持范围读取。反馈 JSON 需要另在绑定的工作台导入。公开发布依项目授权。
 
 交付时核实版本、实际文件和浏览器读取。依制作简报分别报告包、原生/几何/安装、实时外观、媒体播放和用户采用。截图登记为实时预览。原生照片级渲染走[同源多机位静帧](still-rendering.md)，短原生视频走[单房间原生漫游](walkthrough-rendering.md)。

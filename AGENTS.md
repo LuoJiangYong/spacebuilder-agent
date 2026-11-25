@@ -44,6 +44,8 @@
 
 ## 接手顺序
 
+2026-11-25 用户批准原步骤 13 的 P3-B 当前候选隔离试装及真实 Codex 桌面接续。用同一合成房间 A 验安装路径、自然语言调用、W5 房间参考和 W6 已采用短镜头重开。范围含必要的入口修订、实际浏览器与后台 Blender 验收、治理记录和精确 SHA 两平台 CI。日常安装、新案例、189、外部生成和公开发布仍沿各自边界。见[候选宿主试用记录](docs/contracts/codex-candidate-host-review.md)。
+
 2026-11-23 用户批准 W5 到同一房间的方案参考交接。已用真实 AtlasChisel JPEG 核对来源、机位和操作号，在隔离包验浏览器、历史来源、损坏和恢复，现有 W5 采用状态按原记录回读。见[房间方案参考验收](docs/contracts/atlas-room-reference-review.md)。按持续授权同步源码并核精确 SHA 两平台 CI，收口后停止。
 
 2026-11-18 用户批准原步骤 13 的 Atlas 短镜头。沿用同一原生房间、锁定 Blender 5.3.0 和预检的首末 RGBD、48 个相机，只执行了一次 `atlasGenerate`，按原操作读回两秒成片。局部生成变化、W6 回读、旧源与失败恢复见[Atlas 短镜头验收](docs/contracts/atlas-generate-w6-review.md)。用户采用待确认，按本地、候选包、浏览器和精确 SHA 两平台 CI 收口后停止。
