@@ -75,6 +75,21 @@ class Hi3DProtocol(unittest.TestCase):
         self.assertEqual(result, self.job.record_quote(raw))
         self.assertNotIn('transient-token', json.dumps(self.job.history()))
 
+    def test_quality_display_name_requires_explicit_standard_backend(self):
+        self.job.quote_request(self.upload())
+        quote = self.quote()
+        quote['parameters']['model_type'] = 'quality'
+        with self.assertRaisesRegex(ValueError, '实际报价参数'):
+            self.job.record_quote(quote)
+        quote['parameters']['backend_model_type'] = 'master'
+        with self.assertRaisesRegex(ValueError, '实际报价参数'):
+            self.job.record_quote(quote)
+        quote['parameters']['backend_model_type'] = 'standard'
+        record = self.job.record_quote(quote)
+        self.assertEqual('quality', record['provider_parameters']['model_type'])
+        self.assertEqual('standard', record['provider_parameters']['backend_model_type'])
+        self.assertEqual(['upload', 'quote'], [event['kind'] for event in self.job.history()])
+
     def test_expired_quote_refreshes_same_source_without_erasing_history(self):
         original = self.quoted()
         with self.assertRaisesRegex(ValueError, '原报价仍有效'):

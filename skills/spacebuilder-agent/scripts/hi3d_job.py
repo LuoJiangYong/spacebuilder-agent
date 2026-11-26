@@ -283,6 +283,11 @@ class Hi3DJob(RunJournal):
         require(isinstance(params, dict), 'Hi3D 报价缺结构化参数')
         expected = dict(self.definition['request'], model_type='standard', generation_type='both',
                         output_format='GLB', source_image_index=0)
+        if 'backend_model_type' in params:
+            expected['backend_model_type'] = 'standard'
+            if params.get('model_type') == 'quality':
+                # The current Hi3D display label maps to the standard backend.
+                expected['model_type'] = 'quality'
         tokens = params.get('file_tokens')
         require(all(params.get(key) == value for key, value in expected.items())
                 and isinstance(tokens, list) and len(tokens) == 1 and isinstance(tokens[0], str),
