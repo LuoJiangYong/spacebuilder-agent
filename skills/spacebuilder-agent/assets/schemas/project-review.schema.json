@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Read-only project review input v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "review_input_version",
+    "project",
+    "label",
+    "basis",
+    "frame",
+    "rooms",
+    "batches",
+    "drawing",
+    "geometry",
+    "controls",
+    "probes",
+    "previews"
+  ],
+  "properties": {
+    "review_input_version": { "const": 1 },
+    "project": { "$ref": "#/$defs/text" },
+    "label": { "$ref": "#/$defs/text" },
+    "basis": { "$ref": "#/$defs/file" },
+    "frame": {
+      "type": "object",
+      "required": ["frame_id", "right_handed", "unit", "up", "forward", "scale_status"]
+    },
+    "rooms": { "type": "object", "minProperties": 1, "additionalProperties": { "$ref": "#/$defs/text" } },
+    "drawing": { "$ref": "#/$defs/text" },
+    "geometry": { "$ref": "#/$defs/text" },
+    "controls": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "$ref": "#/$defs/point" } },
+    "probes": { "type": "array", "items": { "$ref": "#/$defs/point" } },
+    "previews": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "$ref": "#/$defs/hash" },
+      "additionalProperties": { "$ref": "#/$defs/file" }
+    },
+    "batches": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["label", "root", "snapshot", "digest", "task", "scene", "rooms", "report", "model"],
+        "properties": {
+          "label": { "$ref": "#/$defs/text" },
+          "root": { "$ref": "#/$defs/text" },
+          "snapshot": { "$ref": "#/$defs/text" },
+          "digest": { "$ref": "#/$defs/hash" },
+          "task": { "$ref": "#/$defs/text" },
+          "scene": { "type": "object", "required": ["scene_id", "scene_revision"] },
+          "rooms": { "type": "object", "additionalProperties": { "$ref": "#/$defs/text" } },
+          "report": { "$ref": "#/$defs/text" },
+          "model": { "$ref": "#/$defs/text" },
+          "native": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["record", "id", "space", "file"],
+              "properties": {
+                "record": { "$ref": "#/$defs/text" },
+                "id": { "$ref": "#/$defs/text" },
+                "space": { "$ref": "#/$defs/text" },
+                "file": { "$ref": "#/$defs/text" }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "text": { "type": "string", "minLength": 1 },
+    "point": { "type": "array", "minItems": 4, "maxItems": 4, "items": { "type": "number" } },
+    "file": {
+      "type": "object",
+      "required": ["file", "sha256"],
+      "properties": {
+        "file": { "$ref": "#/$defs/text" },
+        "sha256": { "$ref": "#/$defs/hash" },
+        "conversion": { "$ref": "#/$defs/text" }
+      }
+    }
+  }
+}

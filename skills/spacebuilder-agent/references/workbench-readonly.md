@@ -1,5 +1,31 @@
 # 本地只读任务、资料与空间工作台
 
+## 跨批整屋回查
+
+先读用户指定的工程入口和候选路径。已有整屋记录时，在实际命中的 Skill 目录运行以下命令。目录为含 review.json 的文件夹，根为记录声明的共同工程根。不要把项目内容搬入安装包。
+
+```text
+python -B scripts/workbench.py check <目录> --project-root <根>
+python -B scripts/workbench.py serve <目录> --project-root <根>
+```
+
+从第二条输出的回环地址进入。首页先显示封存结果，后台核对期间不声称当前来源已通过。文件失效可从“版本与来源”定位，恢复原字节再复核或由新版本重新派生。不能升级原检查、覆盖工程或自动提交生产。目录、房间标签、平面轮廓和三维拾取指向同一实例。查看原审稿图判断细节，浏览模型只作定位。刷新保留位置，换端口可通过“接续位置”携带同版本位置码。
+
+### 从已有批次建立新记录
+
+只在用户要求准备整屋视图时执行。按[只读汇总输入](../assets/schemas/project-review.schema.json)提供有序的批次根、原快照目录及其内部摘要、任务、场景版本、房间对照、原生模型与重开记录。引用使用共同工程根内的相对路径，批次快照中的原始文件引用相对该批根。当前支持同一项目、同一米制 Z 向上坐标、前一模型摘要逐批相连的完整任务。原生记录需有 reopened、sha256、assets 的 normalization 和 instances 的 placement/bounds，末版需提供 verified_instance_ids 及 combined_instances。独立原生物件按其原生记录键和空间显式登记。
+
+底图沿用原 C1 来源。草稿 geometry 含 project.id、coordinates.unit/up、floor_outline、walls（points 与 holes）、glazing_spans 和 assumptions.clear_height_m。controls 是两组横纵均分开的 [空间 x, 空间 y, 像素 u, 像素 v]，probes 为另取的检验点。当前仅支持轴对齐、等比、图像 Y 反向。无检验点或偏差大于 2 像素时仅允许分开看图。
+
+预览按实际模型 SHA-256 索引，分别给出轻量文件和摘要。原生件额外给出 conversion 记录，含 native_sha256、局部坐标 glb 及 glb_sha256。已准备好可核对的预览时无需派生工具。确需派生时在独立本地工具目录使用 Node 与 meshoptimizer 0.25.0、@gltf-transform/core 4.2.1、sharp 0.34.5。仅接受内嵌静态索引三角网格，保持原始 GLB 坐标。每份轻量文件生成同名附加 .json 的回执。完成后再汇总到全新目录。
+
+```text
+node scripts/review_mesh.cjs <源.glb> <原摘要> <新.glb> <工具目录>
+python -B scripts/workbench.py review <输入.json> --project-root <根> --output <新目录>
+```
+
+汇总检查场景、归一化、Fit、摆放和派生包围范围，超过 1 厘米拒绝。此容差只用于浏览范围。原始模型、贴图、安装、用户采用及编辑能力分别取证。新目录不挂生产、编辑或交付写入服务，原单任务入口仍按下文接续。
+
 本页快照仍是只读登记。需要真实实例调整时，按[有限编辑](instance-editing.md)用匹配任务/项目根的`--edit-store`及显式`--blender`启动；页面进入绑定任务的实例页，实际新源/变更/C3从完成版本回读。未给该入口时不打开Blender或开放写源，也不把原二维快照冒充新几何。
 
 已有模型预览或 Atlas 本地成果时，选配[质量与交付入口](preview-delivery.md)。交付包、审稿和采用记录按本任务来源回读。

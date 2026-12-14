@@ -1,5 +1,7 @@
 # 下游三维网站预览实施规划
 
+2026-12-14　[整屋工作台](whole-project-review.md)提前消费 V0–V2 的实例定位、视角与图层。在受限本机服务展示私有审稿依据。V3–V5 方案、反馈与可分发内容继续按交付记录筛选，禁止直接把制作页打包给外部查看者。
+
 V0/V1 随 F4 实现，见[F4 记录](contracts/F4-roundtrip-review.md)。2026-11-16 有界 V2–V5 提供实际多视图、方案、预设导览、反馈和独立交付，并可打开 Atlas 本地成果，实测范围见[第 6 批记录](contracts/F7-A-W5-delivery-review.md)。本设计仍依[逐素材分析](workbench-web-reference-analysis-2026-10-29.md)、[主方案](skill-full-workflow-implementation-analysis-2026-10-28.md)和[任务工作台](task-workbench-implementation-plan.md)。
 
 F4 完成版本自带基础 `preview` 目录。选定实际源后可用[本地交付指引](../skills/spacebuilder-agent/references/preview-delivery.md)另出高阶预览。源调整经绑定工作台的 F4 预检和应用。本地播放及实时截图分别取证，照片级渲染、制作动画和发布沿其各自目标推进。后续章节保留完整设计目标。

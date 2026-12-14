@@ -281,8 +281,16 @@ def build(project_file, root, output):
 
 def make_server(output, root, port=0, *, route_store=None, edit_store=None, blender=None, production_run=None,
                 wall_store=None, delivery_root=None):
-    snapshot = load_snapshot(output)
     root = Path(root).resolve()
+    review = None
+    if (Path(output)/'review.json').exists():
+        from project_review import Review, load_review
+        if any((route_store, edit_store, blender, production_run, wall_store, delivery_root)):
+            raise ValueError('Project review supports read-only mode only')
+        snapshot = load_review(output)
+        review = Review(snapshot, root)
+    else:
+        snapshot = load_snapshot(output)
     from route_plan import RouteConflict, RouteStore, parse
     routes = RouteStore(snapshot, root, route_store) if route_store is not None else None
     from batch_preparation import PreparationStore
@@ -338,7 +346,7 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
     if delivery_root is not None:
         from delivery_view import Deliveries
         deliveries = Deliveries(delivery_root, output, snapshot, root, edits)
-    page = html(snapshot, route_editing=routes is not None, instance_label=edits.head()['config']['label'] if edits else None,
+    page = None if review else html(snapshot, route_editing=routes is not None, instance_label=edits.head()['config']['label'] if edits else None,
                 production_task=production.definition['task_id'] if production else None,
                 production_kind=production_kind, wall_task=wall_task, deliveries=deliveries is not None).encode('utf-8')
     token = secrets.token_urlsafe(24)
@@ -464,6 +472,11 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
         def do_GET(self):
             if not self.allowed():
                 return self.respond(403)
+            if review:
+                prefix = '/' + token + '/'
+                if not self.path.startswith(prefix):
+                    return self.respond(404)
+                return review.get(self.path[len(prefix):], self.respond)
             if deliveries is not None:
                 parsed = urlsplit(self.path)
                 path = parsed.path
@@ -532,6 +545,8 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
             self.respond(404)
 
         def do_POST(self):
+            if review:
+                return self.respond(405)
             if deliveries is not None and self.path.startswith(delivery_prefix) and self.path[len(delivery_prefix):] in (
                     'publish','decision','import','room-reference'):
                 if not self.allowed():
@@ -638,6 +653,10 @@ def main():
     create = commands.add_parser('build')
     create.add_argument('project', type=Path)
     create.add_argument('--output', type=Path, required=True)
+    review = commands.add_parser('review', help='Bind multiple existing tasks for read-only spatial review')
+    review.add_argument('project', type=Path)
+    review.add_argument('--output', type=Path, required=True)
+    review.add_argument('--project-root', type=Path, required=True)
     for name in ('check', 'serve'):
         child = commands.add_parser(name)
         child.add_argument('output', type=Path)
@@ -653,11 +672,19 @@ def main():
         child.add_argument('--project-root', type=Path, required=True)
     args = parser.parse_args()
     try:
-        if args.command == 'build':
+        if args.command == 'review':
+            from project_review import build_review
+            snapshot = build_review(args.project, args.project_root, args.output)
+            print(json.dumps(dict(snapshot_sha256=snapshot['snapshot_sha256'], instances=len(snapshot['data']['rows']))))
+        elif args.command == 'build':
             snapshot = build(args.project, args.project_root, args.output)
             print(json.dumps(dict(output=str(args.output), tasks=len(snapshot['tasks']), snapshot_sha256=snapshot['snapshot_sha256'])))
         elif args.command == 'check':
-            snapshot = load_snapshot(args.output)
+            if (args.output/'review.json').exists():
+                from project_review import load_review
+                snapshot = load_review(args.output)
+            else:
+                snapshot = load_snapshot(args.output)
             current = health(snapshot, args.project_root.resolve())
             print(encoded(current).decode('utf-8'), end='')
             return int(bool(changed(snapshot, current)))
@@ -674,7 +701,7 @@ def main():
                 pass
             finally:
                 server.server_close()
-    except (ValueError, OSError) as exc:
+    except (ValueError, OSError, KeyError, TypeError, IndexError) as exc:
         print(str(exc), file=sys.stderr)
         return 1
     return 0
