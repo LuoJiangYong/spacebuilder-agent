@@ -69,6 +69,7 @@ function enlarge(key, title) {
   show(title, picture(key, title));
   modal.className = 'wide';
 }
+import { projectLibrary } from './library.js';
 const check = (r) => r.checks.find((c) => c.id === 'shape');
 const status = (r) => check(r)?.status || (r.asset ? 'not_checked' : 'native');
 const states = { failed: '外形失败', not_checked: '外形未检查', passed: '外形通过', native: '原生单独登记' };
@@ -288,6 +289,7 @@ function inspect() {
           caption('原生副本采样 · 现场尺寸与容差待确认'),
         ),
       );
+    if (library) detail.append(button(state.room ? '盘点本房间素材  ↗' : '查看素材与缺口  ↗', () => library.open(null,state.room), 'issue'));
     const bad = list.filter((o) => status(o) === 'failed');
     if (bad.length) detail.append(box(node('h3', '待处理问题'), ...bad.map(issue)));
     if (state.room)
@@ -344,6 +346,7 @@ function inspect() {
       ),
     );
   }
+  if (library) detail.append(button('查看素材与同类候选  ↗', () => library.open(r), 'issue'));
   const pictures = box(node('h3', '图像依据'));
   function photo(key, title) {
     const n = button('', () => enlarge(key, title), 'picture');
@@ -1135,6 +1138,11 @@ if (data.calibration) {
   $('calibrate').onclick = () => calibrationView('opening');
 }
 
+const library = data.library ? projectLibrary({data,modal,body,show,node,button,select,media,calibrationView}) : null;
+if (library) {
+  $('inventory').hidden=false;
+  $('inventory').onclick=()=>library.open();
+}
 let timer;
 async function health(which = 'status') {
   clearTimeout(timer);
@@ -1142,6 +1150,7 @@ async function health(which = 'status') {
     lastStatus = await fetch(which).then((r) => r.json());
     failures = lastStatus.failed;
     updateCalibrationStatus();
+    library?.health(lastStatus);
     const n = Object.keys(failures).length;
     $('stale').hidden = !n;
     const b = $('health');
@@ -1155,6 +1164,7 @@ async function health(which = 'status') {
     else $('history').classList.remove('warn');
   } catch {
     lastStatus = {};
+    library?.health(lastStatus);
     updateCalibrationStatus();
     $('health').textContent = '服务不可用 · 重试';
     $('health').disabled = false;

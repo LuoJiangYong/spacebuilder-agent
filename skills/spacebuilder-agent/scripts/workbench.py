@@ -280,7 +280,7 @@ def build(project_file, root, output):
 
 
 def make_server(output, root, port=0, *, route_store=None, edit_store=None, blender=None, production_run=None,
-                wall_store=None, delivery_root=None):
+                wall_store=None, delivery_root=None, library_store=None):
     root = Path(root).resolve()
     review = None
     if (Path(output)/'review.json').exists():
@@ -291,6 +291,12 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
         review = Review(snapshot, root)
     else:
         snapshot = load_snapshot(output)
+    choices = None
+    if library_store is not None:
+        from project_library import Choices
+        if not review or 'library' not in snapshot['data']:
+            raise ValueError('Library snapshot required')
+        choices = Choices(review, library_store)
     from route_plan import RouteConflict, RouteStore, parse
     routes = RouteStore(snapshot, root, route_store) if route_store is not None else None
     from batch_preparation import PreparationStore
@@ -476,6 +482,11 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
                 prefix = '/' + token + '/'
                 if not self.path.startswith(prefix):
                     return self.respond(404)
+                if self.path == prefix+'library/choices':
+                    try:
+                        return self.respond(200, encoded(choices.state() if choices else None),'application/json')
+                    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+                        return self.respond(409)
                 return review.get(self.path[len(prefix):], self.respond)
             if deliveries is not None:
                 parsed = urlsplit(self.path)
@@ -546,7 +557,18 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
 
         def do_POST(self):
             if review:
-                return self.respond(405)
+                if not choices or self.path != '/' + token + '/library/choices':
+                    return self.respond(405)
+                if not self.allowed() or self.headers.get('Content-Type') != 'application/json':
+                    return self.respond(403)
+                try:
+                    length = int(self.headers.get('Content-Length',0))
+                    if not 0 < length <= 8192:
+                        return self.respond(400)
+                    payload = parse(self.rfile.read(length).decode('utf-8'))
+                    return self.respond(200,encoded(choices.save(payload)),'application/json')
+                except (OSError, ValueError, KeyError, TypeError, AttributeError):
+                    return self.respond(409)
             if deliveries is not None and self.path.startswith(delivery_prefix) and self.path[len(delivery_prefix):] in (
                     'publish','decision','import','room-reference'):
                 if not self.allowed():
@@ -659,6 +681,10 @@ def main():
     review.add_argument('--project-root', type=Path, required=True)
     calibration = commands.add_parser('calibrate', help='Compare evaluated surfaces with a pinned review')
     calibration.add_argument('base', type=Path)
+    library = commands.add_parser('inventory', help='Build an evidence-bound project library')
+    library.add_argument('base', type=Path)
+    for option in ('config','project-root','output'):
+        library.add_argument('--'+option, type=Path, required=True)
     for option in ('config', 'measured', 'project-root', 'output'):
         calibration.add_argument('--'+option, type=Path, required=True)
     for name in ('check', 'serve'):
@@ -667,6 +693,7 @@ def main():
         if name == 'serve':
             child.add_argument('--port', type=int, default=0)
             child.add_argument('--route-store',type=Path)
+            child.add_argument('--library-store',type=Path)
             child.add_argument('--edit-store',type=Path)
             child.add_argument('--wall-store',type=Path)
             child.add_argument('--blender',type=Path)
@@ -676,7 +703,11 @@ def main():
         child.add_argument('--project-root', type=Path, required=True)
     args = parser.parse_args()
     try:
-        if args.command == 'calibrate':
+        if args.command == 'inventory':
+            from project_library import build_inventory
+            snapshot = build_inventory(args.base,args.project_root,args.config,args.output)
+            print(json.dumps(dict(snapshot_sha256=snapshot['snapshot_sha256'],items=len(snapshot['data']['library']['items']))))
+        elif args.command == 'calibrate':
             from space_calibration import build_calibration
             snapshot = build_calibration(args.base, args.project_root, args.config, args.measured, args.output)
             print(json.dumps(dict(snapshot_sha256=snapshot['snapshot_sha256'], files=len(snapshot['watch']))))
@@ -699,8 +730,8 @@ def main():
         else:
             server = make_server(args.output, args.project_root, args.port, route_store=args.route_store, edit_store=args.edit_store,
                                  blender=args.blender, production_run=args.production_run, wall_store=args.wall_store,
-                                 delivery_root=args.delivery_root)
-            mode = ('wall_edit' if args.wall_store else 'production_readback' if args.production_run else 'instance_edit' if args.edit_store
+                                 delivery_root=args.delivery_root,library_store=args.library_store)
+            mode = ('library_notes' if args.library_store else 'wall_edit' if args.wall_store else 'production_readback' if args.production_run else 'instance_edit' if args.edit_store
                     else 'route_preparation' if args.route_store else 'read_only')
             print(json.dumps(dict(url=server.workbench_url, mode=mode, stop='Ctrl+C')), flush=True)
             try:

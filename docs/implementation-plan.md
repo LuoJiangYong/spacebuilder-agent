@@ -1,7 +1,7 @@
 # spacebuilder agent — 开发实施规划
 
 日期：2026-09-15
-当前接续（2026-12-15）　用户批准[新顺序的第 2 项](stepwise-implementation-plan-2026-10-29.md#18-整屋工作台与后续顺序)。在五批整屋只读工作台上核对图纸、结构、开口和支撑面，见[空间和安装校准](contracts/space-calibration-review.md)。第 3 项项目素材库及缺口盘点仍为提议。以下日期条目和旧候选保留为历史。现场安装、用户采用、日常安装和公开分发分别取证。
+当前接续（2026-12-15）　用户批准[新顺序的第 3 项](stepwise-implementation-plan-2026-10-29.md#18-整屋工作台与后续顺序)。基于五批记录和[空间校准](contracts/space-calibration-review.md)完成[项目素材库及缺口盘点](contracts/project-library-review.md)本地验收。第 4 项问题修复与复测仍为提议。以下日期条目和旧候选保留为历史。现场安装、用户采用、日常安装和公开分发分别取证。
 依赖：../AGENTS.md、../CONSTITUTION.md、decisions/ADR-001-spatialforge-skill.md。
 
 ## 当前执行顺序：首版工作流优先

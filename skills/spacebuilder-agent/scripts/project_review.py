@@ -261,7 +261,13 @@ class Review:
         with self.lock:
             if not self.pending:
                 self.pending = True
-                threading.Thread(target=self._scan, args=(full,), daemon=True).start()
+                worker = threading.Thread(target=self._scan, args=(full,), daemon=True)
+                worker.start()
+            else:
+                return
+        if not full:
+            # Keep a quick unchanged stamp poll from disabling the open note form.
+            worker.join(timeout=0.25)
 
     def _scan(self, full):
         try:
@@ -297,7 +303,7 @@ class Review:
                 body = encoded(dict(pending=self.pending, failed=self.failed))
             return send(200, body, 'application/json')
         ui = ASSETS/'workbench'
-        if route in ('', 'review.js', 'review.css', 'space.js'):
+        if route in ('', 'review.js', 'review.css', 'space.js','library.js','library.css'):
             path = ui/(route or 'review.html')
         elif route in ('vendor/build/three.module.js', 'vendor/build/three.core.js',
                        'vendor/examples/jsm/controls/OrbitControls.js',

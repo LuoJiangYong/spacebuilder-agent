@@ -55,6 +55,25 @@ python -B scripts/workbench.py calibrate <原整屋目录> --project-root <共�
 
 适用：打开/接续一个已有任务，查看资料、统一空间和C3实例登记。入口为包内[workbench.py](../scripts/workbench.py)，普通Python复用现有依赖，不需Blender、Node、数据库或外部账号。安装版是否包含该入口另核实际文件；不能由源码打包通过推定已安装。
 
+### 项目素材库
+
+有素材库快照时沿用上面的 check 和 serve。要保存复核判断，在 serve 后加 `--library-store <独立记录目录>`，重开时指定同一目录。未指定时只浏览。按原项目和版本先查「复用准备」，再查「可改候选」和「外部候选」。从空间选件可对照同类，同子类优先，再按状态及外包尺寸差排列。房间、风格和目录分类只是检索标签。「缺口清单」统计登记件的待修复、待复核和缺依据项，不判断房间是否配齐。
+
+复用准备要求本项目用途覆盖文件摘要、检查与文件相符、纹理可用且内嵌、原外形通过、各实例有局部接触。原生编辑性证据只支持筛选可改候选。来源外包为 Blender 单位，试摆外包为场景轴向毫米值，二者均不能确认实物尺寸。局部接触不证明安装或净空。缩略图用于辨识，外形及安装另看原图与测点。外部链接只供按需查证，目录标注、售价及格式不证明已取得使用权或已具备可导入文件。
+
+同版判断按序新增，支持暂缓、撤回和重开。核对期间或来源异常时仅回看，须恢复原字节或另建快照。记录损坏时保留原目录，先只读排查。复用记录可查看原批次的交接字段。先核当前判断、批次摘要 snapshot、workbench_task_id 和 C2 task，再以该批次根在「复用已有模型」核对 reuse_file 与 reuse_sha256。交接文本仅供核对，未连接自动应用。不得把已撤回或来源变更的旧文本作为有效判断。沿用原 C2/C3 时不为复用重复冻结。
+
+需要建立素材库时使用已校准的整屋快照。在共同根内另建配置文件，实施命令如下。
+
+```text
+python -B scripts/workbench.py inventory <校准目录> --project-root <根> --config <配置.json> --output <新目录>
+```
+
+- library_version 为整数 1，project 和 review 绑定项目 ID 和校准快照 SHA-256。sources 将新增文件相对路径映射到小写 SHA-256，保留原来源。scope 引用含 project、purpose 取 project_review、basis 和 files 的依据文件，files 将已许可用于本项目复核的资产键映射到实际摘要。缺对应摘要时阻止复用。
+- rooms 补登房间 ID 与名称。tags 按唯一资产键提供 category、kind、style，原生单件按实例 ID。previews 同键提供 source 模型摘要、file 缩略图路径和 sha 图片摘要，使用本地 PNG/JPEG，最多 2 MiB。native 按单件键给出检查报告路径。
+- archives 按不同于活动件的唯一键登记历史 file、sha、room、provider、inspection 以及 register 登记路径或 plan、c2、c3 三份路径。使用同版本的 inspect_asset 报告。当前一次盘点按唯一资产键绑定一个版本和房间，多实例合并。换版另建记录。
+- external 数组逐项给出 catalog_id、label、category、kind、style、provider、format、upstream、date、version、price、terms 和 HTTPS 的 url、terms_url。尚未取得的版本、价格和授权明确写待核。无需外部线索时使用空数组。
+
 ## 项目记录与来源
 
 需选择批次参考/3D生产方式、继承例外并保存中文准备交接时，读[项目路线草稿](batch-routes.md)。只有显式--route-store模式开放项目侧草稿写入；本页不带参数的F2-A入口继续只读，不写C1/C2/C3或模型。
