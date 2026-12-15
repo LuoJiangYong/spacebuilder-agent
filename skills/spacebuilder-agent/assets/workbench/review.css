@@ -689,3 +689,78 @@ textarea {
     top: 108px;
   }
 }
+
+#calibrate {
+  color: var(--accent);
+  background: var(--tint);
+  font-weight: 600;
+}
+dialog.calibration {
+  width: min(880px, 96vw);
+}
+.calibration form {
+  z-index: 2;
+}
+.calibration nav,
+.metrics {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.calibration nav span {
+  margin-left: auto;
+}
+.calibration #dialogBody {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.calibration svg[role='img'] {
+  background: var(--pale);
+  width: 100%;
+  border-radius: 10px;
+}
+.metrics {
+  padding: 14px 18px;
+  background: var(--tint);
+  border-radius: 10px;
+  color: var(--accent);
+}
+.metrics section {
+  display: grid;
+  flex: 1 1 122px;
+}
+.metrics b {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.measure-grid {
+  overflow: auto;
+}
+.calibration table {
+  width: 100%;
+  text-align: left;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.calibration th,
+.calibration td {
+  padding: 9px;
+  border-bottom: 1px solid var(--line);
+}
+.calibration th {
+  background: var(--high);
+  color: var(--soft);
+  font-weight: 500;
+}
+@media (max-width: 620px) {
+  .brand, #project {
+    display: none;
+  }
+  .calibration #dialogBody {
+    padding: 10px;
+  }
+  .calibration table {
+    min-width: 470px;
+  }
+}

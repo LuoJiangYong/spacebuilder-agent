@@ -99,6 +99,7 @@ const defaults = {
   level: Math.min(1.25, layout.height),
   overlay: !!layout.registration,
   alpha: 54,
+  measurements: false,
   tags: true,
   dark: false,
   solid: false,
@@ -135,6 +136,7 @@ function restore(text) {
     (s.room && !Object.hasOwn(rooms, s.room)) ||
     (s.id && byID.get(s.id)?.room !== s.room) ||
     flags.some((k) => typeof s[k] !== 'boolean') ||
+    (s.measurements !== undefined && typeof s.measurements !== 'boolean') ||
     !(s.level >= 0.1 && s.level <= layout.height && s.alpha >= 0 && s.alpha <= 100) ||
     (p.camera && (!coords(p.camera, 7) || p.camera[6] <= 0)) ||
     (p.view && (!coords(p.view, 4) || Math.min(...p.view.slice(2)) <= 0))
@@ -278,6 +280,14 @@ function inspect() {
         caption('按资产定义统计 · 本页未复验'),
       ),
     );
+    if (data.calibration)
+      detail.append(
+        box(
+          node('h3', '安装复核'),
+          button('查看门洞、卡座和支撑面  ↗', () => calibrationView('opening'), 'issue'),
+          caption('原生副本采样 · 现场尺寸与容差待确认'),
+        ),
+      );
     const bad = list.filter((o) => status(o) === 'failed');
     if (bad.length) detail.append(box(node('h3', '待处理问题'), ...bad.map(issue)));
     if (state.room)
@@ -323,6 +333,17 @@ function inspect() {
       ),
     ),
   );
+  if (data.calibration) {
+    const contact = data.calibration.contacts[r.id];
+    detail.append(
+      box(
+        node('h3', '支撑面采样'),
+        node('p', supportName(contact)),
+        button(gapText(contact), () => calibrationView('contacts'), 'issue'),
+        caption('模型距离 · 现场安装待验'),
+      ),
+    );
+  }
   const pictures = box(node('h3', '图像依据'));
   function photo(key, title) {
     const n = button('', () => enlarge(key, title), 'picture');
@@ -453,7 +474,12 @@ function drawPlan(fit) {
       ys = pts.map((p) => -p[1]);
     const dim = (a) => Math.max(...a) - Math.min(...a);
     const margin = current()?.id ? 1 : 0.8;
-    planBox = [Math.min(...xs) - margin, Math.min(...ys) - margin, dim(xs) + 2 * margin, dim(ys) + 2 * margin];
+    planBox = [
+      Math.min(...xs) - margin,
+      Math.min(...ys) - margin,
+      dim(xs) + 2 * margin,
+      dim(ys) + 2 * margin,
+    ];
   }
   resizePlan();
   plan.append(
@@ -492,6 +518,7 @@ function drawPlan(fit) {
     for (const points of glass)
       plan.append(svg('polyline', { points: toPoints(points), stroke: '#71aec2', 'stroke-width': 0.08 }));
   }
+  if (data.calibration && state.measurements && !state.solo) drawMeasurements(data.calibration);
   if (!state.objects) return;
   for (const r of [...rows].sort((a, b) => Number(a === current()) - Number(b === current()))) {
     if (state.solo && current() !== r) continue;
@@ -514,7 +541,12 @@ function drawPlan(fit) {
         fill: color,
         'fill-opacity': chosen ? 0.5 : 0.13,
       }),
-      svg('circle', { cx: (a[0] + b[0]) / 2, cy: -(a[1] + b[1]) / 2, r: chosen ? 0.112 : 0.058, fill: color }),
+      svg('circle', {
+        cx: (a[0] + b[0]) / 2,
+        cy: -(a[1] + b[1]) / 2,
+        r: chosen ? 0.112 : 0.058,
+        fill: color,
+      }),
     );
     g.onclick = () => {
       if (!moved) select(r, '', false);
@@ -527,6 +559,104 @@ function drawPlan(fit) {
     };
     plan.append(g);
   }
+}
+function drawMeasurements({ drawing, opening, corner, structure }) {
+  const green = '#007463',
+    red = '#bb4115';
+  const layer = svg('g', { 'data-measurements': '', 'pointer-events': 'none' });
+  const line = (p, q, color) =>
+    layer.append(
+      svg('polyline', {
+        points: toPoints([p, q]),
+        stroke: color,
+        'stroke-width': 0.036,
+        'stroke-linecap': 'round',
+      }),
+    );
+  const label = (x, y, text, fill) => {
+    const el = svg('text', {
+      x,
+      y: -y,
+      fill,
+      'font-size': 0.14,
+      'text-anchor': 'middle',
+      'font-weight': 700,
+      'paint-order': 'stroke',
+      stroke: 'white',
+      'stroke-width': 0.045,
+    });
+    el.textContent = text;
+    layer.append(el);
+  };
+  for (const [i, p] of drawing.anchors.entries()) {
+    layer.append(
+      svg('circle', {
+        cx: p.xy[0],
+        cy: -p.xy[1],
+        r: 0.1,
+        stroke: 'white',
+        'stroke-width': 0.025,
+        fill: p.matched ? green : red,
+      }),
+    );
+    label(p.xy[0], p.xy[1] + 0.17, (i < 2 ? '控' : '检') + (i < 2 ? i + 1 : i - 1), p.matched ? green : red);
+  }
+  for (const w of structure.walls.filter((w) => w.mismatch)) {
+    const ring = layout.walls[w.index].points;
+    layer.append(
+      svg('polygon', {
+        points: toPoints(ring),
+        fill: red,
+        'fill-opacity': 0.65,
+        stroke: red,
+        'stroke-width': 0.03,
+      }),
+    );
+  }
+  const [a, b] = opening.bounds,
+    [left, right] = opening.gap;
+  for (const [x1, x2] of [
+    [a[0], left],
+    [right, b[0]],
+  ])
+    layer.append(
+      svg('rect', {
+        x: x1,
+        y: -b[1],
+        width: x2 - x1,
+        height: b[1] - a[1],
+        stroke: red,
+        fill: red,
+        'fill-opacity': 0.14,
+        'stroke-width': 0.024,
+        'stroke-dasharray': '.06 .03',
+      }),
+    );
+  line(...drawing.edges, green);
+  line([left, b[1]], [right, b[1]], red);
+  label((left + right) / 2, b[1] - 0.22, '柜 ' + mm(opening.available), red);
+  label(
+    (opening.ends[0] + opening.ends[1]) / 2,
+    drawing.edges[0][1] + 0.12,
+    '门 ' + mm(opening.width),
+    green,
+  );
+  for (const w of corner.wings) {
+    const pos = (s, g) => (w.axis === 0 ? [w.plane + g, s] : [s, w.plane + g]);
+    layer.append(
+      svg('path', {
+        d: 'M' + toPoints(w.stations.map((s, i) => pos(s, w.gaps[i]))),
+        stroke: red,
+        fill: 'none',
+        'stroke-width': 0.022,
+        'stroke-dasharray': '0.055 0.025',
+      }),
+    );
+    w.stations.forEach((s, i) => line(pos(s, 0), pos(s, w.gaps[i]), red));
+    const [x, y] = pos(w.stations[1], w.gaps[1]);
+    label(x + (w.axis === 0 ? 0.69 : 0), y + (w.axis === 1 ? 0.19 : 0), '卡座 ' + mm(w.gaps[1]), red);
+  }
+  plan.append(layer);
 }
 let drag = null,
   moved = false;
@@ -620,6 +750,9 @@ function sync(fit = false, restoring = false) {
     : state.solo
       ? '单件预览 · 拖动旋转'
       : '轻量预览 · 拖动旋转 / 右键平移';
+  $('measurements').checked = !!state.measurements;
+  if (flat && state.measurements && data.calibration && !state.solo)
+    $('hint').textContent = '校准标记 · 绿为匹配点和门线，橙为差异或待核 · 柜体为投影范围';
   if (flat) drawPlan(fit);
   else viewer?.update(state, subset(), fit, restoring ? frame : null);
   persist();
@@ -685,7 +818,8 @@ $('history').onclick = () => {
     node('p', '只读快照 · ' + revision.slice(0, 12) + '　' + data.files + ' 份来源及派生文件'),
     node('p', '显示各批原检查结论。工程内既有未登记物件不计入本次汇总。'),
   );
-  for (const [file, problem] of Object.entries(failures)) body.append(node('p', problem + ' · ' + file, 'warn'));
+  for (const [file, problem] of Object.entries(failures))
+    body.append(node('p', problem + ' · ' + file, 'warn'));
   for (const [i, b] of batches.entries()) {
     const section = box(
       node('b', b.label + '　' + rows.filter((r) => r.batch === i).length + ' 个实例'),
@@ -698,12 +832,316 @@ $('history').onclick = () => {
     body.append(section);
   }
 };
+function mm(n) {
+  return Number((n * 1000).toFixed(1)) + ' mm';
+}
+function supportName(c) {
+  return c.patches.length ? '开孔四周 · ' + c.patches.length + ' 块台面' : c.host;
+}
+function gapText(c) {
+  const range = c.hits ? mm(c.low) + (c.high - c.low > 0.0001 ? ' 至 ' + mm(c.high) : '') : '未测得距离';
+  return range + ' · ' + c.hits + '/' + c.total + ' 点命中';
+}
+function updateCalibrationStatus() {
+  const el = $('calibrationStatus');
+  if (!el) return;
+  const stale = Object.keys(failures).length;
+  el.textContent = stale ? '来源变化 · 仅供历史回看' : lastStatus.pending === false ? '来源一致' : '来源待核';
+  el.className = stale ? 'warn' : 'caption';
+}
+function calibrationView(tab) {
+  const cal = data.calibration;
+  const { opening: op, corner, contacts, structure: base, drawing: cad } = cal;
+  const tabs = node('nav');
+  for (const [key, title] of [
+    ['opening', '门洞与柜体'],
+    ['seat', '转角卡座'],
+    ['base', '图纸与建筑'],
+    ['contacts', '支撑面 · ' + rows.length],
+  ]) {
+    const b = button(title, () => calibrationView(key));
+    b.dataset.calibration = key;
+    b.setAttribute('aria-pressed', String(tab === key));
+    tabs.append(b);
+  }
+  const status = node('span');
+  status.id = 'calibrationStatus';
+  tabs.append(status);
+  show('空间校准', tabs);
+  modal.className = 'calibration';
+  updateCalibrationStatus();
+  const note = (str) => node('p', str, 'notice');
+  const locate = (target) => {
+    modal.close();
+    state.mode = 'plan';
+    state.overlay = !!layout.registration;
+    state.walls = state.measurements = true;
+    select(null);
+    if (target) {
+      const [a, b] = target.bounds;
+      planBox = [a[0] - 0.8, -b[1] - 0.95, b[0] - a[0] + 1.6, b[1] - a[1] + 1.9];
+      resizePlan();
+      persist();
+    }
+  };
+  const heading = (title, description) => body.append(node('h2', title), node('p', description));
+  const table = (headers, values) => {
+    const table = node('table');
+    const head = table.createTHead().insertRow();
+    headers.forEach((h) => head.append(node('th', h)));
+    const list = table.createTBody();
+    for (const cells of values) {
+      const tr = list.insertRow();
+      for (const cell of cells) tr.insertCell().append(cell);
+    }
+    const area = node('div', '', 'measure-grid');
+    area.append(table);
+    body.append(area);
+  };
+  const metrics = (items) => {
+    const strip = node('section', '', 'metrics');
+    for (const [label, value] of items) strip.append(box(caption(label), node('b', value)));
+    body.append(strip);
+  };
+  const xy = (p) => p.map((n) => Number(n.toFixed(3))).join(' , ');
+  if (tab === 'opening') {
+    const [a, b] = op.gap,
+      [x, y] = op.ends;
+    heading(
+      op.deficit > 0 ? '开口宽度不足，移至中心后仍差 ' + mm(op.deficit) : '门洞与柜体开口对照',
+      op.name + ' · 历史资产 · 沿柜深投影，取各采样高度共有的净区间',
+    );
+    metrics([
+      ['墙端净距', mm(op.width)],
+      ['柜内采样净宽', mm(op.available)],
+      ['当前重合宽度', mm(op.overlap)],
+      ['柜内采样净高', mm(op.height)],
+    ]);
+    const chart = svg('svg', {
+      viewBox: '0 0 700 164',
+      role: 'img',
+      'aria-label': '同一水平坐标下的墙端、柜体开口和对中预演',
+    });
+    const min = Math.min(x, a, a + op.shift),
+      max = Math.max(y, b, b + op.shift);
+    const pos = (n) => 140 + ((n - min) * 496) / (max - min);
+    for (const v of [x, y]) {
+      chart.append(
+        svg('line', {
+          x1: pos(v),
+          x2: pos(v),
+          y1: 20,
+          y2: 139,
+          stroke: 'var(--soft)',
+          'stroke-dasharray': '3 4',
+        }),
+      );
+    }
+    for (const [name, start, end, h, color] of [
+      ['原生墙端', x, y, 30, 'accent'],
+      ['柜体开口', a, b, 79, 'alert'],
+      ['仅平移预演', a + op.shift, b + op.shift, 128, 'soft'],
+    ]) {
+      const label = svg('text', { x: 15, y: h + 5, fill: 'currentColor' });
+      label.textContent = name;
+      chart.append(
+        label,
+        svg('rect', {
+          x: pos(start),
+          y: h - 6,
+          width: pos(end) - pos(start),
+          height: 12,
+          rx: 3,
+          fill: 'var(--' + color + ')',
+        }),
+      );
+      for (const v of [start, end]) {
+        const t = svg('text', { x: pos(v), y: h + 23, 'text-anchor': 'middle', fill: 'currentColor' });
+        t.textContent = mm(v);
+        chart.append(t);
+      }
+    }
+    body.append(
+      chart,
+      button('在平面核对柜体和门线', () => locate(op), 'issue'),
+      note(
+        '对中需要沿 X 平移 ' +
+          mm(op.shift) +
+          '，宽度、柜深和顶高保持。' +
+          (op.spill < 0 ? '移动后外缘还会越过楼板最西端 ' + mm(-op.spill) + '。' : '') +
+          '未修改模型。需先确认门套、净高、开启方向及加工余量，再分件处理。',
+      ),
+    );
+    table(
+      ['构件依据', '模型测量'],
+      [
+        ['门洞墙段', op.jambs.join(' / ')],
+        ['柜底对饰面', gapText(contacts[op.asset])],
+        ['柜后缘至墙前平面投影', mm(op.back)],
+        ['柜深 / 顶标高 / 网格数', mm(op.depth) + ' / ' + mm(op.top) + ' / ' + op.parts],
+      ],
+    );
+    table(
+      ['采样标高', '左内缘 X', '右内缘 X', '净宽'],
+      op.profile.map(([z, l, r]) => [mm(z), mm(l), mm(r), mm(r - l)]),
+    );
+  } else if (tab === 'seat') {
+    heading('卡座两翼分别对照实际窗框', corner.name + ' · ' + corner.parts + ' 个网格 · 历史资产');
+    const wings = corner.wings;
+    metrics(
+      wings
+        .map((w) => ['XY'[w.axis] + ' 向最小间距', mm(Math.min(...w.gaps))])
+        .concat([['底部对饰面', gapText(contacts[corner.asset])]]),
+    );
+    body.append(
+      note('两侧对应窗构件。当前只量到框面，承重墙、收口和安装容差待确认。不能按该距离直接推至贴合。'),
+      button('在平面查看两翼间距', () => locate(corner), 'issue'),
+    );
+    for (const w of wings) {
+      body.append(
+        node('h3', 'XY'[w.axis] + ' 向 · ' + w.host + '　端点相对夹角 ' + w.angle.toFixed(3) + '°'),
+      );
+      table(
+        ['采样标高', 'YX'[w.axis] + ' 向位置', '框面坐标', '卡座边缘', '有向间隙'],
+        w.stations.map((s, i) => [w.z, s, w.plane, w.plane + w.gaps[i], w.gaps[i]].map(mm)),
+      );
+    }
+  } else if (tab === 'base') {
+    const [floor, finish, ceiling] = base.levels;
+    const issues = base.walls.filter((w) => w.mismatch);
+    heading(
+      '从图纸到模型',
+      cad.layer +
+        ' · 原点 ' +
+        xy(cad.origin) +
+        ' · ' +
+        cad.units_per_m +
+        ' 图纸单位 / 米' +
+        (data.assumed ? '（暂估）' : ''),
+    );
+    metrics([
+      ['层高依据', mm(base.storey)],
+      ['模型净高', mm(base.clear)],
+      ['顶板厚度', mm(ceiling[1] - ceiling[0])],
+      ['竖向闭合差', mm(base.closure)],
+    ]);
+    table(
+      ['底图控制与独立检查', '模型坐标 / m', '同组 CAD 端点', '误差'],
+      cad.anchors.map((p, i) => [
+        i < 2 ? '控制 ' + (i + 1) : '检查 ' + (i - 1),
+        xy(p.xy),
+        p.matched ? '线段 ' + p.segment : '无近点',
+        p.matched ? mm(p.error) : '待复核',
+      ]),
+    );
+    body.append(
+      note(
+        '同图层组端点搜索半径 ' +
+          mm(cad.snap) +
+          '。底图拟合' +
+          (layout.registration ? '最大残差 ' + layout.registration.error.toFixed(2) + ' px' : '无可靠结果') +
+          '。底图对齐无法证实现场尺寸。',
+      ),
+    );
+    table(
+      ['尺寸依据', '实测或差异'],
+      [
+        [
+          'CAD 门线 ' + cad.line + ' / 墙端 ' + cad.jambs.join('、'),
+          mm(cad.edges[1][0] - cad.edges[0][0]) +
+            ' · 与模型宽差 ' +
+            mm(op.width - (cad.edges[1][0] - cad.edges[0][0])),
+        ],
+        ['X 向控制点间分段 · 模型', cad.chain ? cad.chain.model.map(mm).join(' + ') : '控制点待核'],
+        ['X 向控制点间分段 · 图纸', cad.chain ? cad.chain.drawing.map(mm).join(' + ') : '控制点待核'],
+        ...base.surfaces.map((name, i) => [name, [floor, finish, ceiling][i].map(mm).join(' 至 ')]),
+        [
+          '顶板底面',
+          base.underside_area
+            ? base.underside_area.toFixed(3) + ' m²'
+            : '仅有底标高，未找到底面三角形。吊点待复核。',
+        ],
+        ['楼板 / 顶板轮廓点最大偏差', mm(base.floor_error) + ' / ' + mm(base.ceiling_error)],
+        [
+          '玻璃跨度',
+          base.glass.length + ' 段 · 平面最大偏差 ' + mm(Math.max(...base.glass.map((v) => v.error))),
+        ],
+        [
+          '墙段',
+          base.walls.length + ' 段实测 · ' + issues.length + ' 段差异 · ' + base.missing.length + ' 段未映射',
+        ],
+        ...issues.map((w) => [
+          w.name + ' · 内环 ' + w.holes,
+          '顶面 ' + w.area.toFixed(3) + ' m² / 草稿 ' + w.expected.toFixed(3) + ' m²',
+        ]),
+        ['未映射草稿序号（从 0 起）', base.missing.join('、') || '无'],
+      ],
+    );
+    body.append(button('在平面查看图纸', () => locate(null), 'issue'));
+  } else {
+    heading(
+      '逐件核对安装方向',
+      '取最外侧 0.5 mm 范围的极值点，开孔单独测搭接边下表面。正值为间隙，负值为越过目标表面。未命中需复核。选择物件可回到空间。',
+    );
+    const keys = ['missing', 'overlap', 'gap', 'touch'],
+      labels = ['有点未命中', '越过表面', '留有间隙', '局部接触'];
+    const ordered = [...rows].sort(
+      (a, b) => keys.indexOf(contacts[a.id].state) - keys.indexOf(contacts[b.id].state),
+    );
+    metrics(
+      keys.map((k, i) => [labels[i], ordered.filter((r) => contacts[r.id].state === k).length + ' 件']),
+    );
+    table(
+      ['登记实例', '支撑构件 / 探测方向', '最近至最远', '采样状态'],
+      ordered.map((r) => {
+        const c = contacts[r.id];
+        const b = button(
+          names.get(r) + ' ↗',
+          () => {
+            modal.close();
+            select(r);
+          },
+          'issue',
+        );
+        b.dataset.instance = r.id;
+        return [
+          b,
+          supportName(c) + ' / ' + (c.sign > 0 ? '+' : '−') + 'XYZ'[c.axis],
+          gapText(c),
+          node('span', labels[keys.indexOf(c.state)], c.state === 'touch' ? '' : 'warn'),
+        ];
+      }),
+    );
+  }
+  body.append(
+    caption(
+      'Blender ' +
+        cal.blender +
+        ' · ' +
+        cal.build +
+        ' · 基准 ' +
+        cal.basis.slice(0, 12) +
+        ' · 仅为副本几何采样。现场尺寸、承载与安装均未验。',
+    ),
+  );
+}
+if (data.calibration) {
+  $('measurementLayer').hidden = false;
+  $('measurements').onchange = () => {
+    state.measurements = $('measurements').checked;
+    sync();
+  };
+  $('calibrate').hidden = false;
+  $('calibrate').onclick = () => calibrationView('opening');
+}
+
 let timer;
 async function health(which = 'status') {
   clearTimeout(timer);
   try {
     lastStatus = await fetch(which).then((r) => r.json());
     failures = lastStatus.failed;
+    updateCalibrationStatus();
     const n = Object.keys(failures).length;
     $('stale').hidden = !n;
     const b = $('health');
@@ -716,10 +1154,15 @@ async function health(which = 'status') {
     if (n) $('history').classList.add('warn');
     else $('history').classList.remove('warn');
   } catch {
+    lastStatus = {};
+    updateCalibrationStatus();
     $('health').textContent = '服务不可用 · 重试';
     $('health').disabled = false;
   }
-  timer = setTimeout(() => health(lastStatus.pending ? 'status' : 'refresh'), lastStatus.pending ? 900 : 6000);
+  timer = setTimeout(
+    () => health(lastStatus.pending ? 'status' : 'refresh'),
+    lastStatus.pending ? 900 : 6000,
+  );
 }
 $('health').onclick = () => {
   if (Object.keys(failures).length) $('history').click();

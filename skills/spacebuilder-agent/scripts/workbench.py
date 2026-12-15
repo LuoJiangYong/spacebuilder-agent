@@ -657,6 +657,10 @@ def main():
     review.add_argument('project', type=Path)
     review.add_argument('--output', type=Path, required=True)
     review.add_argument('--project-root', type=Path, required=True)
+    calibration = commands.add_parser('calibrate', help='Compare evaluated surfaces with a pinned review')
+    calibration.add_argument('base', type=Path)
+    for option in ('config', 'measured', 'project-root', 'output'):
+        calibration.add_argument('--'+option, type=Path, required=True)
     for name in ('check', 'serve'):
         child = commands.add_parser(name)
         child.add_argument('output', type=Path)
@@ -672,7 +676,11 @@ def main():
         child.add_argument('--project-root', type=Path, required=True)
     args = parser.parse_args()
     try:
-        if args.command == 'review':
+        if args.command == 'calibrate':
+            from space_calibration import build_calibration
+            snapshot = build_calibration(args.base, args.project_root, args.config, args.measured, args.output)
+            print(json.dumps(dict(snapshot_sha256=snapshot['snapshot_sha256'], files=len(snapshot['watch']))))
+        elif args.command == 'review':
             from project_review import build_review
             snapshot = build_review(args.project, args.project_root, args.output)
             print(json.dumps(dict(snapshot_sha256=snapshot['snapshot_sha256'], instances=len(snapshot['data']['rows']))))

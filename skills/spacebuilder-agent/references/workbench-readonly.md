@@ -26,6 +26,25 @@ python -B scripts/workbench.py review <输入.json> --project-root <根> --outpu
 
 汇总检查场景、归一化、Fit、摆放和派生包围范围，超过 1 厘米拒绝。此容差只用于浏览范围。原始模型、贴图、安装、用户采用及编辑能力分别取证。新目录不挂生产、编辑或交付写入服务，原单任务入口仍按下文接续。
 
+### 空间校准
+
+已有校准快照时直接重开，等待来源核对完成。通过「空间校准」查看控制点、结构截面与支撑面。柜体、卡座按历史资产单列，平面图层可开关校准标记。支撑面列表可回到原登记实例。来源失效后仅回看历史，先恢复匹配版本或另建记录。
+
+新测量限显式的同版米制 Z 向上工程、轴对齐 X 向门洞和柜体、沿 X/Y 负向靠近两直角窗框的卡座。用经核对的静态根及其子网格，排除外部约束、未纳入的驱动依赖和实例化几何。逐组临时求值会包含指定的隐藏结构件，不能代表当前视口显示。只在受控后台进程打开与整屋末批摘要一致的副本，用 Blender 自带 NumPy。入口如下。
+
+```text
+blender --background --factory-startup --disable-autoexec --disable-depsgraph-on-file-load <副本.blend> --python-exit-code 20 --python scripts/probe_installation.py -- <配置.json> <新测量.json>
+python -B scripts/workbench.py calibrate <原整屋目录> --project-root <共同根> --config <配置.json> --measured <新测量.json> --output <新整屋目录>
+```
+
+配置和测量都放在共同根内。配置由项目侧根据可核对的原件和实际命名显式整理，禁止按相似名字猜测安装关系。输入字段如下。
+
+- `calibration_version` 为 1，`review_sha256` 为原快照摘要，`model_sha256` 为末版原生文件摘要。用 `sources` 把图纸、转换与选段依据的根内相对路径映射到 SHA-256。`segments` 指向其中的线段数组，每项有 layer 和世界坐标 points。记录二维 origin、units_per_m、floor_to_floor。当前支持同一图层组的 WALL、WINDOW 和 DOOR 线，结构草稿须有 cad_origin 与 snap_tolerance_m。分段尺寸和轮廓仅在该坐标假设下成立。
+- `structure` 列出实际结构和简化支撑物名称。floor、finish、ceiling 分别引用楼板、饰面和顶板。wall_profiles 按原生名称映射墙草稿从零起的索引。glass 按草稿顺序列玻璃构件。比较平面轮廓点、墙顶三角形面积、标高、玻璃跨度；不自动修复内环或补底面。
+- `mounts` 覆盖全部登记实例 ID 以及独立的两个历史资产 ID。每项有 root、host、mode、axis（0/1/2）与 sign（向目标为 ±1）。台面开孔用 patches，逐点列出 [支撑件名,x,y]，首件与 host 一致。各站测搭接下表面对台面。其余取外侧 0.5 mm 带内的极点对支撑三角形，水平吊装只认目标底标高的实际命中。正值为留缝，负值为越面，数值重合阈值 0.01 mm。逐点结果保留在测量文件。局部接触仍需检查底脚、设计余量、碰撞和承载。
+- `opening` 给出 asset、门线 line 和两条侧墙 jambs 的线段索引，左右原生墙名 walls，柜内 X 探测值 seed，多个水平剖切 levels 和洞内 X 测站 stations。只计算采样截面的共同开口、过梁、与墙端的相对位置及保持原尺寸的对中预演。柜体、墙与饰面顶均按当前模型，现场门洞高度和启闭净空须另核。
+- `corner` 给出 asset 和两项 sides。每项列出 axis、host、采样标高 z 和递增 stations，分别量两翼实面与对应框面，任一侧缺交点停止。设计公差、真实结构和用户采用独立确认。
+
 本页快照仍是只读登记。需要真实实例调整时，按[有限编辑](instance-editing.md)用匹配任务/项目根的`--edit-store`及显式`--blender`启动；页面进入绑定任务的实例页，实际新源/变更/C3从完成版本回读。未给该入口时不打开Blender或开放写源，也不把原二维快照冒充新几何。
 
 已有模型预览或 Atlas 本地成果时，选配[质量与交付入口](preview-delivery.md)。交付包、审稿和采用记录按本任务来源回读。
