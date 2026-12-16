@@ -304,7 +304,7 @@ class Review:
             return send(200, body, 'application/json')
         ui = ASSETS/'workbench'
         if route in ('', 'review.js', 'review.css', 'space.js', 'library.js', 'library.css',
-                     'recheck.js', 'recheck.css'):
+                     'recheck.js', 'recheck.css', 'furniture.js', 'furniture.css'):
             path = ui/(route or 'review.html')
         elif route in ('vendor/build/three.module.js', 'vendor/build/three.core.js',
                        'vendor/examples/jsm/controls/OrbitControls.js',

@@ -71,6 +71,7 @@ function enlarge(key, title) {
 }
 import { projectLibrary } from './library.js';
 import { partReview } from './recheck.js';
+import { furnitureEditor } from './furniture.js';
 const check = (r) => r.checks.find((c) => c.id === 'shape');
 const status = (r) => check(r)?.status || (r.asset ? 'not_checked' : 'native');
 const states = { failed: '外形失败', not_checked: '外形未检查', passed: '外形通过', native: '原生单独登记' };
@@ -354,6 +355,7 @@ function inspect() {
     notice.after(note, button('查看部件复验与原位对照  ↗', () => recheck.open(r), 'issue'));
   }
   if (library) detail.append(button('查看素材与同类候选  ↗', () => library.open(r), 'issue'));
+  if (editor?.ids.includes(r.id)) detail.append(button('在副本中调整这件家具  ↗', () => editor.open(r), 'issue'));
   const pictures = box(node('h3', '图像依据'));
   function photo(key, title) {
     const n = button('', () => enlarge(key, title), 'picture');
@@ -1146,6 +1148,7 @@ if (data.calibration) {
   $('calibrate').onclick = () => calibrationView('opening');
 }
 
+const editor = await furnitureEditor(data, current);
 const library = data.library ? projectLibrary({data,modal,body,show,node,button,select,media,calibrationView}) : null;
 const recheck = data.recheck ? partReview({
   data, modal, show, node, button, picture, viewer: () => viewer,

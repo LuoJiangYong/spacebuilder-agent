@@ -27,11 +27,12 @@ function ground(layout, rows) {
   const contact = new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false });
   const shading = new T.Group(),
     plane = new T.PlaneGeometry(1, 1);
-  for (const {
+  for (const { id,
     bounds: [a, b],
   } of rows) {
     if (a[2] > 0.25) continue;
     const shade = new T.Mesh(plane, contact);
+    shade.name = id;
     shade.scale.set((b[0] - a[0]) * 1.65 + 0.25, (b[1] - a[1]) * 1.65 + 0.25, 1);
     shade.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, -0.003);
     shading.add(shade);
@@ -339,7 +340,7 @@ export function space(host, data, pick, save, failed, projectTags) {
       m.dispose();
     });
   }
-  async function load(progress) {
+  async function load(progress, originals = {}) {
     const pending = [...new Set(rows.map((r) => r.model))],
       total = pending.length,
       bad = [];
@@ -348,15 +349,19 @@ export function space(host, data, pick, save, failed, projectTags) {
       while (pending.length && !disposed) {
         const key = pending.shift();
         try {
-          const response = await fetch('media/' + key);
+          const response = await fetch(originals[key] ? 'furniture/model/' + originals[key] : 'media/' + key);
           if (!response.ok) throw Error('资源读取失败');
           const glb = await loader.parseAsync(await response.arrayBuffer(), '');
+          if (disposed) {
+            release(glb.scene);
+            return;
+          }
           glb.scene.traverse((o) => {
             if (o.isMesh) {
               o.castShadow = true;
               o.receiveShadow = true;
               if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals();
-              o.material.metalness = Math.min(o.material.metalness, 0.12);
+              if (!originals[key]) o.material.metalness = Math.min(o.material.metalness, 0.12);
               o.material.side = T.DoubleSide;
             }
           });
@@ -370,13 +375,13 @@ export function space(host, data, pick, save, failed, projectTags) {
             const child = glb.scene.clone();
             parent.add(child);
             parent.updateMatrixWorld(true);
-            const bounds = new T.Box3().setFromObject(parent);
+            const bounds = new T.Box3().setFromObject(parent, Boolean(originals[key]));
             const deviation = Math.max(
               ...[...bounds.min.toArray(), ...bounds.max.toArray()].map((x, i) =>
                 Math.abs(x - item.bounds.flat()[i]),
               ),
             );
-            if (!(deviation <= 0.01)) throw Error(item.id + ' 包围范围偏差 ' + deviation + ' m');
+            if (!(deviation <= (originals[key] ? 0.0001 : 0.01))) throw Error(item.id + ' 包围范围偏差 ' + deviation + ' m');
             child.traverse((o) => {
               if (o.isMesh) materials.set(o, o.material);
             });
@@ -407,9 +412,54 @@ export function space(host, data, pick, save, failed, projectTags) {
     controls.update();
     onChange();
   }
+  function pose(id, placement, tint) {
+    const parent = groups.get(id), item = parent.userData.row;
+    parent.matrix.copy(matrix(placement)).multiply(matrix(item.fit)).multiply(matrix(item.normalization))
+      .multiply(new T.Matrix4().makeRotationX(Math.PI / 2));
+    parent.updateMatrixWorld(true);
+    parent.traverse((mesh) => {
+      if (!mesh.isMesh) return;
+      const mat = materials.get(mesh);
+      mat.color.set(tint);
+      faded.get(mat)?.color.copy(mat.color);
+    });
+    const bounds = new T.Box3().setFromObject(parent);
+    item.bounds = [bounds.min.toArray(), bounds.max.toArray()];
+    const shade = shading.getObjectByName(id);
+    if (shade) {
+      const center = bounds.getCenter(new T.Vector3());
+      shade.position.set(center.x, center.y, -.003);
+    }
+    style();
+  }
+  function dragGround(begin) {
+    const plane = new T.Plane(new T.Vector3(0,0,1), 0);
+    const point = (e) => {
+      const r = canvas.getBoundingClientRect();
+      ray.setFromCamera(new T.Vector2(2*(e.clientX-r.left)/r.width-1, 1-2*(e.clientY-r.top)/r.height), cam);
+      return ray.ray.intersectPlane(plane, new T.Vector3());
+    };
+    let drag;
+    canvas.addEventListener('pointerdown', (e) => {
+      if (!e.shiftKey || e.button || drag) return;
+      const origin = point(e), move = begin();
+      if (!origin || !move) return;
+      e.stopImmediatePropagation();
+      down = null;
+      canvas.setPointerCapture(e.pointerId);
+      drag = { origin, move, id: e.pointerId };
+    }, true);
+    canvas.addEventListener('pointermove', (e) => {
+      if (drag?.id !== e.pointerId) return;
+      const p = point(e);
+      if (p) drag.move(p.x-drag.origin.x, p.y-drag.origin.y);
+    });
+    canvas.addEventListener('lostpointercapture', () => { drag = null; });
+  }
   function dispose() {
     if (disposed) return;
     disposed = true;
+    window.removeEventListener('pagehide', leave);
     observer.disconnect();
     controls?.dispose();
     const resources = new Set([...materials.values(), ...faded.values(), white]);
@@ -428,8 +478,9 @@ export function space(host, data, pick, save, failed, projectTags) {
     dispose();
     failed();
   });
-  window.addEventListener('pagehide', (e) => {
+  function leave(e) {
     if (!e.persisted) dispose();
-  });
-  return { update, load, zoom, compare, restore };
+  }
+  window.addEventListener('pagehide', leave);
+  return { update, load, zoom, compare, restore, pose, dragGround, dispose };
 }
