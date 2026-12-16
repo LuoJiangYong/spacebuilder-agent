@@ -1,5 +1,7 @@
 # 下游三维网站预览实施规划
 
+2026-12-15　沿[部件复核与修复](part-repair-plan.md)保留旧实例、原生根、交换模型和显示版本的映射。第 4 项仅在本地制作工作台对照，新旧模型使用同一试摆矩阵与相机。后续对外预览须重新核简化、身份、材质及采用范围，不带出私有诊断资料。
+
 2026-12-14　[整屋工作台](whole-project-review.md)提前消费 V0–V2 的实例定位、视角与图层。在受限本机服务展示私有审稿依据。V3–V5 方案、反馈与可分发内容继续按交付记录筛选，禁止直接把制作页打包给外部查看者。
 
 V0/V1 随 F4 实现，见[F4 记录](contracts/F4-roundtrip-review.md)。2026-11-16 有界 V2–V5 提供实际多视图、方案、预设导览、反馈和独立交付，并可打开 Atlas 本地成果，实测范围见[第 6 批记录](contracts/F7-A-W5-delivery-review.md)。本设计仍依[逐素材分析](workbench-web-reference-analysis-2026-10-29.md)、[主方案](skill-full-workflow-implementation-analysis-2026-10-28.md)和[任务工作台](task-workbench-implementation-plan.md)。

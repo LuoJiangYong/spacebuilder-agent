@@ -682,9 +682,11 @@ def main():
     calibration = commands.add_parser('calibrate', help='Compare evaluated surfaces with a pinned review')
     calibration.add_argument('base', type=Path)
     library = commands.add_parser('inventory', help='Build an evidence-bound project library')
-    library.add_argument('base', type=Path)
-    for option in ('config','project-root','output'):
-        library.add_argument('--'+option, type=Path, required=True)
+    recheck = commands.add_parser('recheck', help='Review a local patch against the original inventory')
+    for command in (library, recheck):
+        command.add_argument('base', type=Path)
+        for option in ('config', 'project-root', 'output'):
+            command.add_argument('--'+option, type=Path, required=True)
     for option in ('config', 'measured', 'project-root', 'output'):
         calibration.add_argument('--'+option, type=Path, required=True)
     for name in ('check', 'serve'):
@@ -703,7 +705,11 @@ def main():
         child.add_argument('--project-root', type=Path, required=True)
     args = parser.parse_args()
     try:
-        if args.command == 'inventory':
+        if args.command == 'recheck':
+            from part_review import build_recheck
+            snapshot = build_recheck(args.base, args.project_root, args.config, args.output)
+            print(json.dumps(dict(snapshot_sha256=snapshot['snapshot_sha256'], files=len(snapshot['watch']))))
+        elif args.command == 'inventory':
             from project_library import build_inventory
             snapshot = build_inventory(args.base,args.project_root,args.config,args.output)
             print(json.dumps(dict(snapshot_sha256=snapshot['snapshot_sha256'],items=len(snapshot['data']['library']['items']))))

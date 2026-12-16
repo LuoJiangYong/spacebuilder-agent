@@ -7,6 +7,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-izzJO1cU/dlG+yHCp23i151ZmPOE/QbSGzPOAsW3USo='; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="data:,"><link rel="stylesheet" href="review.css">
 <link rel="stylesheet" href="library.css">
+<link rel="stylesheet" href="recheck.css">
 <script type="importmap">{"imports":{"three":"./vendor/build/three.module.js"}}</script>
 <title>SpaceBuilder · 整屋工作台</title>
 </head>
@@ -17,6 +18,7 @@
  <div class="grow"></div>
  <button id="calibrate" hidden>空间校准</button>
  <button id="inventory" hidden>项目素材库</button>
+ <button id="recheck" hidden>修复复验</button>
  <button id="history" data-icon="stack">版本与来源</button>
  <button id="resume" data-icon="link">接续位置</button>
  <button id="prefs" data-icon="sun" title="显示设置" aria-label="显示设置"></button>
@@ -32,6 +34,7 @@
   <div id="viewport" tabindex="0" aria-label="三维空间，拖动旋转，滚轮缩放"></div>
   <svg id="plan" tabindex="0" role="group" aria-label="草稿平面，可选择登记实例" hidden></svg>
   <div id="labels"></div>
+  <div id="comparison" class="glass" hidden aria-label="原位复验"></div>
   <div class="bar glass" id="views">
    <button data-mode="plan" data-icon="plan">平面</button><button data-mode="iso" data-icon="cube">轴测</button>
    <button data-mode="perspective" data-icon="eye">透视</button><button data-mode="top" data-icon="top">俯视</button>

@@ -74,6 +74,21 @@ python -B scripts/workbench.py inventory <校准目录> --project-root <根> --c
 - archives 按不同于活动件的唯一键登记历史 file、sha、room、provider、inspection 以及 register 登记路径或 plan、c2、c3 三份路径。使用同版本的 inspect_asset 报告。当前一次盘点按唯一资产键绑定一个版本和房间，多实例合并。换版另建记录。
 - external 数组逐项给出 catalog_id、label、category、kind、style、provider、format、upstream、date、version、price、terms 和 HTTPS 的 url、terms_url。尚未取得的版本、价格和授权明确写待核。无需外部线索时使用空数组。
 
+### 修复复验
+
+从带复验记录的整屋快照点「修复复验」或在对应实例进入。先看原件和候选的同机位图，点图放大，切换角度核对。只补证的物件对照原件整体与局部。「原位对比」打开实际 GLB 对照，保留相机切换两版，可单件查看。未改件只有原位查看。切回平面、退出对照或重开后恢复轻量预览。保留原素材判断和采用状态。若来源异常先恢复原字节或另建快照。
+
+已备齐本地副本和[部件复核](review-and-scoring.md#部件复核)证据时，可从同一素材库建立派生页。用共同根下的新目录，按上文 check 和 serve 重开。
+
+```powershell
+python -B scripts/workbench.py recheck <素材库目录> --project-root <共同根> --config <复验目录/config.json> --output <新目录>
+```
+
+- 当前支持一个同批落地实例的局部修复，可同批带只补证和保护件。仅限项目有权复核的静态单网格。配置 version 为整数 1，operation 对应核对表 id。files 用复验目录内的相对路径映射实际 SHA-256。指定 plan、base、scene、before、saved 和 reopened 六个路径，分别为部件表、原生同版副本、新原生、改前、保存及独立重开报告。
+- 核对表保留 baseline 素材快照摘要、batch 原批次摘要、base_scene_sha256、mode 为 self、adoption 为 pending、criteria.scores 评分权重和门槛。assets 逐实例沿用原任务、来源、参考、检查、版本、归一化、适配、摆放、外包和支撑。parts 按 id、label、material、action 区分保护 protect、只看 inspect、表面 verify_surface 和材质 verify_finish。
+- 原生报告含 objects、protected_meshes、protected 摘要与 assets 逐件根、外包、三角面数、楼板采样。重开报告沿用保存结果，追加 reopened、operation、build、base、scene 和 glb 绑定。results 按非整件保护的实例 ID 登记 mode 为 repair 或 evidence、parent、sha、version、original、modified、findings、scores、reason、limit、views 和 labels。修复另附 model、comparison、patch 和 tests，核对父件、面数与接缝检查。图证按 asset、source、engine、samples 和 views 数组绑定，逐张提供 view、pose、aim、scale、file 和 sha。具体字段约束见 [part_review.py](../scripts/part_review.py)。
+- 只将明确指定的对照 GLB 副本和 PNG 加入本地浏览清单，单份上限 32 MiB，原生工程不开放下载。入口用于校验已有回执和比较，无法从报告推断现场状态或自动修复网格。
+
 ## 项目记录与来源
 
 需选择批次参考/3D生产方式、继承例外并保存中文准备交接时，读[项目路线草稿](batch-routes.md)。只有显式--route-store模式开放项目侧草稿写入；本页不带参数的F2-A入口继续只读，不写C1/C2/C3或模型。

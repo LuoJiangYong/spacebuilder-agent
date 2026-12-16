@@ -281,6 +281,64 @@ export function space(host, data, pick, save, failed, projectTags) {
     }
   });
   const loader = new GLTFLoader();
+  const previews = new Map();
+  let request = 0;
+  function restore(id) {
+    request++;
+    const parent = groups.get(id);
+    if (parent && previews.has(id) && !disposed) {
+      if (parent.children[0] !== previews.get(id)) release(parent.children[0]);
+      parent.clear().add(previews.get(id));
+      delete canvas.dataset.revision;
+      style();
+    }
+  }
+  // Keep the original instance, transform chain, camera and controls. Only swap its child.
+  async function compare(id, key) {
+    const token = ++request;
+    const parent = groups.get(id);
+    if (!parent || disposed) throw Error('三维实例尚未就绪');
+    const response = await fetch('media/' + key, { cache: 'no-store' });
+    if (!response.ok) throw Error('版本资源已变化');
+    const { scene: child } = await loader.parseAsync(await response.arrayBuffer(), '');
+    const probe = new T.Group();
+    probe.matrixAutoUpdate = false;
+    probe.matrix.copy(parent.matrix);
+    probe.add(child);
+    const bounds = new T.Box3().setFromObject(probe, true);
+    const target = parent.userData.row.bounds.flat();
+    const valid = [...bounds.min.toArray(), ...bounds.max.toArray()].every((x, i) => Math.abs(x-target[i]) <= .0001);
+    if (!valid || disposed || token !== request) {
+      release(child);
+      if (!valid) throw Error('原位外包不符');
+      return false;
+    }
+    child.traverse((mesh) => {
+      if (!mesh.isMesh) return;
+      mesh.castShadow = mesh.receiveShadow = true;
+      if (!mesh.geometry.attributes.normal) mesh.geometry.computeVertexNormals();
+      materials.set(mesh, mesh.material);
+    });
+    if (!previews.has(id)) previews.set(id, parent.children[0]);
+    const previous = parent.children[0];
+    parent.clear().add(child);
+    if (previous !== previews.get(id)) release(previous);
+    canvas.dataset.revision = key;
+    style();
+    return true;
+  }
+  function release(child) {
+    child.traverse((mesh) => {
+      if (!mesh.isMesh) return;
+      const m = materials.get(mesh) || mesh.material;
+      for (const texture of Object.values(m)) if (texture?.isTexture) texture.dispose();
+      faded.get(m)?.dispose();
+      faded.delete(m);
+      materials.delete(mesh);
+      mesh.geometry.dispose();
+      m.dispose();
+    });
+  }
   async function load(progress) {
     const pending = [...new Set(rows.map((r) => r.model))],
       total = pending.length,
@@ -363,6 +421,7 @@ export function space(host, data, pick, save, failed, projectTags) {
       for (const a of Object.values(v)) if (a?.isTexture) a.dispose();
       v.dispose();
     }
+    for (const child of previews.values()) child.traverse((o) => o.geometry?.dispose());
     renderer.dispose();
   }
   canvas.addEventListener('webglcontextlost', () => {
@@ -372,5 +431,5 @@ export function space(host, data, pick, save, failed, projectTags) {
   window.addEventListener('pagehide', (e) => {
     if (!e.persisted) dispose();
   });
-  return { update, load, zoom };
+  return { update, load, zoom, compare, restore };
 }

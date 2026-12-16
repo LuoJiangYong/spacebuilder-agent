@@ -303,7 +303,8 @@ class Review:
                 body = encoded(dict(pending=self.pending, failed=self.failed))
             return send(200, body, 'application/json')
         ui = ASSETS/'workbench'
-        if route in ('', 'review.js', 'review.css', 'space.js','library.js','library.css'):
+        if route in ('', 'review.js', 'review.css', 'space.js', 'library.js', 'library.css',
+                     'recheck.js', 'recheck.css'):
             path = ui/(route or 'review.html')
         elif route in ('vendor/build/three.module.js', 'vendor/build/three.core.js',
                        'vendor/examples/jsm/controls/OrbitControls.js',

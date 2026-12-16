@@ -70,6 +70,7 @@ function enlarge(key, title) {
   modal.className = 'wide';
 }
 import { projectLibrary } from './library.js';
+import { partReview } from './recheck.js';
 const check = (r) => r.checks.find((c) => c.id === 'shape');
 const status = (r) => check(r)?.status || (r.asset ? 'not_checked' : 'native');
 const states = { failed: '外形失败', not_checked: '外形未检查', passed: '外形通过', native: '原生单独登记' };
@@ -345,6 +346,12 @@ function inspect() {
         caption('模型距离 · 现场安装待验'),
       ),
     );
+  }
+  if (recheck?.has(r)) {
+    const result = data.recheck.items.find((item) => item.id === r.id);
+    const note = node('div', '', 'notice');
+    note.append(node('b', result.mode === 'repair' ? '本次复验 · 局部修复候选' : '本次复验 · 原件补证'), result.reason);
+    notice.after(note, button('查看部件复验与原位对照  ↗', () => recheck.open(r), 'issue'));
   }
   if (library) detail.append(button('查看素材与同类候选  ↗', () => library.open(r), 'issue'));
   const pictures = box(node('h3', '图像依据'));
@@ -734,6 +741,7 @@ for (const k of flags.slice(0, 6))
   };
 function sync(fit = false, restoring = false) {
   const flat = state.mode === 'plan';
+  recheck?.sync(flat || !state.objects ? null : state.id);
   $('planOptions').hidden = !flat;
   plan.toggleAttribute('hidden', !flat);
   $('threeOptions').hidden = $('viewport').hidden = flat;
@@ -1139,6 +1147,19 @@ if (data.calibration) {
 }
 
 const library = data.library ? projectLibrary({data,modal,body,show,node,button,select,media,calibrationView}) : null;
+const recheck = data.recheck ? partReview({
+  data, modal, show, node, button, picture, viewer: () => viewer,
+  locate(row) {
+    state.mode = 'perspective';
+    state.white = state.solo = false;
+    select(row);
+    if (innerWidth <= 1100) sidebar('Right', false);
+  },
+}) : null;
+if (recheck) {
+  $('recheck').hidden = false;
+  $('recheck').onclick = () => recheck.open(current());
+}
 if (library) {
   $('inventory').hidden=false;
   $('inventory').onclick=()=>library.open();
@@ -1149,6 +1170,7 @@ async function health(which = 'status') {
   try {
     lastStatus = await fetch(which).then((r) => r.json());
     failures = lastStatus.failed;
+    recheck?.health(lastStatus);
     updateCalibrationStatus();
     library?.health(lastStatus);
     const n = Object.keys(failures).length;
@@ -1164,6 +1186,7 @@ async function health(which = 'status') {
     else $('history').classList.remove('warn');
   } catch {
     lastStatus = {};
+    recheck?.health(lastStatus);
     library?.health(lastStatus);
     updateCalibrationStatus();
     $('health').textContent = '服务不可用 · 重试';
