@@ -44,7 +44,10 @@ function architecture(layout) {
     wall = [paint(0xfffefa), paint(0xe5e1d8)];
   const trim = paint(0x9fadae),
     glass = paint(0xb4d9e4, { transparent: true, opacity: 0.38, depthWrite: false });
-  for (const w of layout.walls) structure.add(solid(w.points, 1, wall, w.holes));
+  for (const w of layout.walls) {
+    const material = w.study ? [paint(0x39a989), paint(0x117260)] : wall;
+    structure.add(solid(w.points, 1, material, w.holes));
+  }
   for (const [[x, y], [u, v]] of layout.glass) {
     const frame = new T.Group(),
       length = Math.hypot(u - x, v - y);
@@ -456,6 +459,14 @@ export function space(host, data, pick, save, failed, projectTags) {
     });
     canvas.addEventListener('lostpointercapture', () => { drag = null; });
   }
+  function setProfile(index, points) {
+    const mesh = structure.children[index];
+    if (!layout.walls[index].study) throw Error('墙段未参与试改');
+    mesh.geometry.dispose();
+    mesh.geometry = solid(points, 1, mesh.material).geometry;
+    renderer.shadowMap.needsUpdate = true;
+    render();
+  }
   function dispose() {
     if (disposed) return;
     disposed = true;
@@ -482,5 +493,5 @@ export function space(host, data, pick, save, failed, projectTags) {
     if (!e.persisted) dispose();
   }
   window.addEventListener('pagehide', leave);
-  return { update, load, zoom, compare, restore, pose, dragGround, dispose };
+  return { update, load, zoom, compare, restore, pose, dragGround, setProfile, dispose };
 }

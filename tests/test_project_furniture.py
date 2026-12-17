@@ -11,7 +11,8 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'skills/spacebuilder-agent/scripts'))
 from project_furniture import (Furniture, NEUTRAL, check_space, digest, encoded, exchange, linear,
-                               target, writer_lock)
+                               target)
+from scene_edit import writer_lock
 
 
 def matrix():

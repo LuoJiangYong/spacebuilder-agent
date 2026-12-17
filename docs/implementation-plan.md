@@ -1,7 +1,7 @@
 # spacebuilder agent — 开发实施规划
 
 日期：2026-09-15
-当前接续（2026-12-16）　[新顺序第 5 项](stepwise-implementation-plan-2026-10-29.md#18-整屋工作台与后续顺序)沿用 189 原件的同版副本，见[家具调整往返](contracts/furniture-review.md)。保留[第 4 项修复与补证](contracts/part-repair-review.md)独立入口。第 6 项未启动。现场、采用、安装及发布另核。
+当前接续（2026-12-17）　[新顺序第 6 项](stepwise-implementation-plan-2026-10-29.md#18-整屋工作台与后续顺序)沿用 189 原件同版副本，见[受控结构修改与开口联动](contracts/opening-review.md)。[家具调整](contracts/furniture-review.md)和[部件复验](contracts/part-repair-review.md)保持独立。第 7 项未启动。现场、采用、日常安装及发布另核。
 依赖：../AGENTS.md、../CONSTITUTION.md、decisions/ADR-001-spatialforge-skill.md。
 
 ## 当前执行顺序：首版工作流优先

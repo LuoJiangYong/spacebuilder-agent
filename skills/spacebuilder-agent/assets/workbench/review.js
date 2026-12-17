@@ -72,6 +72,7 @@ function enlarge(key, title) {
 import { projectLibrary } from './library.js';
 import { partReview } from './recheck.js';
 import { furnitureEditor } from './furniture.js';
+import { openingStudy } from './opening.js';
 const check = (r) => r.checks.find((c) => c.id === 'shape');
 const status = (r) => check(r)?.status || (r.asset ? 'not_checked' : 'native');
 const states = { failed: '外形失败', not_checked: '外形未检查', passed: '外形通过', native: '原生单独登记' };
@@ -1149,6 +1150,7 @@ if (data.calibration) {
 }
 
 const editor = await furnitureEditor(data, current);
+if (data.calibration) openingStudy(data);
 const library = data.library ? projectLibrary({data,modal,body,show,node,button,select,media,calibrationView}) : null;
 const recheck = data.recheck ? partReview({
   data, modal, show, node, button, picture, viewer: () => viewer,
