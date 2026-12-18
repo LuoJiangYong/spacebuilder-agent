@@ -6,6 +6,8 @@ F0源码修订增加全流程/双路由、批次/例外、协作/标准/评分�
 
 ## 运行环境
 
+[整屋单件独立预览](preview-delivery.md#整屋单件独立预览与反馈)的接收端使用 Python 3.11 或更新版的标准库和支持 WebGL 2 的现代浏览器。仅制作端使用工作台依赖和[锁定的 Blender](../assets/blender-lock.json)。预览包与工作台候选包分开保存。
+
 有限家具实例编辑和V0/V1浏览见[实例往返](instance-editing.md)：需要实际Blender、绑定C1/C2/C3的原生模型及WebGL浏览器。依赖Three.js 0.180.0和MIT许可已本地随包，无需CDN、云账户或运行Skill重装；只读快照默认不开放源应用。
 
 进阶[本地预览与质量交付](preview-delivery.md)使用同一 Three.js 版本。Atlas SPZ 使用随包的 Spark 2.4.0（MIT），终端只需普通 Python 和现有契约依赖。原生派生和反馈应用使用显式 Blender 路径。可选 Atlas CLI 检测与首次使用指南见工作台质量与交付。

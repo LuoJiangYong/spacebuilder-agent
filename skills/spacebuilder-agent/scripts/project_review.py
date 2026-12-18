@@ -311,8 +311,10 @@ class Review:
         ui = ASSETS/'workbench'
         if route in ('', 'review.js', 'review.css', 'space.js', 'library.js', 'library.css',
                      'recheck.js', 'recheck.css', 'furniture.js', 'furniture.css', 'opening.js', 'opening.css',
-                     'compare.js', 'compare.css'):
+                     'compare.js', 'compare.css', 'preview.js', 'preview.css'):
             path = ui/(route or 'review.html')
+        elif route == 'object-view.js':
+            path = ASSETS/'delivery'/route
         elif route in ('vendor/build/three.module.js', 'vendor/build/three.core.js',
                        'vendor/examples/jsm/controls/OrbitControls.js',
                        'vendor/examples/jsm/loaders/GLTFLoader.js',

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-izzJO1cU/dlG+yHCp23i151ZmPOE/QbSGzPOAsW3USo='; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,"><link rel="stylesheet" href="object.css">
+<script type="importmap">{"imports":{"three":"./vendor/build/three.module.js"}}</script>
+<title>单件预览 · SpaceBuilder</title>
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true"><path d="M18 2 33 10 18 18 3 10Z M3 14 16 21 16 34 3 27Z M20 21 33 14 33 27 20 34Z" fill="currentColor"/></svg>SpaceBuilder</div>
+  <span>单件预览</span><span id="tag">正在核对版本</span>
+</header>
+<main>
+  <section class="scene" aria-label="模型查看">
+    <div class="caption"><h1 id="name">正在打开模型</h1><div id="revision"></div></div>
+    <div id="screen"></div>
+    <div class="tools"><div id="pose"><button id="home">初始视角</button><button id="angle" hidden>反馈视角</button></div>
+      <span>拖动旋转 · 滚轮或双指缩放</span></div>
+  </section>
+  <section class="panel" aria-label="提出色调建议">
+    <h2>对照色调</h2>
+    <div class="choices"><button id="before" hidden>上一版</button><button id="current">当前版</button><button id="trial">我的建议</button></div>
+    <p id="showing"></p>
+    <hr>
+    <h2>试试其他颜色</h2>
+    <p>色调与原贴图相乘，保留纹理与明暗。选择白色可查看原贴图。</p>
+    <div id="swatches"></div>
+    <label>自选色调 <output id="value"></output><input id="tint" type="color"></label>
+    <button class="primary" id="download" disabled>下载反馈文件</button>
+    <p id="notice" role="status">正在核对模型与贴图…</p>
+    <button id="retry" hidden>重新读取</button>
+  </section>
+</main>
+<footer>本机查看 · 不联网提交建议　<span>实时预览仅供选色，实际材质与安装另核。</span></footer>
+<script type="module" src="object.js"></script>
+</body></html>

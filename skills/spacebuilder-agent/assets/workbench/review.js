@@ -74,6 +74,7 @@ import { partReview } from './recheck.js';
 import { furnitureEditor } from './furniture.js';
 import { openingStudy } from './opening.js';
 import { comparison } from './compare.js';
+import { objectPreview } from './preview.js';
 const check = (r) => r.checks.find((c) => c.id === 'shape');
 const status = (r) => check(r)?.status || (r.asset ? 'not_checked' : 'native');
 const states = { failed: '外形失败', not_checked: '外形未检查', passed: '外形通过', native: '原生单独登记' };
@@ -123,7 +124,7 @@ function persist() {
   saveTimer = setTimeout(() => {
     const packed = { revision, state, camera: frame, view: planBox };
     const text = JSON.stringify(packed);
-    history.replaceState(null, '', '#' + encodeURIComponent(text));
+    if (location.hash !== '#preview') history.replaceState(null, '', '#' + encodeURIComponent(text));
     try {
       localStorage.setItem('spacebuilder.review.' + revision, text);
     } catch {}
@@ -157,9 +158,10 @@ try {
   locationCode = localStorage.getItem('spacebuilder.review.' + revision);
 } catch {}
 const openComparison = location.hash === '#compare';
-if ((!openComparison && location.hash) || locationCode)
+const openPreview = location.hash === '#preview';
+if ((!openComparison && !openPreview && location.hash) || locationCode)
   try {
-    restore(!openComparison && location.hash ? decodeURIComponent(location.hash.slice(1)) : locationCode);
+    restore(!openComparison && !openPreview && location.hash ? decodeURIComponent(location.hash.slice(1)) : locationCode);
   } catch {
     show('无法恢复', node('p', '位置属于其他版本或数据无效，已打开当前整屋。'));
   }
@@ -1154,6 +1156,7 @@ if (data.calibration) {
 const editor = await furnitureEditor(data, current);
 if (data.calibration) openingStudy(data);
 const compare = comparison(data, openComparison);
+objectPreview(data, row => select(row, '', false), openPreview);
 const library = data.library ? projectLibrary({data,modal,body,show,node,button,select,media,calibrationView}) : null;
 const recheck = data.recheck ? partReview({
   data, modal, show, node, button, picture, viewer: () => viewer,

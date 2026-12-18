@@ -281,18 +281,24 @@ def build(project_file, root, output):
 
 def make_server(output, root, port=0, *, route_store=None, edit_store=None, blender=None, production_run=None,
                 wall_store=None, delivery_root=None, library_store=None, furniture_store=None, opening_store=None,
-                comparison=None):
+                comparison=None, preview_store=None):
     root = Path(root).resolve()
     review = None
     if (Path(output)/'review.json').exists():
         from project_review import Review, load_review
-        if any((route_store, edit_store, blender and not (furniture_store or opening_store),
+        if any((route_store, edit_store, blender and not (furniture_store or opening_store or preview_store),
                 production_run, wall_store, delivery_root)):
             raise ValueError('Unsupported project review mode')
         snapshot = load_review(output)
         review = Review(snapshot, root)
     else:
         snapshot = load_snapshot(output)
+    preview = None
+    if preview_store is not None:
+        from project_preview import ObjectPreview
+        if not review or not blender or any((comparison, furniture_store, opening_store, library_store)):
+            raise ValueError('Object preview requires a dedicated trial copy and Blender')
+        preview = ObjectPreview(review, preview_store, blender)
     if comparison is not None:
         from project_comparison import Comparison
         if not review or any((library_store, furniture_store, opening_store, blender)):
@@ -501,6 +507,10 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
                 prefix = '/' + token + '/'
                 if not self.path.startswith(prefix):
                     return self.respond(404)
+                if self.path == prefix+'preview' or self.path.startswith(prefix+'preview/'):
+                    if preview:
+                        return preview.get(self.path[len(prefix):], self.respond)
+                    return self.respond(200, encoded(None), 'application/json') if self.path == prefix+'preview' else self.respond(404)
                 if self.path == prefix+'comparison' or self.path.startswith(prefix+'comparison/'):
                     if comparison:
                         return comparison.get(self.path[len(prefix):], self.respond)
@@ -595,7 +605,8 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
 
         def do_POST(self):
             if review:
-                editing = {'/'+token+'/furniture': furniture, '/'+token+'/opening': opening}.get(self.path)
+                editing = {'/'+token+'/furniture': furniture, '/'+token+'/opening': opening,
+                           '/'+token+'/preview': preview}.get(self.path)
                 if not editing and (not choices or self.path != '/' + token + '/library/choices'):
                     return self.respond(405)
                 if editing and (not self.headers.get('Origin') or self.headers.get('Transfer-Encoding')):
@@ -612,7 +623,7 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
                     return self.respond(200,encoded(choices.save(payload)),'application/json')
                 except ValueError as error:
                     return self.respond(409, encoded(dict(error=str(error))) if editing else b'', 'application/json')
-                except (OSError, KeyError, TypeError, AttributeError, IndexError, RecursionError):
+                except (OSError, KeyError, TypeError, AttributeError, IndexError, RecursionError, OverflowError):
                     return self.respond(409)
             if deliveries is not None and self.path.startswith(delivery_prefix) and self.path[len(delivery_prefix):] in (
                     'publish','decision','import','room-reference'):
@@ -724,6 +735,13 @@ def main():
     review.add_argument('project', type=Path)
     review.add_argument('--output', type=Path, required=True)
     review.add_argument('--project-root', type=Path, required=True)
+    preview = commands.add_parser('prepare-preview', help='Fork one pinned furniture trial for local feedback')
+    preview.add_argument('snapshot', type=Path)
+    for option in ('project-root', 'comparison', 'output', 'blender'):
+        preview.add_argument('--'+option, type=Path, required=True)
+    preview.add_argument('--instance', required=True)
+    preview.add_argument('--label', required=True)
+    preview.add_argument('--purpose', choices=('test','review'), required=True)
     calibration = commands.add_parser('calibrate', help='Compare evaluated surfaces with a pinned review')
     calibration.add_argument('base', type=Path)
     library = commands.add_parser('inventory', help='Build an evidence-bound project library')
@@ -742,6 +760,7 @@ def main():
             child.add_argument('--route-store',type=Path)
             child.add_argument('--library-store',type=Path)
             child.add_argument('--furniture-store',type=Path)
+            child.add_argument('--preview-store',type=Path)
             child.add_argument('--opening-store',type=Path)
             child.add_argument('--comparison',type=Path)
             child.add_argument('--edit-store',type=Path)
@@ -753,7 +772,12 @@ def main():
         child.add_argument('--project-root', type=Path, required=True)
     args = parser.parse_args()
     try:
-        if args.command == 'recheck':
+        if args.command == 'prepare-preview':
+            from project_preview import prepare_preview
+            item = prepare_preview(args.snapshot, args.project_root, args.comparison, args.instance,
+                                   args.label, args.purpose == 'test', args.output, args.blender)
+            print(json.dumps(item, ensure_ascii=False))
+        elif args.command == 'recheck':
             from part_review import build_recheck
             snapshot = build_recheck(args.base, args.project_root, args.config, args.output)
             print(json.dumps(dict(snapshot_sha256=snapshot['snapshot_sha256'], files=len(snapshot['watch']))))
@@ -785,8 +809,9 @@ def main():
             server = make_server(args.output, args.project_root, args.port, route_store=args.route_store, edit_store=args.edit_store,
                                  blender=args.blender, production_run=args.production_run, wall_store=args.wall_store,
                                  delivery_root=args.delivery_root,library_store=args.library_store,
-                                 furniture_store=args.furniture_store, opening_store=args.opening_store, comparison=args.comparison)
-            mode = ('comparison' if args.comparison else 'opening_study' if args.opening_store else 'furniture' if args.furniture_store else 'library_notes' if args.library_store else 'wall_edit' if args.wall_store else 'production_readback' if args.production_run else 'instance_edit' if args.edit_store
+                                 furniture_store=args.furniture_store, opening_store=args.opening_store,
+                                 comparison=args.comparison, preview_store=args.preview_store)
+            mode = ('object_preview' if args.preview_store else 'comparison' if args.comparison else 'opening_study' if args.opening_store else 'furniture' if args.furniture_store else 'library_notes' if args.library_store else 'wall_edit' if args.wall_store else 'production_readback' if args.production_run else 'instance_edit' if args.edit_store
                     else 'route_preparation' if args.route_store else 'read_only')
             print(json.dumps(dict(url=server.workbench_url, mode=mode, stop='Ctrl+C')), flush=True)
             try:

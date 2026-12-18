@@ -1,0 +1,59 @@
+:root { color:#233933; background:#f3f4f0; font:15px/1.65 "Segoe UI","Microsoft YaHei UI",sans-serif; --green:#006453; --edge:#dce1dc }
+* { box-sizing:border-box }
+[hidden] { display:none !important }
+body { margin:auto; max-width:1740px; padding:0 3.6vw }
+header,.brand,.tools,#pose,#swatches,.choices,label { display:flex; align-items:center; gap:10px }
+header { height:83px; gap:22px; color:#566863 }
+.brand { font-size:20px; font-weight:700; letter-spacing:-.55px; color:var(--green) }
+#tag { margin-left:auto; color:#8d511b; background:#fff3df; padding:5px 14px; border-radius:20px; font-size:13px }
+main { display:grid; grid-template-columns:minmax(0,1fr) clamp(320px,27vw,404px); border:1px solid var(--edge); border-radius:21px; overflow:hidden; background:white; min-height:calc(100dvh - 153px) }
+.scene { display:grid; position:relative; place-items:center; background:radial-gradient(ellipse at 52% 35%,#fffeff,#e4e8e4); min-width:0; min-height:520px }
+.caption,.tools { position:absolute; left:4.4%; z-index:1 }
+.caption { top:5%; pointer-events:none }
+h1,h2,p { margin:0 }
+h1 { font-size:clamp(21px,2.05vw,32px); margin-bottom:2px; letter-spacing:.02em }
+h2 { font-size:18px; font-weight:650 }
+#revision,#value { font:14px/1.6 Consolas,monospace; color:#5d6d68 }
+#screen { width:min(100%,calc((100dvh - 166px)*1.33333)); min-width:min(650px,100%); aspect-ratio:4/3 }
+canvas { display:block; width:100%; height:100%; cursor:grab; touch-action:none }
+canvas:active { cursor:grabbing }
+.tools { bottom:4%; right:4.4%; justify-content:space-between; font-size:13px; color:#536760; flex-wrap:wrap }
+.panel { padding:clamp(24px,2.3vw,38px); align-self:center }
+.choices { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; padding:4px; border-radius:11px; background:#eff2ef; margin:16px 0 10px; gap:0 }
+button { font:inherit; font-size:14px; cursor:pointer; border-radius:9px; border:1px solid var(--edge); background:#ffffffdf; color:inherit; padding:9px 15px }
+button:hover { border-color:var(--green); color:var(--green) }
+button:focus-visible, input:focus-visible { outline:3px solid #328975 }
+.choices button { border:0; padding:8px 0; background:none }
+.choices button[aria-pressed=true] { background:white; color:var(--green); font-weight:bold; box-shadow:0 1px 5px #1a30151a }
+p,footer { color:#60706b; font-size:14px }
+p { margin-top:9px }
+#showing { font-size:13px; overflow-wrap:anywhere }
+hr { border:0; border-top:1px solid var(--edge); margin:26px 0 }
+#swatches { margin:20px 0 17px; justify-content:space-between }
+#swatches button { height:36px; width:36px; padding:0; border-radius:50%; border:1px solid #0001 }
+#swatches button[aria-pressed=true] { outline:2px solid var(--green); outline-offset:3px }
+label { border:1px solid var(--edge); padding:10px 14px; border-radius:9px; font-size:14px }
+output { margin-left:auto }
+input { border:none; background:none; cursor:pointer; width:38px; padding:0; height:32px }
+.primary { width:100%; font-size:16px; padding:12px; margin-top:25px; color:white; background:var(--green); border:0 }
+.primary:hover { color:white; background:#004b3f }
+button:disabled { cursor:default; opacity:.48 }
+#notice { min-height:50px }
+footer { padding:19px 0 }
+footer span { float:right }
+@media(max-width:850px) {
+  body { padding:0 14px }
+  header { height:65px; gap:8px }
+  .brand { font-size:17px }
+  header>span:first-of-type,.tools>span { display:none }
+  main { display:block }
+  .scene { min-height:0; padding:48px 0 32px }
+  #screen { width:100%; min-width:0 }
+  .tools { bottom:12px }
+  .tools button { padding:5px 10px }
+  .panel { padding:20px }
+  footer span { float:none; display:block }
+  #tag { font-size:12px; padding:4px 9px }
+  #swatches button { width:32px; height:32px }
+}
+@media(prefers-contrast:more) { :root { --edge:#41554e } p,footer { color:#243b35 } }

@@ -76,19 +76,21 @@ class ProjectChanges(VerifiedFiles):
     def history(self):
         return read_history(self.folder, self.base)
 
-    def state(self):
-        head, events, stack, draft = self.history()
-        current = stack[-1] if stack else None
-        if current:
-            self.verify(stack, inputs=False, cached=True)
+    def busy(self):
         lock = self.folder/'writer.lock'
         try:
             owner = lock.read_text(encoding='utf-8')
         except FileNotFoundError:
             owner = None
-        busy = owner is not None and (not owner.isdigit() or process_alive(int(owner)))
+        return owner is not None and (not owner.isdigit() or process_alive(int(owner)))
+
+    def state(self):
+        head, events, stack, draft = self.history()
+        current = stack[-1] if stack else None
+        if current:
+            self.verify(stack, inputs=False, cached=True)
         return dict(head=head, ids=list(self.rows), draft=draft, current=current,
-                    busy=busy, base=self.original,
+                    busy=self.busy(), base=self.original,
                     changes={item['id']: item for item in stack},
                     history=[dict(action=e['command']['action'], operation=e['command']['operation'],
                                   result=e.get('result')) for e in events if e['command']['action'] in ('apply','undo')])
@@ -109,7 +111,7 @@ class ProjectChanges(VerifiedFiles):
         require(self.matches(path, current['model'], cached), '当前工程已被修改，请保留现场并重新核对')
         return path
 
-    def save(self, command):
+    def save(self, command, *, feedback=None):
         require(isinstance(command, dict), '需要单个调整请求')
         action = command.get('action')
         keys = {'operation', 'action', 'head'} | ({'id', 'values'} if action == 'draft' else set())
@@ -120,7 +122,8 @@ class ProjectChanges(VerifiedFiles):
             head, events, stack, draft = self.history()
             for event in events:
                 if event['command']['operation'] == command['operation']:
-                    require(encoded(event['command']) == encoded(command), '操作号已用于其他调整')
+                    require(encoded(event['command']) == encoded(command)
+                            and encoded(event.get('feedback')) == encoded(feedback), '操作号已用于其他调整')
                     break
             else:
                 require(command['head'] == head, '版本已变化，请重开后核对')
@@ -141,6 +144,9 @@ class ProjectChanges(VerifiedFiles):
                     if action == 'apply':
                         result = self.apply(stack, draft)
                 event = dict(command=command, result=result)
+                if feedback is not None:
+                    require(action == 'draft', '反馈只能附在单件草稿')
+                    event['feedback'] = feedback
                 require(not self.review.failed and digest(read_json(local(self.directory, 'binding.json'))) == self.base,
                         '写入期间来源或绑定有变化')
                 require(self.history()[0] == head, '写入期间版本已变化')
