@@ -10,13 +10,14 @@
   <title>Spacebuilder · 静帧交付</title>
 </head>
 <body class="world stills">
-  <header><div class="brand">Spacebuilder <span>静帧交付</span></div><button id="reload">重新读取</button></header>
+  <header><div class="brand">SpaceBuilder <span>静帧交付</span></div><span id="origin" hidden></span><a id="home" href="../" hidden>返回整屋</a><button id="reload">重新读取</button></header>
   <main>
     <aside class="directory">
       <h1 id="project">正在读取实际成果</h1><p id="revision"></p>
       <p id="status" role="status" aria-live="polite">加载中</p>
       <label>机位 <select id="view"></select></label>
       <p id="stage"></p>
+      <nav id="frames" aria-label="选择机位" hidden></nav>
     </aside>
     <section class="workspace" aria-label="实际静帧">
       <div class="toolbar"><label>成果 <select id="role"></select></label><a id="file" download hidden>下载图像</a></div>
@@ -27,6 +28,7 @@
       <dl id="camera"></dl>
       <h2>分层核对</h2>
       <dl id="quality"></dl>
+      <div id="subjects" hidden></div>
     </aside>
   </main>
   <script type="module" src="stills.js"></script>

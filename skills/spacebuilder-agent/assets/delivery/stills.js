@@ -1,7 +1,7 @@
 import {byId as $, manifest, memoryArea, status} from './common.js';
 
 const roles = {diagnostic:'构图诊断图',sample:'低成本样张',final:'正式静帧'};
-const stages = {pending:'待诊断',sampled:'已有样张',cropped:'主体超出画幅',
+const stages = {pending:'待诊断',sampled:'已有样张',cropped:'主体超出画幅',obstructed:'主体被遮挡或过小',
   rendered:'已出图，复渲待验',reproduced:'已出图，复渲像素一致'};
 
 function details(target, fields) {
@@ -12,16 +12,106 @@ function details(target, fields) {
   }
 }
 
+function sourceBadge() {
+  const badge=$('origin');
+  async function refresh() {
+    clearTimeout(refresh.timer);
+    try {
+      const response=await fetch('state',{cache:'no-store'});
+      if(!response.ok) throw Error();
+      const value=await response.json();
+      badge.dataset.state=value;
+      badge.textContent=({checking:'正在核对整屋来源',current:'来源一致',history:'历史图 · 来源已变或不可用'})[value];
+      if(value==='checking') refresh.timer=setTimeout(refresh,1800);
+    } catch {
+      badge.dataset.state='history';
+      badge.textContent='来源暂时无法核对';
+    }
+  }
+  refresh();
+  window.addEventListener('focus',refresh);
+}
+
+function setupGallery(data,select) {
+  const producer=data.presentation==='project';
+  document.body.classList.add('photo',data.presentation);
+  document.title=data.label+' · SpaceBuilder';
+  $('revision').textContent=(data.test?'测试版':'待核版')+' · 未采用\n'+data.version;
+  $('home').hidden=!producer;
+  $('origin').hidden=false;
+  $('origin').textContent=producer?'正在核对整屋来源':'仅供本地审阅';
+  if(producer) sourceBadge();
+  else {
+    $('role').parentElement.hidden=true;
+    document.querySelector('.inspector h2').textContent='交付信息';
+  }
+  const frames=$('frames');
+  frames.hidden=false;
+  frames.replaceChildren(...data.views.map((view,i)=>{
+    const button=document.createElement('button'),thumb=document.createElement('img'),text=document.createElement('span');
+    const best=view.files.final??view.files.sample??view.files.diagnostic;
+    thumb.alt='';
+    thumb.src=best.ref;
+    thumb.onerror=()=>{thumb.hidden=true;};
+    text.textContent=String(i+1).padStart(2,'0')+'　'+view.label;
+    button.type='button';button.dataset.id=view.id;
+    button.append(thumb,text);
+    button.onclick=()=>{select.value=view.id;select.onchange();};
+    return button;
+  }));
+}
+
+function describe(data,current,file) {
+  for(const button of $('frames').children) {
+    button.setAttribute('aria-pressed',String(button.dataset.id===current.id));
+    if(button.dataset.id===current.id && button.parentElement.clientHeight)
+      button.scrollIntoView({block:'nearest',inline:'nearest'});
+  }
+  const camera=[['镜头',current.lens_mm+' mm'],['画幅',file.width+' × '+file.height+' px']];
+  const info=[];
+  if(data.presentation==='project') {
+    camera.push(['眼点（米）',current.eye.join(' / ')],['目标（米）',current.target.join(' / ')],
+      ['布光',data.recipe.lights.length+' 盏区域灯 · 世界强度 '+data.recipe.world_strength],
+      ['渲染',data.settings.engine+' · '+data.settings.device+' · '+data.settings.transform]);
+    const frame=current.framing, area=frame.visibility.pixels;
+    info.push(['构图',frame.status==='passed'?'主体入画，遮挡请看样张':stages[frame.status]],
+      ['范围','画幅外省略 '+frame.excluded_count+' 个网格 · 贴图上限 '+data.settings.texture_limit+' px']);
+    for(const key of current.subjects) {
+      const contact=data.checks.contacts.find(c=>c.instance_id===key);
+      const name=current.visible.find(r=>r.id===key)?.label??'未见主体';
+      const ratio=100*(frame.visibility.hits[key]??0)/area;
+      info.push([name,ratio.toFixed(1)+'% 画幅 · '+contact.samples+' 点接触 · 最大差 '+(contact.offset*1000).toFixed(4)+' mm']);
+    }
+    const areaLinks=$('subjects');
+    areaLinks.hidden=false;
+    const title=document.createElement('h2');
+    title.textContent='回到底版登记';
+    areaLinks.replaceChildren(title);
+    for (const item of current.visible) {
+      const link=document.createElement('a');
+      link.textContent=item.label+(item.support==='touch'?'':' · 支撑待核');
+      link.href='../#still-subject='+encodeURIComponent(item.id);
+      areaLinks.append(link);
+    }
+    if(data.failures.length) info.push(['旧尝试','已保留 '+data.failures.length+' 次失败记录']);
+  } else {
+    camera.push(['输出','Blender Cycles · '+file.samples+' 采样'],['复渲','独立进程像素一致']);
+    info.push(['用途','核对构图、试色与空间关系。局部接触与现场安装另核。'],['文件摘要',file.sha256]);
+  }
+  details('camera',camera);details('quality',info);
+}
+
 async function start() {
   const data=await manifest();
   if(data.kind!=='stills') throw Error('交付类型不匹配');
   $('project').textContent=data.label;
-  $('revision').textContent=data.plan_ref.scene_revision+' · '+data.source.version.slice(0,16);
-  const store=memoryArea('spacebuilder-stills:'+JSON.stringify([data.source,data.label,data.recipe]));
+  if(!data.presentation) $('revision').textContent=data.plan_ref.scene_revision+' · '+data.source.version.slice(0,16);
+  const store=memoryArea('spacebuilder-stills:'+JSON.stringify([data.source??data.version,data.label,data.recipe]));
   const previous=store.read();
   const select=$('view'), role=$('role'), image=$('image'), figure=$('figure'), link=$('file');
   let current, generation=0;
   select.replaceChildren(...data.views.map(view=>new Option(view.label,view.id)));
+  if(data.presentation) setupGallery(data,select);
   const preferred=data.views.find(view=>view.id===previous?.view)??data.views.find(view=>view.files.final)??data.views[0];
   select.value=preferred.id;
   function show() {
@@ -29,6 +119,8 @@ async function start() {
     const file=current.files[role.value];
     figure.hidden=true;link.hidden=true;
     $('stage').textContent=stages[current.status];
+    if(data.presentation) describe(data,current,file);
+    else {
     const settings=data.settings;
     details('camera',[['镜头',current.lens_mm+' mm'],
       ['机位（m）',current.eye.join(', ')],['目标（m）',current.target.join(', ')],
@@ -40,6 +132,7 @@ async function start() {
     for (const check of data.checks.contacts) measurements.push([check.instance_id,
       check.status==='passed'?check.samples+' 点接触样本 · '+(check.offset*1000).toFixed(5)+' mm':'待核']);
     details('quality',measurements);
+    }
     if(!file){status('这个机位尚无实际图像。');return;}
     status('正在读取 '+roles[role.value]+'…');
     store.write({view:current.id,role:role.value});
@@ -52,7 +145,9 @@ async function start() {
       image.alt=current.label+' · '+roles[role.value];
       image.src=next.src;
       link.href=file.ref;link.hidden=false;figure.hidden=false;
-      $('caption').textContent=`${file.width} × ${file.height} · ${file.samples} samples · ${file.seconds} 秒`;
+      $('caption').textContent=data.presentation ?
+        `${current.label}　/　${file.width} × ${file.height}　·　${file.samples} 采样` :
+        `${file.width} × ${file.height} · ${file.samples} samples · ${file.seconds} 秒`;
       status('已读取 '+roles[role.value]);
     };
     next.onerror=()=>{if(index===generation)status('实际图像无法读取，可选择其他已归档成果。',true);};
@@ -63,7 +158,7 @@ async function start() {
     const available=Object.keys(roles).filter(name=>current.files[name]);
     role.replaceChildren(...available.map(name=>new Option(roles[name],name)));
     role.value=available.includes(preferredRole)?preferredRole:available.at(-1)??'';
-    role.disabled=!available.length;
+    role.disabled=!available.length||Boolean(data.presentation && available.length===1);
     show();
   }
   select.onchange=()=>choose();role.onchange=show;$('reload').onclick=()=>location.reload();

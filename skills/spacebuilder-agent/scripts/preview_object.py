@@ -120,13 +120,22 @@ def display_glb(raw, tint):
 
 
 def members(manifest, model):
-    files = {'manifest.json': encoded(manifest), 'model.glb': model,
-             'open.cmd': b'@echo off\r\npython -I -B -X utf8 "%~dp0start.py"\r\nif errorlevel 1 pause\r\n'}
+    files = {'manifest.json': encoded(manifest), 'model.glb': model}
     for name in UI:
         files['index.html' if name == 'object.html' else name] = (ASSETS/'delivery'/name).read_bytes()
     for name in VENDOR:
         files['vendor/'+name] = (ASSETS/'instance-editor/vendor'/name).read_bytes()
+    return with_launcher(files)
+
+
+def with_launcher(files, *, images=False):
+    """Specialize the same standalone reader without changing existing model packages."""
+    files['open.cmd'] = b'@echo off\r\npython -I -B -X utf8 "%~dp0start.py"\r\nif errorlevel 1 pause\r\n'
     checks = {k: sha(v) for k, v in files.items()}
     script = Path(portable_preview.__file__).read_bytes()
+    if images:
+        model_type = b"'.glb': 'model/gltf-binary'"
+        require(script.count(model_type) == 1, '请核对预览启动器的文件类型')
+        script = script.replace(model_type, b"'.png': 'image/png'")
     files['start.py'] = script.replace(b'MEMBERS = {}', b'MEMBERS = ' + encoded(checks), 1)
     return files

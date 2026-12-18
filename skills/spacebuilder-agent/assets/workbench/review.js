@@ -159,7 +159,10 @@ try {
 } catch {}
 const openComparison = location.hash === '#compare';
 const openPreview = location.hash === '#preview';
-if ((!openComparison && !openPreview && location.hash) || locationCode)
+// Capture the deep link before the first render persists the workbench position.
+const fromStill = location.hash.startsWith('#still-subject=') &&
+  byID.get(new URLSearchParams(location.hash.slice(1)).get('still-subject'));
+if (!fromStill && ((!openComparison && !openPreview && location.hash) || locationCode))
   try {
     restore(!openComparison && !openPreview && location.hash ? decodeURIComponent(location.hash.slice(1)) : locationCode);
   } catch {
@@ -1157,6 +1160,11 @@ const editor = await furnitureEditor(data, current);
 if (data.calibration) openingStudy(data);
 const compare = comparison(data, openComparison);
 objectPreview(data, row => select(row, '', false), openPreview);
+fetch('stills').then(r => r.ok && r.json()).then(available => {
+  if (!available) return;
+  $('stills').hidden = false;
+  $('stills').onclick = () => location.assign('stills/');
+}).catch(() => {});
 const library = data.library ? projectLibrary({data,modal,body,show,node,button,select,media,calibrationView}) : null;
 const recheck = data.recheck ? partReview({
   data, modal, show, node, button, picture, viewer: () => viewer,
@@ -1216,9 +1224,12 @@ $('health').onclick = () => {
 };
 window.addEventListener('focus', () => health('refresh'));
 adapt();
-directory();
-inspect();
-sync();
+if (fromStill) select(fromStill);
+else {
+  directory();
+  inspect();
+  sync();
+}
 health();
 $('loading').textContent = '正在读取三维资源';
 function fallback() {

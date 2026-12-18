@@ -66,11 +66,15 @@ class Stills:
     def __init__(self, folder):
         self.folder = Path(folder).resolve()
         self.definition = sealed(self.folder/'render-run.json','run_sha256')
-        require(self.definition['still_run_version']=='1', '静帧任务记录版本不受支持')
+        self.project = self.definition['still_run_version'] == 'project-1'
+        require(self.project or self.definition['still_run_version']=='1', '静帧任务记录版本不受支持')
         self.plan = self.definition['plan']
         self.known = {view['id']: view for view in self.plan['views']}
 
     def active(self, blender):
+        if self.project:
+            from project_stills import active
+            return active(self, blender)
         store = EditStore(self.definition['edit_store'],blender)
         store.originals()
         state = store.head()
@@ -81,14 +85,15 @@ class Stills:
         require(task_binding(snapshot,state['config']['task_id'])==self.definition['binding'], '工作台来源已变化')
         return state, local(store.folder,source['model'])
 
-    def receipt(self, phase):
+    def receipt(self, phase, *, index_only=False):
         path = self.folder/(phase+'.json')
         if not path.is_file():
             return None
         record = sealed(path,'receipt_sha256')
         require(record['run_sha256']==self.definition['run_sha256'] and record['phase']==phase, '静帧结果来源不一致')
-        for ref, expected in record['files'].items():
-            require(sha(local(self.folder,ref))==expected, '静帧产物已变化: '+ref)
+        if not index_only:
+            for ref, expected in record['files'].items():
+                require(sha(local(self.folder,ref))==expected, '静帧产物已变化: '+ref)
         return record
 
     def selection(self, phase, choices):
@@ -109,8 +114,8 @@ class Stills:
 
     def execute(self, phase, blender, choices=(), timeout=600, recover=False):
         with writer_lock(self.folder,recover):
-            state, model = self.active(blender)
             selected = self.selection(phase,choices)
+            state, model = self.active(blender)
             previous = self.receipt(phase)
             if previous:
                 require(previous['selected']==selected, '本任务已封存所选机位，变更选择需新建记录')
@@ -118,9 +123,15 @@ class Stills:
             attempt = self.folder/'attempts'/(phase+'-'+secrets.token_hex(6))
             attempt.parent.mkdir(exist_ok=True)
             try:
-                result = native(blender,model,state['config'],phase,attempt,worker='blender_stills.py',
+                worker = 'blender_project_stills.py' if self.project else 'blender_stills.py'
+                result = native(blender,model,state['config'],phase,attempt,worker=worker,
                                 expected=state['native'],recipe=self.plan['recipe'],
                                 views=[self.known[key] for key in selected],timeout=timeout)
+                if self.project:
+                    from project_stills import check_result, clean_png
+                    check_result(self, phase, selected, result)
+                    for path in attempt.glob('*.png'):
+                        clean_png(path)
                 data = self.collect(phase,selected,result,attempt)
                 if phase=='repeat':
                     self.check_repeat(data)
@@ -162,8 +173,8 @@ class Stills:
             require(a['framing']==b['framing'] and a['image']['pixel_sha256']==b['image']['pixel_sha256'],
                     '复渲的机位或像素摘要不一致: '+key)
 
-    def public(self):
-        sample, final, repeat = (self.receipt(phase) for phase in ('sample','final','repeat'))
+    def public(self, *, index_only=False):
+        sample, final, repeat = (self.receipt(phase, index_only=index_only) for phase in ('sample','final','repeat'))
         views = []
         for iid, spec in self.known.items():
             captured = (sample or {}).get('views',{}).get(iid)
@@ -171,7 +182,7 @@ class Stills:
             reproduced = (repeat or {}).get('views',{}).get(iid)
             row = dict(spec,status='pending',files={})
             if captured:
-                row.update(framing=captured['framing'],status='sampled' if 'sample' in captured else 'cropped')
+                row.update(framing=captured['framing'],status='sampled' if 'sample' in captured else captured['framing']['status'])
                 row['files'].update({key: captured[key] for key in ('diagnostic','sample') if key in captured})
             if produced:
                 row.update(status='rendered')
@@ -188,6 +199,9 @@ class Stills:
                     views=views, failures=failures)
 
     def package(self, output):
+        if self.project:
+            from project_gallery import package
+            return package(self, output)
         document = self.public()
         require(document['settings'] is not None, '先完成实际诊断与样张')
         with staged(output) as stage:
@@ -211,6 +225,12 @@ def main():
     init.add_argument('run',type=Path)
     init.add_argument('--edit-store',type=Path,required=True)
     init.add_argument('--blender',type=Path,required=True)
+    project = commands.add_parser('init-project')
+    for arg in ('snapshot', 'spec', 'run'):
+        project.add_argument(arg, type=Path)
+    for arg in ('preview-store', 'project-root', 'blender'):
+        project.add_argument('--'+arg, type=Path, required=True)
+    project.add_argument('--revision', required=True)
     for phase in ('sample','final','repeat'):
         step = commands.add_parser(phase)
         step.add_argument('run',type=Path)
@@ -225,7 +245,10 @@ def main():
     pack.add_argument('output',type=Path)
     args = parser.parse_args()
     try:
-        if args.command=='init':
+        if args.command == 'init-project':
+            from project_stills import initialise as project_initialise
+            result = project_initialise(args)
+        elif args.command=='init':
             result = initialise(args.snapshot,args.edit_store,args.blender,args.spec,args.run)
         else:
             run = Stills(args.run)

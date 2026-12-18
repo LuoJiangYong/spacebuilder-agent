@@ -62,6 +62,7 @@ def request_template(camera, prompt):
 
 def prepare(stills_folder, view_id, attempt, output, blender, ffmpeg, prompt):
     run = Stills(stills_folder)
+    require(not run.project, '当前深度交接仅支持单任务静帧')
     finished = run.receipt('final')
     require(finished and view_id in finished['selected'], '请使用已有正式静帧的机位')
     require(0 < len(prompt.strip()) <= 5000, '请提供 1 至 5000 字符的成图描述')
