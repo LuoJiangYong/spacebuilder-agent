@@ -139,9 +139,12 @@ export function space(host, data, pick, save, failed, projectTags) {
       });
     }
   }
+  function camera() {
+    return [...cam.position.toArray(), ...controls.target.toArray(), cam.zoom];
+  }
   function onChange() {
     render();
-    save([...cam.position.toArray(), ...controls.target.toArray(), cam.zoom]);
+    save(camera());
   }
   function size() {
     if (!host.clientWidth) return;
@@ -171,7 +174,7 @@ export function space(host, data, pick, save, failed, projectTags) {
     cam.lookAt(center);
     cam.updateMatrixWorld();
     const view = bounds.clone().applyMatrix4(cam.matrixWorldInverse).getSize(new T.Vector3());
-    const visible = Math.max(view.x / persp.aspect, view.y, 1.35) * (state.id ? 1.58 : 1.11);
+    const visible = Math.max(view.x / persp.aspect, view.y, state.detail ? .15 : 1.35) * (state.id ? 1.58 : 1.11);
     if (cam === ortho) cam.zoom = 2 / visible;
     else cam.position.copy(center).addScaledVector(dir, visible / (2 * Math.tan(Math.PI / 9)) + view.z * 0.24);
     controls.target.copy(center);
@@ -181,6 +184,12 @@ export function space(host, data, pick, save, failed, projectTags) {
   }
   function style() {
     if (!state) return;
+    const warm = state.light === 'warm';
+    light.color.setHex(warm ? 0xffbf83 : 0xfff6e7);
+    light.intensity = warm ? 2.8 : 2.2;
+    light.position.copy(middle).add(vec(warm ? [14, -16, 13] : [-6, -9, 23]));
+    hemi.intensity = warm ? .88 : 2.03;
+    fill.intensity = warm ? .45 : 1;
     renderer.shadowMap.needsUpdate = true;
     const id = state.id;
     structure.visible = state.walls && !state.solo;
@@ -343,7 +352,7 @@ export function space(host, data, pick, save, failed, projectTags) {
       m.dispose();
     });
   }
-  async function load(progress, originals = {}) {
+  async function load(progress, originals = {}, resource) {
     const pending = [...new Set(rows.map((r) => r.model))],
       total = pending.length,
       bad = [];
@@ -352,9 +361,15 @@ export function space(host, data, pick, save, failed, projectTags) {
       while (pending.length && !disposed) {
         const key = pending.shift();
         try {
-          const response = await fetch(originals[key] ? 'furniture/model/' + originals[key] : 'media/' + key);
+          const url = resource ? resource(key) : originals[key] ? 'furniture/model/' + originals[key] : 'media/' + key;
+          const response = await fetch(url);
           if (!response.ok) throw Error('资源读取失败');
-          const glb = await loader.parseAsync(await response.arrayBuffer(), '');
+          const bytes = await response.arrayBuffer();
+          if (resource) {
+            const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+            if (Array.from(hash, v => v.toString(16).padStart(2, '0')).join('') !== key) throw Error('展示文件摘要不符');
+          }
+          const glb = await loader.parseAsync(bytes, '');
           if (disposed) {
             release(glb.scene);
             return;
@@ -467,6 +482,15 @@ export function space(host, data, pick, save, failed, projectTags) {
     renderer.shadowMap.needsUpdate = true;
     render();
   }
+  // A passive viewport mirrors the live camera without a second controls event loop.
+  function follow(frame) {
+    cam.position.fromArray(frame);
+    controls.target.fromArray(frame, 3);
+    cam.zoom = frame[6];
+    cam.lookAt(controls.target);
+    cam.updateProjectionMatrix();
+    render();
+  }
   function dispose() {
     if (disposed) return;
     disposed = true;
@@ -493,5 +517,5 @@ export function space(host, data, pick, save, failed, projectTags) {
     if (!e.persisted) dispose();
   }
   window.addEventListener('pagehide', leave);
-  return { update, load, zoom, compare, restore, pose, dragGround, setProfile, dispose };
+  return { update, load, zoom, compare, restore, pose, dragGround, setProfile, follow, camera, dispose };
 }

@@ -249,7 +249,7 @@ class Review:
 
     def __init__(self, snapshot, root):
         self.root, self.snapshot = root, snapshot
-        self.lock = threading.Lock()
+        self.lock = threading.Condition()
         self.stamps = {}
         self.failed = {}
         self.pending = False
@@ -292,6 +292,12 @@ class Review:
         finally:
             with self.lock:
                 self.pending = False
+                self.lock.notify_all()
+
+    def wait_ready(self, timeout=30):
+        """A request overlapping a stamp refresh waits for its decision."""
+        with self.lock:
+            return self.lock.wait_for(lambda: not self.pending, timeout) and not self.failed
 
     def get(self, route, send):
         if route == 'data':
@@ -304,7 +310,8 @@ class Review:
             return send(200, body, 'application/json')
         ui = ASSETS/'workbench'
         if route in ('', 'review.js', 'review.css', 'space.js', 'library.js', 'library.css',
-                     'recheck.js', 'recheck.css', 'furniture.js', 'furniture.css', 'opening.js', 'opening.css'):
+                     'recheck.js', 'recheck.css', 'furniture.js', 'furniture.css', 'opening.js', 'opening.css',
+                     'compare.js', 'compare.css'):
             path = ui/(route or 'review.html')
         elif route in ('vendor/build/three.module.js', 'vendor/build/three.core.js',
                        'vendor/examples/jsm/controls/OrbitControls.js',

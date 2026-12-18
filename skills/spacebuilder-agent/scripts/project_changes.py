@@ -34,26 +34,47 @@ def run_native(blender, folder, request, worker):
     return result['measured']
 
 
-class ProjectChanges:
+def read_history(folder, base, until=None):
+    head, events, stack, draft = base, [], [], None
+    for path in sorted(folder.glob('event-*.json')):
+        event = read_json(path)
+        command = event['command']
+        require(path.name == f'event-{len(events)+1:07d}.json' and command['head'] == head and
+                digest({k: v for k, v in event.items() if k != 'digest'}) == event['digest'],
+                '版本记录损坏，已停止写入')
+        head = event['digest']
+        events.append(event)
+        draft = command if command['action'] == 'draft' else None
+        if command['action'] == 'apply':
+            stack.append(event['result'])
+        elif command['action'] == 'undo':
+            require(stack, '历史版本链不完整')
+            stack.pop()
+        if until is not None and head == until:
+            break
+    require(until is None or events and head == until, '指定的版本记录不存在')
+    return head, events, stack, draft
+
+
+class VerifiedFiles:
+    def matches(self, path, expected, cached):
+        def stamp():
+            stat = path.stat()
+            return stat.st_size, stat.st_mtime_ns, stat.st_ino, expected
+        before = stamp()
+        if cached and self.verified.get(path) == before:
+            return True
+        if file_hash(path) != expected or stamp() != before:
+            return False
+        self.verified[path] = before
+        return True
+
+
+class ProjectChanges(VerifiedFiles):
     """A project store supplies check_draft, apply and the artifacts to verify."""
 
     def history(self):
-        head, events, stack, draft = self.base, [], [], None
-        for path in sorted(self.folder.glob('event-*.json')):
-            event = read_json(path)
-            command = event['command']
-            require(path.name == f'event-{len(events)+1:07d}.json' and command['head'] == head and
-                    digest({k: v for k, v in event.items() if k != 'digest'}) == event['digest'],
-                    '版本记录损坏，已停止写入')
-            head = event['digest']
-            events.append(event)
-            draft = command if command['action'] == 'draft' else None
-            if command['action'] == 'apply':
-                stack.append(event['result'])
-            elif command['action'] == 'undo':
-                require(stack, '历史版本链不完整')
-                stack.pop()
-        return head, events, stack, draft
+        return read_history(self.folder, self.base)
 
     def state(self):
         head, events, stack, draft = self.history()
@@ -71,18 +92,6 @@ class ProjectChanges:
                     changes={item['id']: item for item in stack},
                     history=[dict(action=e['command']['action'], operation=e['command']['operation'],
                                   result=e.get('result')) for e in events if e['command']['action'] in ('apply','undo')])
-
-    def matches(self, path, expected, cached):
-        def stamp():
-            stat = path.stat()
-            return stat.st_size, stat.st_mtime_ns, stat.st_ino, expected
-        before = stamp()
-        if cached and self.verified.get(path) == before:
-            return True
-        if file_hash(path) != expected or stamp() != before:
-            return False
-        self.verified[path] = before
-        return True
 
     def verify(self, stack, inputs=True, cached=False):
         if inputs:

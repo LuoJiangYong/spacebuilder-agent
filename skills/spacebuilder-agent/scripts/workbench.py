@@ -280,7 +280,8 @@ def build(project_file, root, output):
 
 
 def make_server(output, root, port=0, *, route_store=None, edit_store=None, blender=None, production_run=None,
-                wall_store=None, delivery_root=None, library_store=None, furniture_store=None, opening_store=None):
+                wall_store=None, delivery_root=None, library_store=None, furniture_store=None, opening_store=None,
+                comparison=None):
     root = Path(root).resolve()
     review = None
     if (Path(output)/'review.json').exists():
@@ -292,6 +293,11 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
         review = Review(snapshot, root)
     else:
         snapshot = load_snapshot(output)
+    if comparison is not None:
+        from project_comparison import Comparison
+        if not review or any((library_store, furniture_store, opening_store, blender)):
+            raise ValueError('Comparison requires a read-only project review')
+        comparison = Comparison(review, comparison)
     opening = None
     if opening_store is not None:
         from project_opening import Opening
@@ -495,6 +501,10 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
                 prefix = '/' + token + '/'
                 if not self.path.startswith(prefix):
                     return self.respond(404)
+                if self.path == prefix+'comparison' or self.path.startswith(prefix+'comparison/'):
+                    if comparison:
+                        return comparison.get(self.path[len(prefix):], self.respond)
+                    return self.respond(200, encoded(None), 'application/json') if self.path == prefix+'comparison' else self.respond(404)
                 if self.path == prefix+'opening':
                     try:
                         return self.respond(200, encoded(opening.state() if opening else None), 'application/json')
@@ -733,6 +743,7 @@ def main():
             child.add_argument('--library-store',type=Path)
             child.add_argument('--furniture-store',type=Path)
             child.add_argument('--opening-store',type=Path)
+            child.add_argument('--comparison',type=Path)
             child.add_argument('--edit-store',type=Path)
             child.add_argument('--wall-store',type=Path)
             child.add_argument('--blender',type=Path)
@@ -774,8 +785,8 @@ def main():
             server = make_server(args.output, args.project_root, args.port, route_store=args.route_store, edit_store=args.edit_store,
                                  blender=args.blender, production_run=args.production_run, wall_store=args.wall_store,
                                  delivery_root=args.delivery_root,library_store=args.library_store,
-                                 furniture_store=args.furniture_store, opening_store=args.opening_store)
-            mode = ('opening_study' if args.opening_store else 'furniture' if args.furniture_store else 'library_notes' if args.library_store else 'wall_edit' if args.wall_store else 'production_readback' if args.production_run else 'instance_edit' if args.edit_store
+                                 furniture_store=args.furniture_store, opening_store=args.opening_store, comparison=args.comparison)
+            mode = ('comparison' if args.comparison else 'opening_study' if args.opening_store else 'furniture' if args.furniture_store else 'library_notes' if args.library_store else 'wall_edit' if args.wall_store else 'production_readback' if args.production_run else 'instance_edit' if args.edit_store
                     else 'route_preparation' if args.route_store else 'read_only')
             print(json.dumps(dict(url=server.workbench_url, mode=mode, stop='Ctrl+C')), flush=True)
             try:

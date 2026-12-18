@@ -73,6 +73,7 @@ import { projectLibrary } from './library.js';
 import { partReview } from './recheck.js';
 import { furnitureEditor } from './furniture.js';
 import { openingStudy } from './opening.js';
+import { comparison } from './compare.js';
 const check = (r) => r.checks.find((c) => c.id === 'shape');
 const status = (r) => check(r)?.status || (r.asset ? 'not_checked' : 'native');
 const states = { failed: '外形失败', not_checked: '外形未检查', passed: '外形通过', native: '原生单独登记' };
@@ -155,9 +156,10 @@ let locationCode;
 try {
   locationCode = localStorage.getItem('spacebuilder.review.' + revision);
 } catch {}
-if (location.hash || locationCode)
+const openComparison = location.hash === '#compare';
+if ((!openComparison && location.hash) || locationCode)
   try {
-    restore(location.hash ? decodeURIComponent(location.hash.slice(1)) : locationCode);
+    restore(!openComparison && location.hash ? decodeURIComponent(location.hash.slice(1)) : locationCode);
   } catch {
     show('无法恢复', node('p', '位置属于其他版本或数据无效，已打开当前整屋。'));
   }
@@ -1151,6 +1153,7 @@ if (data.calibration) {
 
 const editor = await furnitureEditor(data, current);
 if (data.calibration) openingStudy(data);
+const compare = comparison(data, openComparison);
 const library = data.library ? projectLibrary({data,modal,body,show,node,button,select,media,calibrationView}) : null;
 const recheck = data.recheck ? partReview({
   data, modal, show, node, button, picture, viewer: () => viewer,
@@ -1174,6 +1177,7 @@ async function health(which = 'status') {
   clearTimeout(timer);
   try {
     lastStatus = await fetch(which).then((r) => r.json());
+    compare.health(lastStatus);
     failures = lastStatus.failed;
     recheck?.health(lastStatus);
     updateCalibrationStatus();
@@ -1191,6 +1195,7 @@ async function health(which = 'status') {
     else $('history').classList.remove('warn');
   } catch {
     lastStatus = {};
+    compare.health(lastStatus);
     recheck?.health(lastStatus);
     library?.health(lastStatus);
     updateCalibrationStatus();
