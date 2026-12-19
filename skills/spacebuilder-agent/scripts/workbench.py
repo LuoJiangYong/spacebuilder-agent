@@ -65,6 +65,26 @@ def changed(snapshot, current):
     return [ref for ref, item in current['files'].items() if item['status'] != 'unchanged']
 
 
+def check_summary(snapshot, current):
+    """Keep the actual script, snapshot identity and unverified inputs visible on reopen."""
+    script = Path(__file__).resolve()
+    issues = changed(snapshot, current)
+    report = dict(script=str(script), script_sha256=file_hash(script),
+                  entry_sha256=file_hash(script.parents[1]/'SKILL.md'),
+                  snapshot_sha256=snapshot['snapshot_sha256'], checked_at=current['checked_at'],
+                  files=len(current['files']), differences=len(issues),
+                  without_baseline=sum(value is None for value in snapshot['watch'].values()),
+                  first_differences=[dict(ref=k, status=current['files'][k]['status']) for k in issues[:5]])
+    if 'review_version' in snapshot:
+        data = snapshot['data']
+        report.update(kind='whole', instances=len(data['rows']),
+                      sections=[key for key in ('calibration', 'library', 'recheck') if key in data])
+    else:
+        report.update(kind='tasks', tasks=[dict(id=t['workbench_task_id'], state=t['state'])
+                                           for t in snapshot['tasks']])
+    return report
+
+
 def build_snapshot(project_file, root):
     root = Path(root).resolve()
     project_file = Path(project_file).resolve()
@@ -780,6 +800,9 @@ def main():
     for name in ('check', 'serve'):
         child = commands.add_parser(name)
         child.add_argument('output', type=Path)
+        if name == 'check':
+            child.add_argument('--summary', action='store_true',
+                               help='Report the running installation, snapshot and source differences')
         if name == 'serve':
             child.add_argument('--port', type=int, default=0)
             child.add_argument('--route-store',type=Path)
@@ -830,7 +853,7 @@ def main():
             else:
                 snapshot = load_snapshot(args.output)
             current = health(snapshot, args.project_root.resolve())
-            print(encoded(current).decode('utf-8'), end='')
+            print(encoded(check_summary(snapshot, current) if args.summary else current).decode('utf-8'), end='')
             return int(bool(changed(snapshot, current)))
         else:
             server = make_server(args.output, args.project_root, args.port, route_store=args.route_store, edit_store=args.edit_store,

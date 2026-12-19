@@ -1,4 +1,4 @@
 interface:
   display_name: "spacebuilder agent"
-  short_description: "接续空间建模，打开本地工作台、房间方案参考和已有交付"
-  default_prompt: "使用 $spacebuilder-agent，根据我提供的资料和当前进度，继续空间规划、资产生产或Blender组装，并说明实际完成与待验证项。"
+  short_description: "打开整屋工作台，接续家具与空间建模，查看静帧和漫游"
+  default_prompt: "使用 $spacebuilder-agent，按我指定的工程和目标继续。已有记录先核对实际版本与成果，说明完成情况和待确认项。"

@@ -14,7 +14,7 @@ F0源码修订增加全流程/双路由、批次/例外、协作/标准/评分�
 
 [同源多机位静帧](still-rendering.md)由普通 Python 启动独立 Blender 进程。单任务 F4 既有实测为 Blender 5.1.1 的 Cycles CPU，沿 W5 浏览。整屋试摆版本使用[锁定的 Blender](../assets/blender-lock.json)和整屋静帧图库。制作侧需留足大场景加载、光线追踪和保存检查记录的资源。移位接收包仅需 Python 3.11 及以上标准库及现代浏览器。
 
-已验证Windows、Python 3.11、Blender 5.1。其他Python/Blender或操作系统版本尚未验证；几何节点接口可能随版本不同。无需Hi3D API、数据库或常驻服务。
+运行条件按任务核对。早期合成场景使用 Windows、Python 3.11 与 Blender 5.1。整屋只读检查用普通 Python 和脚本依赖。涉及原生制作时按[版本锁](../assets/blender-lock.json)核构建。独立图包和短片的运行条件见对应指引。
 
 普通Python运行validate_contracts.py、build_handoff.py、prepare_references.py、receive_asset.py及build_space.py/enhance_scene.py的启动端。依赖见[requirements.txt](../scripts/requirements.txt)。在用户允许的隔离环境可安装：
 
@@ -55,6 +55,20 @@ python scripts/validate_contracts.py assets/examples/space-plan.json --task asse
 ```
 
 这些示例的未知值和零hash用于契约演示，不是已读真实文件。生产工作应换成用户项目事实；不要将合成尺寸或图片路径填入真实工程。
+
+## 本机版本与历史任务
+
+先确认本次打开的是哪个工程。普通请求如“继续这个住宅的空间建模，检查整屋工作台资料有没有变化”。点名可用“使用 $spacebuilder-agent，回看这个工程已交付的漫游和对应静帧”。只有用户指定的项目或可以唯一确定的入口才能作为依据。
+
+- 同名安装可能同时存在。日常工作在不带同名候选的目录进行。需要原候选时按项目明确指定的路径重开。以实际选中的 `SKILL.md` 所在目录为基准，使用该目录内脚本的绝对路径。不要按目录时间、版本标签或列表顺序换版。若指定版本缺失，说明冲突，保留原有入口。
+- 有整屋或单任务快照时，按项目入口找到包含 `review.json` 或 `snapshot.json` 的目录与共同根。需要核对来源时运行下方第一条。它读取实际文件，报告执行路径、入口及脚本摘要、快照摘要、文件差异和缺少基准的数量。非零退出时检查差异或错误，去掉 `--summary` 看逐文件结果。文件未变仅说明与快照一致。需要交互时按[整屋工作台](workbench-readonly.md)启动。
+- 查看已交付图片或视频时可直接打开原文件。需要核验制作记录时按任务执行第二或第三条。再按[静帧](still-rendering.md#整屋原生静帧)或[漫游](walkthrough-rendering.md#整屋原生漫游)核对对应的存储、当前来源与采用。只读状态命令核验已封存内容，当前原生工程另查。缺件时保留历史，不混用其他任务的文件。
+
+```text
+python -B -X utf8 "<所选目录>/scripts/workbench.py" check "<快照目录>" --project-root "<共同根>" --summary
+python -B -X utf8 "<所选目录>/scripts/render_stills.py" status "<静帧任务目录>"
+python -B -X utf8 "<所选目录>/scripts/render_walkthrough.py" status "<漫游任务目录>"
+```
 
 ## 初次使用与面板
 

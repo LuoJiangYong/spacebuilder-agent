@@ -51,6 +51,35 @@ class Workbench(unittest.TestCase):
         self.assertEqual(before, {p.relative_to(self.root):p.read_bytes() for p in self.root.rglob('*') if p.is_file()})
         self.assertEqual({'snapshot.json', 'index.html'}, {p.name for p in self.output.iterdir()})
 
+    def test_reopen_summary_uses_the_actual_install_and_preserves_exit_codes(self):
+        snap = self.create()
+        script = SKILL/'scripts/workbench.py'
+        def check():
+            result = subprocess.run([sys.executable,'-B','-X','utf8',str(script),'check',str(self.output),
+                                     '--summary','--project-root',str(self.root)],capture_output=True,cwd=self.root)
+            return result.returncode, json.loads(result.stdout)
+        code, ok = check()
+        self.assertEqual((code, ok['kind'], ok['differences']), (0, 'tasks', 0))
+        self.assertEqual(ok['snapshot_sha256'], snap['snapshot_sha256'])
+        self.assertEqual(ok['script_sha256'], hashlib.sha256(script.read_bytes()).hexdigest())
+        self.assertEqual(ok['entry_sha256'], hashlib.sha256((SKILL/'SKILL.md').read_bytes()).hexdigest())
+        self.assertEqual(Path(ok['script']), script)
+        self.assertEqual(len(ok['tasks']), 2)
+        self.project.write_bytes(b'changed')
+        code, changed_source = check()
+        self.assertEqual((code, changed_source['differences']), (1, 1))
+        self.assertEqual(changed_source['first_differences'][0]['status'], 'changed')
+        self.assertEqual(load_snapshot(self.output), snap)
+
+    def test_whole_summary_limits_examples_but_counts_all_changes(self):
+        from workbench import check_summary
+        files = {str(i):dict(status='missing') for i in range(8)}
+        snapshot = dict(review_version=1, snapshot_sha256='f'*64, watch=dict.fromkeys(files,'a'*64),
+                        data=dict(rows=[{},{}],calibration={},library={}))
+        result = check_summary(snapshot,dict(files=files,checked_at='time'))
+        self.assertEqual(result['sections'], ['calibration','library'])
+        self.assertEqual((result['instances'],result['differences'],len(result['first_differences'])),(2,8,5))
+
     def test_repeated_instances_preserve_distinct_ids_and_transforms(self):
         task = self.create()['tasks'][0]
         a,b = [i['instance'] for i in task['instances']]
