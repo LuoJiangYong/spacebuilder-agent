@@ -113,3 +113,19 @@ output { font-variant-numeric: tabular-nums; }
   .world main { display: flex; flex-direction: column; }
   .world #canvas { height: 58vh; }
 }
+.walkthrough.photo video { height:auto; max-height:63vh; display:block; }
+.walkthrough.photo #download { background:var(--sea); color:white; text-decoration:none; padding:9px 16px; border-radius:8px; }
+.walkthrough.photo #position { font-size:14px; font-variant-numeric:tabular-nums; }
+.walkthrough.photo #samples { margin-top:14px; gap:12px; }
+.walkthrough.photo #samples button { min-width:0; padding:5px; cursor:pointer; text-align:left; }
+.walkthrough.photo #samples button:hover { border-color:var(--sea); background:#edf6f1; }
+.walkthrough.photo #samples img { display:block; width:100%; border-radius:4px; }
+.walkthrough.photo #samples span { display:block; padding:6px 4px 2px; font-size:13px; }
+.walkthrough.photo #sample-note, .walkthrough.photo #scope, .walkthrough.photo #route p {
+  color:#516a63; font-size:13px; line-height:1.65; white-space:pre-line; margin-bottom:0;
+}
+.walkthrough.photo #route { margin-top:22px; border-top:1px solid #dae1dc; padding-top:18px; }
+@media (max-width:720px) {
+  .walkthrough.photo #samples { gap:5px; }
+  .walkthrough.photo #samples span { padding:5px 0 1px; font-size:12px; }
+}

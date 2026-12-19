@@ -16,8 +16,8 @@
       "additionalProperties": false,
       "required": ["width", "height", "samples", "seed", "world_strength", "lights"],
       "properties": {
-        "width": {"const": 640},
-        "height": {"const": 480},
+        "width": {"enum": [640, 960]},
+        "height": {"enum": [480, 660]},
         "samples": {"type": "integer", "minimum": 8, "maximum": 32},
         "seed": {"type": "integer", "minimum": 0, "maximum": 999999},
         "world_strength": {"type": "number", "minimum": 0, "maximum": 2},
@@ -36,7 +36,11 @@
             }
           }
         }
-      }
+      },
+      "oneOf": [
+        {"properties": {"width": {"const": 640}, "height": {"const": 480}}},
+        {"properties": {"width": {"const": 960}, "height": {"const": 660}}}
+      ]
     },
     "stops": {
       "type": "array", "minItems": 2, "maxItems": 8,

@@ -33,7 +33,7 @@ def current_task(snapshot, root, task_id):
     return task
 
 
-def prepare(plan, state, task):
+def check_motion(plan):
     require(isinstance(plan, dict), '漫游说明必须为 JSON 对象')
     json.dumps(plan, allow_nan=False)
     schema('walkthrough-render.schema.json', plan)
@@ -50,6 +50,11 @@ def prepare(plan, state, task):
             and all(minimum_aim(a, b) > .05 for a, b in zip(stops, stops[1:])),
             '需要实际移动及连续、非竖直的朝向')
     require(all(light['eye'] != light['target'] for light in recipe['lights']), '布光位置与目标不能相同')
+
+
+def prepare(plan, state, task):
+    check_motion(plan)
+    require(plan['recipe']['width'] == 640, '单任务漫游使用 640 × 480')
     room = next((r for r in task['plan']['spaces'] if r['space_id'] == plan['room'] and
                  r['space_id'] in task['space_ids']), None)
     points = (room or {}).get('boundary') or []
@@ -131,11 +136,15 @@ class Walkthrough:
     def __init__(self, folder):
         self.folder = Path(folder).resolve()
         self.definition = sealed(self.folder/'walkthrough-run.json', 'run_sha256')
-        require(self.definition['walkthrough_run_version'] == '1', '漫游记录版本不受支持')
+        self.project = self.definition['walkthrough_run_version'] == 'project-1'
+        require(self.project or self.definition['walkthrough_run_version'] == '1', '漫游记录版本不受支持')
         self.plan = self.definition['plan']
         self.samples = sample_frames(self.plan['frames'])
 
     def active(self, blender):
+        if self.project:
+            from project_walkthrough import active
+            return active(self, blender)
         store = EditStore(self.definition['edit_store'], blender)
         store.originals()
         state = store.head()
@@ -148,15 +157,16 @@ class Walkthrough:
     def rel(self, path):
         return path.relative_to(self.folder).as_posix()
 
-    def receipt(self, name):
+    def receipt(self, name, *, index_only=False):
         path = self.folder/(name+'.json')
         if not path.is_file():
             return None
         record = sealed(path, 'receipt_sha256')
         require(record['run_sha256'] == self.definition['run_sha256'] and record['stage'] == name,
                 '漫游成果来源不一致')
-        for ref, checksum in record['files'].items():
-            require(sha(local(self.folder, ref)) == checksum, '漫游已完成文件已变化: '+ref)
+        if not index_only:
+            for ref, checksum in record['files'].items():
+                require(sha(local(self.folder, ref)) == checksum, '漫游已完成文件已变化: '+ref)
         return record
 
     def attempt(self, stage):
@@ -189,11 +199,18 @@ class Walkthrough:
                 '已有失败尝试，核对原任务后用 --recover 接续')
 
     def raster(self, stage, attempt, blender, state, model, frames, timeout, *, percent, samples, reference=None):
-        result = native(blender, model, state['config'], stage, attempt, worker='blender_walkthrough.py',
+        worker = 'blender_project_walkthrough.py' if self.project else 'blender_walkthrough.py'
+        result = native(blender, model, state['config'], stage, attempt, worker=worker,
                         expected=state['native'], plan=self.plan, bounds=self.definition['bounds'],
                         lock=self.definition['blender'], frames=frames, percent=percent, samples=samples, timeout=timeout)
         route = result['route']
         require(route['status'] == 'passed', '路线净空未通过，请查看原生障碍记录并另建修正路线')
+        if self.project:
+            from project_walkthrough import check_capture
+            check_capture(self, result, state, reference)
+            from project_stills import clean_png
+            for path in attempt.glob('*.png'):
+                clean_png(path)
         for field in ('route', 'native_state_sha256', 'contacts', 'blender', 'build', 'scene_frame', 'source_capture'):
             require(reference is None or reference[field] == result[field], '独立重开时原生读数不一致：'+field)
         audit = result['framing_audit']
@@ -232,6 +249,7 @@ class Walkthrough:
             yield f'chunk-{start:04d}', list(range(start, min(start+CHUNK, self.plan['frames']+1)))
 
     def render(self, blender, ffmpeg, ffprobe, timeout, recover, workers=1):
+        require(not self.project or workers == 1, '整屋漫游按单进程顺序出片')
         state, model = self.active(blender)
         sampled = self.receipt('sample')
         require(sampled, '先完成首、中、尾样张及实际净空检查')
@@ -313,6 +331,9 @@ class Walkthrough:
                     render=bool(self.receipt('render')), recheck=bool(self.receipt('recheck')), failures=self.failures())
 
     def package(self, output):
+        if self.project:
+            from project_walkthrough import package
+            return package(self, output)
         sampled, rendered, checked = (self.receipt(name) for name in ('sample', 'render', 'recheck'))
         require(sampled and rendered and checked, '打包前需要独立原生重开和全片解码')
         self.active(Path('blender'))  # No executable is opened when checking source hashes.
@@ -370,6 +391,12 @@ def main():
     init.add_argument('run', type=Path)
     init.add_argument('--edit-store', type=Path, required=True)
     init.add_argument('--blender', type=Path, required=True)
+    project = commands.add_parser('init-project')
+    project.add_argument('stills', type=Path)
+    project.add_argument('spec', type=Path)
+    project.add_argument('run', type=Path)
+    project.add_argument('--view', required=True)
+    project.add_argument('--blender', type=Path, required=True)
     for phase in ('sample', 'render', 'recheck'):
         command = commands.add_parser(phase)
         command.add_argument('run', type=Path)
@@ -388,7 +415,10 @@ def main():
     pack.add_argument('output', type=Path)
     args = parser.parse_args()
     try:
-        if args.command == 'init':
+        if args.command == 'init-project':
+            from project_walkthrough import initialise as from_stills
+            result = from_stills(args)
+        elif args.command == 'init':
             result = initialise(args.snapshot, args.edit_store, args.blender, args.spec, args.run)
         else:
             run = Walkthrough(args.run)

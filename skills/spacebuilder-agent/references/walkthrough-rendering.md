@@ -18,6 +18,27 @@ python scripts/preview_delivery.py serve DELIVERIES/PACKAGE-ID
 
 保持整个本地交付目录及目录名可移动；其中含 MP4、样张、播放入口及核验清单。工作台「质量与交付」读当前/历史来源、实际文件、路线、解码及同任务恢复证据。离线播放可暂停、拖动和下载；完整观看及用户是否采用分别记录。源工程、渲染日志及失败尝试仍在制作目录，不随可移动媒体包导出。
 
+## 整屋原生漫游
+
+从[整屋静帧](still-rendering.md#整屋原生静帧)的一个已正式出图、复渲一致的机位接续。先核原生操作版本、实例和测点。整屋场景按米、Z 向上读入，相机在固定原生时刻运动。单件查看器视角、只出过样张的机位和未选方案不能直接入片。静帧机位可能紧贴玻璃，重新设计拍摄路线。
+
+1. 依[漫游说明](../assets/schemas/walkthrough-render.schema.json)写项目侧 SPEC。沿用所选机位的房间和主体顺序，复制静帧配方的种子、世界强度及区域灯。另定 640 × 480 或 960 × 660、8–32 采样、24 fps、24–192 帧及 2–8 个机位。首末帧号、眼点、瞄点和焦距都须明确。水平楼板以地面 Z 为零，眼高 0.8–2.1 米，净空半径 0.20–0.50 米。
+2. 用下列命令创建新任务并出样。STILLS 指向整屋静帧任务，VIEW 为所选机位 ID。核对沿途最近障碍、全部帧的主体投影和三张实拍样张。首中尾另核首层可见像素，实际遮挡、玻璃、高光和画面稳定性仍需看图和全片。拒绝出片时保留失败档，调整路线新建任务。
+
+```text
+python scripts/render_walkthrough.py init-project STILLS SPEC.json RUN --view VIEW --blender BLENDER
+python scripts/render_walkthrough.py sample RUN --blender BLENDER --timeout 1200
+python scripts/render_walkthrough.py render RUN --blender BLENDER --timeout 1500
+python scripts/render_walkthrough.py recheck RUN --blender BLENDER --timeout 1200
+python scripts/render_walkthrough.py status RUN
+python scripts/render_walkthrough.py pack RUN DELIVERIES/PACKAGE-ID
+python scripts/workbench.py serve WHOLE --project-root PROJECT --preview-store PREVIEW --still-run STILLS --walkthrough-run RUN --blender BLENDER
+```
+
+3. 仅在样张符合目标后执行正式渲染。净空检查先于画外省略，玻璃和画外家具均参与。沿每段连续检测求值三角面，密集物件以整段到外包的保守下限筛查。下限不足即拒绝，不能据此断言穿模。画面四边各留至少 4% 主体边距，整个镜头使用同一组画外省略项。保留原生节点与贴图，沿用静帧的临时布光、2048 贴图上限和隐藏集合。画外反射、间接光与真实用色另核。
+4. 整屋按单进程、每段最多 24 帧执行。超时按单次后台进程计。失败先查原任务的日志和状态，确认无在途写入，原命令增加 `--recover`。只复用摘要相符的完整段。源版本、机位、配方或静帧凭据变化须新建任务。损坏记录从可信备份恢复。独立重开复渲首中尾后，再核完整解码、实际全片观看和交付。
+5. 整屋工作台「漫游短片」可切回对应静帧、回看路径与恢复情况。来源失效时保留历史片，停用依赖旧源的制作。接收目录仅含所选 MP4、三个导航样张、查看与核验文件。完整移动或解压该目录，双击 `open.cmd` 或在目录内运行 `python -I -B -X utf8 start.py`。需要 Python 3.11 以上标准库和支持 H.264 的浏览器。下载到目录外。也可直接使用本机播放器打开 MP4。浏览或下载不改变采用状态。
+
 ## Atlas 短镜头与 W6
 
 这条路线读取同一原生版本的首末两组 1280×720 RGBD 和 48 个按时间预检的 RUB 相机。锁定版 Blender 校验原生轨迹、图像构图和深度投影。已有的 [AtlasChisel 准备包](atlas-chisel-preparation.md)可提供起点原生彩色图、线性深度和相机。用同一坐标、单位和像素网格生成终点对照。`atlasGenerate` 的上下文需要与彩色图对应的深度，包括只请求彩色输出的情况。 [Atlas 输入和轨迹](https://docs.atlas.worldlabs.ai/atlas-generate)

@@ -1160,10 +1160,10 @@ const editor = await furnitureEditor(data, current);
 if (data.calibration) openingStudy(data);
 const compare = comparison(data, openComparison);
 objectPreview(data, row => select(row, '', false), openPreview);
-fetch('stills').then(r => r.ok && r.json()).then(available => {
+for (const entry of ['stills','walkthrough']) fetch(entry).then(r => r.ok && r.json()).then(available => {
   if (!available) return;
-  $('stills').hidden = false;
-  $('stills').onclick = () => location.assign('stills/');
+  $(entry).hidden = false;
+  $(entry).onclick = () => location.assign(entry+'/');
 }).catch(() => {});
 const library = data.library ? projectLibrary({data,modal,body,show,node,button,select,media,calibrationView}) : null;
 const recheck = data.recheck ? partReview({

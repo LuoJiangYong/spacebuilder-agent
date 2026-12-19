@@ -354,45 +354,14 @@ def inventory(root, snapshot):
 
 def serve_member(handler, folder, record, ref):
     """Serve only sealed members, including browser byte-range requests for MP4."""
+    from portable_movie import reply
     ref = unquote(ref) or 'index.html'
     if ref not in record['files']:
         handler.send_error(404)
         return
     with local(folder, ref).open('rb') as stream:
         require(hashlib.file_digest(stream, 'sha256').hexdigest() == record['files'][ref], '交付文件已改变')
-        size = stream.tell()
-        start, end = 0, size-1
-        requested = handler.headers.get('Range')
-        if requested:
-            match = re.fullmatch(r'bytes=([0-9]{1,12})-([0-9]{0,12})', requested)
-            if match:
-                start = int(match[1])
-                end = min(end, int(match[2])) if match[2] else end
-            if not match or start > end:
-                handler.send_response(416)
-                handler.send_header('Content-Range', f'bytes */{size}')
-                handler.send_header('Content-Length', '0')
-                handler.end_headers()
-                return
-        left = end-start+1
-        handler.send_response(206 if requested else 200)
-        handler.send_header('Content-Type', MIME.get(Path(ref).suffix, 'application/octet-stream'))
-        handler.send_header('Content-Length', str(left))
-        handler.send_header('Accept-Ranges', 'bytes')
-        if requested:
-            handler.send_header('Content-Range', f'bytes {start}-{end}/{size}')
-        handler.send_header('Cache-Control', 'no-store')
-        handler.send_header('X-Content-Type-Options', 'nosniff')
-        handler.send_header('Referrer-Policy', 'no-referrer')
-        handler.send_header('Content-Security-Policy', "frame-ancestors 'none'")
-        handler.end_headers()
-        stream.seek(start)
-        while left and handler.command != 'HEAD':
-            data = stream.read(min(left, 1 << 20))
-            if not data:
-                break
-            handler.wfile.write(data)
-            left -= len(data)
+        reply(handler, stream, MIME.get(Path(ref).suffix, 'application/octet-stream'))
 
 
 def standalone(folder, port):

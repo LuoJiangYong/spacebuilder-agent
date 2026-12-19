@@ -93,6 +93,12 @@ function describe(data,current,file) {
       link.href='../#still-subject='+encodeURIComponent(item.id);
       areaLinks.append(link);
     }
+    if (data.walkthrough === current.id) {
+      const link=document.createElement('a');
+      link.href='../walkthrough/';
+      link.textContent='观看这个场景的漫游短片';
+      areaLinks.prepend(link);
+    }
     if(data.failures.length) info.push(['旧尝试','已保留 '+data.failures.length+' 次失败记录']);
   } else {
     camera.push(['输出','Blender Cycles · '+file.samples+' 采样'],['复渲','独立进程像素一致']);
@@ -112,7 +118,9 @@ async function start() {
   let current, generation=0;
   select.replaceChildren(...data.views.map(view=>new Option(view.label,view.id)));
   if(data.presentation) setupGallery(data,select);
-  const preferred=data.views.find(view=>view.id===previous?.view)??data.views.find(view=>view.files.final)??data.views[0];
+  const fromMovie=data.walkthrough && location.hash==='#walkthrough';
+  if (fromMovie) history.replaceState(null, '', location.pathname);
+  const preferred=data.views.find(view=>view.id===(fromMovie?data.walkthrough:previous?.view))??data.views.find(view=>view.files.final)??data.views[0];
   select.value=preferred.id;
   function show() {
     const index=++generation;
@@ -162,7 +170,7 @@ async function start() {
     show();
   }
   select.onchange=()=>choose();role.onchange=show;$('reload').onclick=()=>location.reload();
-  choose(previous?.role);
+  choose(fromMovie?'final':previous?.role);
 }
 
 start().catch(error=>status('静帧交付无法打开。'+error.message,true));

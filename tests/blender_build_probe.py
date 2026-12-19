@@ -36,6 +36,7 @@ elif mode=='preserved':
 elif mode=='walkthrough':
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'skills/spacebuilder-agent/scripts'))
     from blender_walkthrough import evaluated_obstacles, segment_triangle, sweep
+    from blender_project_walkthrough import obstacles as project_sweep
 
     def stops(*eyes):
         return [dict(frame=i*24+1, eye=point) for i, point in enumerate(eyes)]
@@ -53,6 +54,25 @@ elif mode=='walkthrough':
     # Closest point lies between endpoint frames and directly above the face.
     distance, t = segment_triangle(Vector((0,-2,.1)), Vector((0,2,.1)), triangle)
     assert abs(distance-.1) < 1e-6 and 0 < t < 1, (distance, t)
+    scene = bpy.context.scene
+    def inspect(eyes):
+        graph = bpy.context.evaluated_depsgraph_get()
+        return project_sweep(scene, graph, dict(stops=stops(*eyes), clearance_m=.2), bounds)
+    path = ((.5,.45,1.5), (3.5,.45,1.5))
+    before = inspect(path)
+    assert before['status'] == 'passed' and before['segments'][0]['clearance_m'] == clear['segments'][0]['clearance_m']
+    across = inspect(((.45,.45,1.5),(.45,-.3,1.5)))
+    assert across['status'] == 'blocked' and across['segments'][0]['clearance_m'] == 0
+    # A dense obstacle between stops cannot be dropped just because it is not a subject.
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=6, radius=.1, location=(1.947,.45,1.5))
+    dense = inspect(path)
+    assert dense['status'] == 'blocked' and dense['segments'][0]['status'] == 'unresolved-envelope'
+    bpy.context.object.location.y = .82
+    near_dense = inspect(path)
+    assert near_dense['status'] == 'passed' and near_dense['segments'][0]['lower_bound']
+    assert .26 < near_dense['segments'][0]['clearance_m'] < .28
     Path(out).write_text(json.dumps(dict(route=clear, near_miss=near['segments'][0],
+        project_crossing=across['segments'][0], dense_overlap=dense['segments'][0],
+        dense_margin=near_dense['segments'][0],
         wall_crossing=blocked['segments'][0], inside_solid=buried['segments'][0], continuous_triangle_distance=distance)),
         encoding='utf-8')

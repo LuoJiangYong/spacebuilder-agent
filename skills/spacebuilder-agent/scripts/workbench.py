@@ -281,8 +281,10 @@ def build(project_file, root, output):
 
 def make_server(output, root, port=0, *, route_store=None, edit_store=None, blender=None, production_run=None,
                 wall_store=None, delivery_root=None, library_store=None, furniture_store=None, opening_store=None,
-                comparison=None, preview_store=None, still_run=None):
+                comparison=None, preview_store=None, still_run=None, walkthrough_run=None):
     root = Path(root).resolve()
+    if walkthrough_run is not None and still_run is None:
+        raise ValueError('整屋漫游需同时指定对应静帧任务')
     review = None
     if (Path(output)/'review.json').exists():
         from project_review import Review, load_review
@@ -294,11 +296,15 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
     else:
         snapshot = load_snapshot(output)
     preview = gallery = None
+    movie = None
     if still_run is not None:
         from project_gallery import Gallery
         if not review or not blender or not preview_store or any((comparison, furniture_store, opening_store, library_store)):
             raise ValueError('Project stills require a dedicated read-only preview source')
         gallery = Gallery(still_run, review, output, preview_store, blender)
+        if walkthrough_run is not None:
+            from project_walkthrough import ProjectMovie
+            movie = ProjectMovie(walkthrough_run, gallery)
     elif preview_store is not None:
         from project_preview import ObjectPreview
         if not review or not blender or any((comparison, furniture_store, opening_store, library_store)):
@@ -504,6 +510,8 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
                 self.respond(409, '房间参考缺失、已变化或不属于当前任务。'.encode('utf-8'))
 
         def do_HEAD(self):
+            if movie and self.path == '/' + token + '/walkthrough/walkthrough.mp4' and self.allowed():
+                return movie.get('walkthrough.mp4', self)
             path = urlsplit(self.path).path
             if deliveries is not None and path.startswith(delivery_prefix + 'packages/') and self.allowed():
                 return self.delivery_member(path)
@@ -516,6 +524,10 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
                 prefix = '/' + token + '/'
                 if not self.path.startswith(prefix):
                     return self.respond(404)
+                if self.path == prefix+'walkthrough':
+                    return self.respond(200, encoded(bool(movie)), 'application/json')
+                if movie and self.path.startswith(prefix+'walkthrough/'):
+                    return movie.get(self.path[len(prefix+'walkthrough/'):], self)
                 if self.path == prefix+'stills':
                     return self.respond(200, encoded(bool(gallery)), 'application/json')
                 if gallery and self.path.startswith(prefix+'stills/'):
@@ -775,6 +787,7 @@ def main():
             child.add_argument('--furniture-store',type=Path)
             child.add_argument('--preview-store',type=Path)
             child.add_argument('--still-run',type=Path)
+            child.add_argument('--walkthrough-run',type=Path)
             child.add_argument('--opening-store',type=Path)
             child.add_argument('--comparison',type=Path)
             child.add_argument('--edit-store',type=Path)
@@ -824,8 +837,9 @@ def main():
                                  blender=args.blender, production_run=args.production_run, wall_store=args.wall_store,
                                  delivery_root=args.delivery_root,library_store=args.library_store,
                                  furniture_store=args.furniture_store, opening_store=args.opening_store,
-                                 comparison=args.comparison, preview_store=args.preview_store, still_run=args.still_run)
-            mode = ('project_stills' if args.still_run else 'object_preview' if args.preview_store else 'comparison' if args.comparison else 'opening_study' if args.opening_store else 'furniture' if args.furniture_store else 'library_notes' if args.library_store else 'wall_edit' if args.wall_store else 'production_readback' if args.production_run else 'instance_edit' if args.edit_store
+                                 comparison=args.comparison, preview_store=args.preview_store, still_run=args.still_run,
+                                 walkthrough_run=args.walkthrough_run)
+            mode = ('project_walkthrough' if args.walkthrough_run else 'project_stills' if args.still_run else 'object_preview' if args.preview_store else 'comparison' if args.comparison else 'opening_study' if args.opening_store else 'furniture' if args.furniture_store else 'library_notes' if args.library_store else 'wall_edit' if args.wall_store else 'production_readback' if args.production_run else 'instance_edit' if args.edit_store
                     else 'route_preparation' if args.route_store else 'read_only')
             print(json.dumps(dict(url=server.workbench_url, mode=mode, stop='Ctrl+C')), flush=True)
             try:

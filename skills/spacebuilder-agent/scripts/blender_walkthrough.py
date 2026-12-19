@@ -84,13 +84,13 @@ def within_solid(tree, point):
         hits += 1
 
 
-def evaluated_obstacles():
+def evaluated_obstacles(objects=None):
     context = bpy.context
     deps = context.evaluated_depsgraph_get()
     require(not any(item.is_instance and item.object.type == 'MESH' for item in deps.object_instances),
             '该路线验收尚不支持几何实例化')
     result = []
-    for obj in sorted(context.scene.objects, key=lambda o: o.name):
+    for obj in sorted(context.scene.objects if objects is None else objects, key=lambda o: o.name):
         if obj.hide_render or obj.type in ('LIGHT', 'CAMERA', 'EMPTY'):
             continue
         require(obj.type == 'MESH' and obj.visible_get() and

@@ -1,7 +1,7 @@
 # spacebuilder agent — 开发实施规划
 
 日期：2026-09-15
-当前接续（2026-12-18）　[新顺序第 9 项](stepwise-implementation-plan-2026-10-29.md#19-整屋原生静帧)已完成[189 整屋原生静帧](contracts/project-stills-review.md)本地验收。选择[独立预览与反馈](contracts/object-preview-review.md)改色副本，客厅和南阳台各一张，整屋图库与所选图包可分别重开。[方案比较](contracts/comparison-review.md)、[部件复验](contracts/part-repair-review.md)和[开口联动](contracts/opening-review.md)各自保留，未采用或合版。第 10–12 项未启动。
+当前接续（2026-12-19）　[新顺序第 10 项](stepwise-implementation-plan-2026-10-29.md#20-整屋原生漫游)已完成[189 原生漫游](contracts/project-walkthrough-review.md)本地验收。沿用[第 9 项南阳台静帧](contracts/project-stills-review.md)的原生来源，核实连续净空、逐帧画面、中断恢复、独立复渲、整屋工作台和移位播放。保留原件、各版入口与独立候选，未采用或合版。第 11、12 项未启动。
 依赖：../AGENTS.md、../CONSTITUTION.md、decisions/ADR-001-spatialforge-skill.md。
 
 ## 当前执行顺序：首版工作流优先

@@ -28,7 +28,9 @@ register_plan.py也运行于普通Python，复用既有jsonschema依赖；[显�
 
 build_space.py在后台Blender保存C1/绑定快照及版本化框架证据，最后产出回读报告；详见[空间基底接续](space-building.md)。原 Blender 5.1.1 实证来自有界合成房间，不能推广为所有版本/图纸、现场安装或工作台运行通过；旧无框架基底须保留并另建，不静默更新。
 
-仓库新增原生质量门以及[短漫游](walkthrough-rendering.md)，以[Blender 锁](../assets/blender-lock.json)为准。旧验收记录沿各自版本解释；历史场景只有通过原生读回才能继续。漫游另需本机 FFmpeg（支持 libx264）与 ffprobe；浏览工作台及独立本地播放不需要 Blender 或编码器。
+仓库新增原生质量门以及[短漫游](walkthrough-rendering.md)，以[Blender 锁](../assets/blender-lock.json)为准。旧验收记录沿各自版本解释。历史场景只有通过原生读回才能继续。漫游制作另需本机 FFmpeg（支持 libx264）与 ffprobe。单任务媒体回放不需要 Blender 或编码器。
+
+[整屋漫游](walkthrough-rendering.md#整屋原生漫游)制作和图库回查沿用对应整屋静帧的本机路径和版本条件。接收目录使用 Python 3.11 及以上标准库和支持 H.264 的浏览器，直接看 MP4 只需本机视频播放器。
 
 build_spatial_context.py在普通Python生成[只读空间片段](spatial-context.md)，复用现有依赖；C1-only不需Blender。显式附原生基底时须提供Blender路径，在独立后台只读核模型/内嵌快照与报告，不保存、不替换当前场景。build_handoff.py的--context/--context-root可选消费该快照；未提供时沿原行为，不自动要求或创建全屋数据。
 

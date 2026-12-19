@@ -128,11 +128,15 @@ def members(manifest, model):
     return with_launcher(files)
 
 
-def with_launcher(files, *, images=False):
+def with_launcher(files, *, images=False, movie=False):
     """Specialize the same standalone reader without changing existing model packages."""
     files['open.cmd'] = b'@echo off\r\npython -I -B -X utf8 "%~dp0start.py"\r\nif errorlevel 1 pause\r\n'
     checks = {k: sha(v) for k, v in files.items()}
-    script = Path(portable_preview.__file__).read_bytes()
+    if movie:
+        import portable_movie
+        script = Path(portable_movie.__file__).read_bytes()
+    else:
+        script = Path(portable_preview.__file__).read_bytes()
     if images:
         model_type = b"'.glb': 'model/gltf-binary'"
         require(script.count(model_type) == 1, '请核对预览启动器的文件类型')
