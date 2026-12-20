@@ -84,8 +84,9 @@ class PreviewTests(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         store = self.store = ObjectPreview.__new__(ObjectPreview)
         self.root = store.directory = Path(temp.name).resolve()
-        store.base = digest({'version':1})
-        (self.root/'binding.json').write_bytes(encoded({'version':1}))
+        binding = getattr(self, 'binding', {'version':1})
+        store.base = digest(binding)
+        (self.root/'binding.json').write_bytes(encoded(binding))
         store.packages = self.root/'packages'
         store.folder = self.root/store.base
         store.folder.mkdir()

@@ -15,6 +15,28 @@ python -B scripts/workbench.py serve <目录> --project-root <根>
 
 从第二条输出的回环地址进入。首页先显示封存结果，后台核对期间不声称当前来源已通过。文件失效可从“版本与来源”定位，恢复原字节再复核或由新版本重新派生。不能升级原检查、覆盖工程或自动提交生产。目录、房间标签、平面轮廓和三维拾取指向同一实例。查看原审稿图判断细节，浏览模型只作定位。刷新保留位置，换端口可通过“接续位置”携带同版本位置码。
 
+### 工程版本与成果
+
+有显式接续目录时，普通中文和点名请求均用同一份索引。只查状态用第一条，交互再用第二条。入口只读，不传编辑参数或 Blender。旧安装与不同项目的同名候选须区分。
+
+```text
+python -B -X utf8 scripts/workbench.py check <整屋目录> --project-root <共同根> --resume <索引文件> --summary
+python -B -X utf8 scripts/workbench.py serve <整屋目录> --project-root <共同根> --resume <索引文件>
+```
+
+索引是项目侧 JSON。必填 `version` 数字 1、`review` 整屋 snapshot_sha256 和 `comparison` 对象。其余按下表顺序可在任一行后停止。每个对象都有相对共同根的 `ref`。JSON 摘要按 workbench.digest 对解析后的对象计算。仅从明确选定且核过的原记录登记，不按修改时间或同名目录填补。
+
+| 键 | ref 指向 | 同一对象内的绑定字段 |
+|---|---|---|
+| comparison | 已有比较清单文件 | sha256 为清单 JSON 摘要 |
+| feedback | 独立预览存储 | id 为原试摆实例，source 为 source.json 的 JSON 摘要，head 和 revision 为从起始试摆首次应用试色的事件 digest 与 result.revision |
+| stills | 原生静帧任务目录 | run 为 render-run.json 的 run_sha256 |
+| walkthrough | 原生漫游任务目录 | run 为 walkthrough-run.json 的 run_sha256 |
+
+报告的 state 仅指底版。逐项核对 cases、stills.views 和 walkthrough。current 表示所指来源核对一致，history 只供回顾，blocked 需恢复文件，checking 尚未完成。历史或异常会非零退出。整屋中从“工程版本”或物件“相关版本与成果”进入。选两版核对位姿、材质与机位，比较内可复制接续位置码，换端口在同工程粘贴。底版定位始终回原登记。制作端从漫游回到对应成图，再进拍摄版本、试摆与底版。区分机位主体、测试改色、独立修复及补证。外形检查、现场安装与用户采用分别报告。
+
+在物件分支点击“独立预览与反馈视角”可回到原试摆包或试色包。打开时另核包内成员和原生凭据，缺包不补建。目录或基础清单损坏时恢复原记录并重开。底版来源变化先用底栏全查。独立分支缺件时保留其他分支，恢复相同字节后重新核对。拍摄任务仍按封存根路径检查，不重写搬迁后的记录。接收包没有制作端入口。修改、撤销、选择采用或另行拍摄需按原独立流程和用户指示进行。
+
 ### 从已有批次建立新记录
 
 只在用户要求准备整屋视图时执行。按[只读汇总输入](../assets/schemas/project-review.schema.json)提供有序的批次根、原快照目录及其内部摘要、任务、场景版本、房间对照、原生模型与重开记录。引用使用共同工程根内的相对路径，批次快照中的原始文件引用相对该批根。当前支持同一项目、同一米制 Z 向上坐标、前一模型摘要逐批相连的完整任务。原生记录需有 reopened、sha256、assets 的 normalization 和 instances 的 placement/bounds，末版需提供 verified_instance_ids 及 combined_instances。独立原生物件按其原生记录键和空间显式登记。

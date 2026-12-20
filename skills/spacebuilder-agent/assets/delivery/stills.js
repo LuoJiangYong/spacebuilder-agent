@@ -87,6 +87,12 @@ function describe(data,current,file) {
     const title=document.createElement('h2');
     title.textContent='回到底版登记';
     areaLinks.replaceChildren(title);
+    if (data.resume) {
+      const link=document.createElement('a');
+      link.href='../#versions='+encodeURIComponent(data.resume);
+      link.textContent='查看拍摄版本与修改历史 · '+data.source.version;
+      areaLinks.prepend(link);
+    }
     for (const item of current.visible) {
       const link=document.createElement('a');
       link.textContent=item.label+(item.support==='touch'?'':' · 支撑待核');
@@ -119,8 +125,10 @@ async function start() {
   select.replaceChildren(...data.views.map(view=>new Option(view.label,view.id)));
   if(data.presentation) setupGallery(data,select);
   const fromMovie=data.walkthrough && location.hash==='#walkthrough';
+  const requested=data.resume && new URLSearchParams(location.hash.slice(1)).get('view');
+  if(requested && !data.views.some(v=>v.id===requested)) throw Error('指定的机位不在当前版本中');
   if (fromMovie) history.replaceState(null, '', location.pathname);
-  const preferred=data.views.find(view=>view.id===(fromMovie?data.walkthrough:previous?.view))??data.views.find(view=>view.files.final)??data.views[0];
+  const preferred=data.views.find(view=>view.id===(fromMovie?data.walkthrough:requested || previous?.view))??data.views.find(view=>view.files.final)??data.views[0];
   select.value=preferred.id;
   function show() {
     const index=++generation;
@@ -170,7 +178,7 @@ async function start() {
     show();
   }
   select.onchange=()=>choose();role.onchange=show;$('reload').onclick=()=>location.reload();
-  choose(fromMovie?'final':previous?.role);
+  choose(fromMovie || requested?'final':previous?.role);
 }
 
 start().catch(error=>status('静帧交付无法打开。'+error.message,true));

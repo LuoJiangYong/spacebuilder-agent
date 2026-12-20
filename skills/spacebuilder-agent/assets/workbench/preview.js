@@ -11,8 +11,13 @@ async function request(command) {
 
 export async function objectPreview(data, locate, autoOpen) {
   const entry = document.getElementById('preview');
-  try { if (!await request()) return; } catch { /* Allow a retry after restoring the project. */ }
-  entry.hidden = false;
+  let readonly = false;
+  try {
+    const initial = await request();
+    if (!initial) return;
+    readonly = !!initial.readonly;
+  } catch { /* Allow a retry after restoring the project. */ }
+  entry.hidden = readonly;
   const dlg = document.createElement('dialog');
   dlg.id = 'object-review';
   dlg.setAttribute('aria-label', '单件预览与反馈');
@@ -46,6 +51,16 @@ export async function objectPreview(data, locate, autoOpen) {
     </div>`;
   document.body.append(dlg);
   const $ = key => dlg.querySelector('#pv-' + key);
+  function readOnlyPanel() {
+    readonly = true;
+    entry.hidden = true;
+    dlg.querySelector('h2').textContent='单件回查';
+    dlg.querySelector('.pv-panel h3').textContent='反馈记录';
+    dlg.querySelector('.pv-panel small').textContent='仅回看已保存的独立包。整屋定位回到底版，修改请另开原预览工程。';
+    for(const el of dlg.querySelectorAll('#pv-build,.pv-import,#pv-choice,#pv-draft,#pv-apply,#pv-discard,#pv-undo'))
+      el.hidden=true;
+  }
+  if (readonly) readOnlyPanel();
   let state, item, view, row, ready, busy, ticket = 0, envelope, checked, timer;
   const buttons = ['before','current','proposal'];
   function notice(text, error = false) {
@@ -54,7 +69,7 @@ export async function objectPreview(data, locate, autoOpen) {
   }
   function controls() {
     const disabled = !ready || busy;
-    const editable = item?.current && !disabled;
+    const editable = !readonly && item?.current && !disabled;
     const draft = item?.current && state?.draft;
     $('list').disabled = busy || !state;
     $('retry').disabled = busy;
@@ -104,14 +119,17 @@ export async function objectPreview(data, locate, autoOpen) {
     try {
       const next = await request();
       if (generation !== ticket) return;
+      if (next.readonly && !readonly) readOnlyPanel();
       if (next.busy || next.pending) {
         notice(next.busy ? '后台处理尚未结束，完成后会重新读取。' : '正在核对整屋来源，请保持服务运行。');
         timer = setTimeout(() => load(revision, message), 2000);
         return;
       }
       if (next.failed) throw Error('整屋来源变化。请返回整屋核对后重试。');
-      const selected = next.versions.find(v => revision ? v.revision === revision : v.current);
+      const wanted = revision || next.pinned;
+      const selected = next.versions.find(v => wanted ? v.revision === wanted : v.current);
       if (!selected) throw Error('版本不可用，请重新读取。');
+      if (readonly && !selected.exists) throw Error('未找到该版本的独立包，请恢复后重试。');
       const fresh = await objectView($('screen'), 'preview/' + selected.revision + '/model.glb', selected,
         () => { ready = false; controls(); notice('三维显示中断，请重新读取。', true); });
       if (generation !== ticket) { fresh.dispose(); return; }
@@ -129,9 +147,10 @@ export async function objectPreview(data, locate, autoOpen) {
       $('current').textContent = item.current ? '当前版' : '此版本';
       $('build').textContent = item.exists ? '重新核对独立包' : '生成当前版独立包';
       $('path').textContent = item.exists ? '从预览副本打开 packages/' + item.folder + '/open.cmd' : '仅打包当前单件、预览组件和许可。';
+      if (readonly) $('path').textContent='目录选版 · '+next.pinned;
       feedback(item.current ? state.draft : null);
       ready = true;
-      notice(message || (!item.current ? '历史版本仅供回看。' : state.draft ? '已恢复草稿和反馈机位，请核对后应用。'
+      notice(readonly ? '已核对独立包与原生凭据。' : message || (!item.current ? '历史版本仅供回看。' : state.draft ? '已恢复草稿和反馈机位，请核对后应用。'
         : item.exists ? '已核对独立包。可导入此版建议。' : '请先核对当前版，再生成独立包。'));
     } catch (error) {
       if (generation !== ticket) return;
@@ -142,6 +161,7 @@ export async function objectPreview(data, locate, autoOpen) {
     }
   }
   async function send(action, file) {
+    if (readonly) return;
     const generation = ticket;
     busy = true;
     controls();
@@ -180,7 +200,7 @@ export async function objectPreview(data, locate, autoOpen) {
   for (const action of ['build','draft','apply','discard','undo']) $(action).onclick = () => send(action);
   $('home').onclick = () => view.restore();
   $('angle').onclick = () => view.restore(checked?.view || item.view);
-  $('retry').onclick = () => load();
+  $('retry').onclick = () => load(readonly ? $('list').value : null);
   $('list').onchange = () => load($('list').value);
   $('locate').onclick = () => { dlg.close(); locate(row); };
   $('close').onclick = () => dlg.close();

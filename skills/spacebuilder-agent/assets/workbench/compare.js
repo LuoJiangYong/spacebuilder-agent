@@ -4,7 +4,7 @@ const titles = { furniture: '家具试摆', repair: '部件修复', opening: '�
 const modes = { iso: '轴测', perspective: '透视', top: '俯视' };
 const policy = { version: '完整方案', tint: '只看改色', lighting: '只看光照' };
 const blank = () => ({ mode:'iso', light:'day', scope:'version', white:false, split:50, side:'split', nearby:false });
-const frameOK = (v) => Array.isArray(v) && v.length === 7 && v.every(Number.isFinite) && v[6] > 0;
+const frameOK = (v) => Array.isArray(v) && v.length === 7 && v.every(x=>Number.isFinite(x) && Math.abs(x)<1e6) && v[6] > 0;
 const label = (tag, text) => {
   const el = document.createElement(tag);
   el.textContent = text;
@@ -88,9 +88,10 @@ function surfaces(data, item, {scope,nearby}) {
       if (rows.length !== item.affected.length) throw Error('挂件映射不全');
       return { layout, rows, exact:{}, resource:k=>'media/'+k };
     }
-    const model = proposed ? item.sha : row.sha;
+    const model = proposed ? item.sha : item.left?.sha || row.sha;
     const entry = { ...row, model };
-    if (furniture && proposed && scope !== 'tint') Object.assign(entry,{bounds:item.bounds,placement:item.placement});
+    const pose = proposed && scope !== 'tint' ? item : item.left;
+    if (furniture && pose) Object.assign(entry,{bounds:pose.bounds,placement:pose.placement});
     return { layout, rows:[entry,...neighbors], exact:{[model]:true}, resource:k=>furniture && k===model ?
       'comparison/'+item.index+(proposed ? '/b' : '/a') : 'media/'+k };
   });
@@ -153,7 +154,7 @@ async function mount(host, data, item, settings, record, lost, signal) {
   }
 }
 
-export function comparison(data, openComparison) {
+export function comparison(data, openComparison, onResume, onPosition) {
   const entry = document.getElementById('compare');
   let dialog, catalog, active, preparing, ready=false, pending, retry, saved={}, key, invalid=false;
   const el = id => document.getElementById('pc-'+id);
@@ -162,10 +163,10 @@ export function comparison(data, openComparison) {
     if (!active || invalid) return;
     saved.index = active.item.index;
     saved[active.item.index] = active.settings;
+    if (catalog.resume) onPosition({signature:catalog.signature,index:saved.index,settings:active.settings});
     try { localStorage.setItem(key,JSON.stringify(saved)); } catch {}
   }
-  function settingsFor(i) {
-    const s = saved[i], base=blank();
+  function settingsFor(i,s=saved[i],base=blank()) {
     if (!s || !Object.hasOwn(modes,s.mode) || !['day','warm'].includes(s.light) ||
         !Object.hasOwn(policy,s.scope) || (s.scope==='tint' && catalog.cases[i].kind!=='furniture') ||
         !['a','b','split'].includes(s.side) || typeof s.white!=='boolean' || typeof s.nearby!=='boolean' ||
@@ -183,7 +184,7 @@ export function comparison(data, openComparison) {
   }
   function paint() {
     const {settings:s,item} = active, lighting=s.scope==='lighting', tint=s.scope==='tint';
-    const a = lighting ? '日光' : '原版', b = lighting ? '暖光' : tint ? '改色' : '候选';
+    const a = lighting ? '日光' : item.a || '原版', b = lighting ? '暖光' : item.b || (tint ? '改色' : '候选');
     const split = s.side==='split' ? s.split : s.side==='a' ? 100 : 0;
     el('stage').style.setProperty('--cut',split+'%');
     el('slider').value = s.split;
@@ -202,19 +203,22 @@ export function comparison(data, openComparison) {
     for (const btn of el('light').children) btn.disabled = lighting;
     el('scope').querySelector('[value=tint]').hidden = item.kind!=='furniture';
     el('explain').textContent = lighting ? '两边均用候选，同一机位比较两套光照。' :
-      tint ? '固定原版摆位，只对照贴图乘色。' : '两边共用光照与机位。拖动中央分界线比较，拖动画面旋转，滚轮缩放。';
+      tint ? '固定左侧摆位，只对照贴图乘色。' : '两边共用光照与机位。拖动中央分界线比较，拖动画面旋转，滚轮缩放。';
     el('overlay').hidden = el('controls').hidden = false;
     press('cases',item.index);
   }
   function describe(item) {
-    const row=rowFor(item), lines=[['项目','原版','候选']];
-    el('room').textContent = (row ? data.rooms[row.room]+' · ' : '')+titles[item.kind];
+    const row=rowFor(item), lines=[['项目',item.a || '原版',item.b || '候选']];
+    el('room').textContent = (row ? data.rooms[row.room]+' · ' : '')+(item.b || titles[item.kind])+
+      (item.test?' · 测试':'')+(item.historical || item.left?.historical?' · 历史':'');
     el('name').textContent = row?.label || '等宽开口';
     let note;
     if (item.kind==='furniture') {
       const v=item.values, signed=n=>(n>0?'+':'')+n;
-      lines.push(['X 位移','0',signed(v.x)+' mm'],['Y 位移','0',signed(v.y)+' mm'],
-        ['旋转','0°',signed(v.angle)+'°'],['贴图乘色','原色',v.tint]);
+      const left=item.left?.values;
+      lines.push(['X 位移',left?signed(left.x)+' mm':'0',signed(v.x)+' mm'],
+        ['Y 位移',left?signed(left.y)+' mm':'0',signed(v.y)+' mm'],
+        ['旋转',signed(left?.angle??0)+'°',signed(v.angle)+'°'],['贴图乘色',left?.tint || '原色',v.tint]);
       note='保留原贴图、网格和适配变换。周边只显示同室邻近登记物件，未判定净空。';
     } else if (item.kind==='repair') {
       lines.push(['部件',row.version,item.version],['位置','原位','原位']);
@@ -232,7 +236,7 @@ export function comparison(data, openComparison) {
       return tr;
     }));
     el('note').textContent=note;
-    el('proof').replaceChildren(...[['对象',item.id],['原版 SHA-256',catalog.base],
+    el('proof').replaceChildren(...[['对象',item.id],['左侧 SHA-256',item.left?.model || catalog.base],
       ['候选版本',item.revision],['候选 SHA-256',item.model]].flatMap(([k,v])=>[label('p',k),label('code',v)]));
   }
   async function choose(i,scope,nearby) {
@@ -246,6 +250,8 @@ export function comparison(data, openComparison) {
       return;
     }
     const settings=settingsFor(i);
+    if (catalog.resume && active?.item.id===catalog.cases[i].id && active.item.index!==i)
+      Object.assign(settings,active.settings,{scope:'version',side:'split'});
     if (nearby!==undefined) {
       settings.nearby=nearby;
       delete settings.frame;
@@ -261,12 +267,14 @@ export function comparison(data, openComparison) {
       const item = await read('comparison/'+i);
       if(task.signal.aborted) return;
       if (item.signature!==catalog.signature || item.id!==catalog.cases[i].id) throw Error('版本清单已变化');
+      const snapshot=JSON.stringify(item);
       item.index=i;
       next = await mount(el('views'),data,item,settings,()=>{ if(next && active===next) remember(); },
         ()=>{ if(next && active===next) { invalid=true; status('三维视图中断，请重试',again); } },task.signal);
       const checked=await read('comparison/'+i);
       if(task.signal.aborted) return;
-      if(!ready || checked.signature!==catalog.signature || checked.model!==item.model) throw Error('来源已变化');
+      if(!ready || JSON.stringify(checked)!==snapshot) throw Error('来源已变化');
+      next.snapshot=snapshot;
       if (active?.item.index===i && active.settings.mode===settings.mode && active.settings.nearby===settings.nearby) {
         settings.frame=active.settings.frame;
         next.update();
@@ -293,9 +301,15 @@ export function comparison(data, openComparison) {
       btn.value=k;
       el(name).append(btn);
     });
-    fill('cases',catalog.cases.map(c=>rowFor(c)?.label || titles[c.kind]));
+    fill('cases',catalog.cases.map(c=>c.a ? (c.kind==='furniture' ? c.a+' / '+c.b : c.b) : rowFor(c)?.label || titles[c.kind]));
     fill('scope',policy);
     fill('mode',modes);
+    if (catalog.resume) {
+      const code=label('button','接续位置');
+      code.id='pc-code';
+      code.onclick=()=>document.getElementById('resume').click();
+      el('controls').append(code);
+    }
     for(const id of ['cases','scope','side','mode','light']) el(id).onclick=e=>{
       if(e.target.tagName!=='BUTTON') return;
       const v=e.target.value;
@@ -318,6 +332,7 @@ export function comparison(data, openComparison) {
       preparing=pending=null;
       active?.dispose();
       active=null;
+      if(catalog.resume) onPosition(null);
       el('overlay').hidden=el('controls').hidden=true;
       el('room').textContent='';
       el('name').textContent='等待核对';
@@ -328,28 +343,39 @@ export function comparison(data, openComparison) {
     const current=active;
     if (!current || preparing || invalid) return;
     try {
-      if (!ready || (await read('comparison/'+current.item.index)).model!==current.item.model) throw Error();
+      if (!ready || JSON.stringify(await read('comparison/'+current.item.index))!==current.snapshot) throw Error();
     } catch {
       if (current!==active || preparing) return;
       invalid=true;
       status('版本暂不可核对 · 当前为历史画面',()=>choose(current.item.index));
     }
   }
+  function open(i) {
+    if(!dialog) { dialog=template(); controls(); }
+    dialog.showModal();
+    choose(i);
+  }
+  function position(p,apply) {
+    if (!catalog?.resume || catalog.signature!==p.signature || !Number.isInteger(p.index) ||
+        !catalog.cases[p.index] || !p.settings || !settingsFor(p.index,p.settings,null)) return false;
+    if (apply) {
+      saved[p.index]=p.settings;
+      open(p.index);
+    }
+    return true;
+  }
   read('comparison').then(result=>{
-    if (!result || result.review!==data.revision) return;
+    if (!result || result.review!==data.revision) return onResume({});
     catalog=result;
     key='spacebuilder.compare.'+catalog.signature;
     try { saved=JSON.parse(localStorage.getItem(key)) || {}; } catch {}
     if (!saved || typeof saved!=='object' || Array.isArray(saved)) saved={};
     entry.hidden=false;
-    entry.onclick=()=>{
-      if(!dialog) { dialog=template(); controls(); }
-      dialog.showModal();
-      choose(Number.isInteger(saved.index) && catalog.cases[saved.index] ? saved.index : 0);
-    };
+    entry.onclick=()=>open(Number.isInteger(saved.index) && catalog.cases[saved.index] ? saved.index : 0);
+    onResume(catalog);
     if(openComparison) entry.click();
   }).catch(()=>{ entry.hidden=false;entry.textContent='比较不可用';entry.onclick=()=>location.reload(); });
-  return { health(state) {
+  return { open, position, health(state) {
     ready = !!state.failed && (!state.pending || ready) && !Object.keys(state.failed).length;
     if(!dialog?.open) return;
     if(ready && pending) pending();

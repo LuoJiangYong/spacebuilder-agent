@@ -1,7 +1,7 @@
 # spacebuilder agent — 开发实施规划
 
 日期：2026-09-15
-当前接续（2026-12-19）　[新顺序第 11 项](stepwise-implementation-plan-2026-10-29.md#21-日常使用)已完成[189 日常使用与本机回退](contracts/daily-install-review.md)本地验收。核对普通中文与点名调用、前十项历史任务、实际安装及旧版恢复。日常目录现为新版，各独立候选与原件保留，未采用或合版。第 12 项未启动。
+当前接续（2026-12-20）　[11A 统一工程接续、版本选择与成果回查](contracts/project-resume-review.md)已完成本地验收。按[11A–11H 顺序](stepwise-implementation-plan-2026-10-29.md#18-整屋工作台与后续顺序)保留编号。第 11 项日常安装、原件及独立候选保留，未采用或合版。11B 待明确批准，第 12 项暂缓。
 依赖：../AGENTS.md、../CONSTITUTION.md、decisions/ADR-001-spatialforge-skill.md。
 
 ## 当前执行顺序：首版工作流优先

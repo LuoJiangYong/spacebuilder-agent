@@ -192,15 +192,15 @@ class Furniture(ProjectChanges):
         check_space(self.data, self.rows[identity], values, changes)
         require(values != changes.get(identity, {}).get('values', NEUTRAL), '调整与当前版相同')
 
-    def __init__(self, review, store, blender):
+    def __init__(self, review, store, blender, *, readonly=False):
         self.review = review
         self.directory = Path(store).resolve()
-        self.blender = Path(blender).resolve()
+        self.blender = None if readonly else Path(blender).resolve()
         config = read_json(local(self.directory, 'binding.json'))
         snapshot = review.snapshot
         self.data = data = snapshot['data']
         require(config['version'] == 1 and config['review'] == snapshot['snapshot_sha256']
-                and self.blender.is_file(), '家具工程或 Blender 不匹配')
+                and (readonly or self.blender.is_file()), '家具工程或 Blender 不匹配')
         self.base = digest(config)
         self.model = local(review.root, config['model'])
         self.original = snapshot['watch'][config['model']]
@@ -232,7 +232,10 @@ class Furniture(ProjectChanges):
             self.inputs.add(row['file'])
             self.rows[identity] = dict(row, host=support['host'], root=bind['root'], mesh=bind['mesh'])
         self.folder = self.directory/self.base
-        self.folder.mkdir(exist_ok=True)
+        if readonly:
+            require(self.folder.is_dir(), '缺少版本目录')
+        else:
+            self.folder.mkdir(exist_ok=True)
         require(not self.folder.is_symlink(), '版本目录异常')
         self.verified = {}
 

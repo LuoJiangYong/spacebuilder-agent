@@ -76,8 +76,8 @@ def validate_feedback(data, manifest):
 class ObjectPreview(Furniture):
     """The starting apply event is immutable, even on undo. No general furniture endpoint."""
 
-    def __init__(self, review, store, blender):
-        super().__init__(review, store, blender)
+    def __init__(self, review, store, blender, *, readonly=False):
+        super().__init__(review, store, blender, readonly=readonly)
         self.spec = read_json(self.directory/'source.json')
         self.identity = self.spec['id']
         require(self.spec['version'] == 1 and self.identity in self.rows
@@ -150,7 +150,7 @@ class ObjectPreview(Furniture):
                     busy=self.busy(), undo=len(stack) > 1,
                     pending=self.review.pending, failed=bool(self.review.failed))
 
-    def materialize(self, events, item):
+    def verify_item(self, events, item):
         require(self.review.wait_ready(180), '请先在整屋核对来源并恢复缺件')
         self.verify([item], inputs=False, cached=True)
         path = local(self.folder, item['revision'])
@@ -161,6 +161,10 @@ class ObjectPreview(Furniture):
                 and proof == read_json(local(path, 'apply.json')), '原生重开凭据变化')
         row = self.rows[self.identity]
         check_pose(row, item, proof['measured'], read_json(local(path, 'assembly.json')))
+        return row, path
+
+    def materialize(self, events, item):
+        row, path = self.verify_item(events, item)
         raw = self.media(row['sha'])
         require(exchange(raw, item['tint'], row, item['revision'], item['placement']) ==
                 local(path, 'scene.glb').read_bytes(), '实际交换件的几何、贴图或放置依据变化')

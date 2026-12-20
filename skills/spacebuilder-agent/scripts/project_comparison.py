@@ -122,6 +122,9 @@ class Comparison(VerifiedFiles):
             require(p.stat().st_size <= 48*1024**2 and self.matches(p, sha, True), '模型版本有变化')
         return dict(**view, **{k:result[k] for k in ('placement','values','bounds','sha')}), paths
 
+    def check_config(self):
+        require(digest(read_json(self.config)) == self.signature, '比较清单变化')
+
     def get(self, route, send):
         if route == 'comparison':
             return send(200, encoded(self.catalog), 'application/json')
@@ -131,7 +134,7 @@ class Comparison(VerifiedFiles):
         case = self.cases[int(match[1])]
         try:
             with self.lock:
-                require(digest(read_json(self.config)) == self.signature, '比较清单变化')
+                self.check_config()
                 require(self.review.wait_ready(), '来源尚未就绪')
                 view, paths = self.version(case)
                 if match[2]:
@@ -140,6 +143,10 @@ class Comparison(VerifiedFiles):
                     row = self.rows[case['id']]
                     raw = paths[0].read_bytes()
                     require(hashlib.sha256(raw).hexdigest() == row['sha'] and mesh_count(raw), '原件变化')
+                    if match[2] == 'a' and 'left' in view:
+                        left = view['left']
+                        raw = exchange(raw, linear(left['values']['tint']), row, left['revision'], left['placement'])
+                        require(hashlib.sha256(raw).hexdigest() == left['sha'], '前版交换件变化')
                     if match[2] == 'b':
                         expected = exchange(raw, linear(view['values']['tint']), row, view['revision'], view['placement'])
                         raw = paths[1].read_bytes()

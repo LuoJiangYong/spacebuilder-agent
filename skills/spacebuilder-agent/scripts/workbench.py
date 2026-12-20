@@ -301,8 +301,12 @@ def build(project_file, root, output):
 
 def make_server(output, root, port=0, *, route_store=None, edit_store=None, blender=None, production_run=None,
                 wall_store=None, delivery_root=None, library_store=None, furniture_store=None, opening_store=None,
-                comparison=None, preview_store=None, still_run=None, walkthrough_run=None):
+                comparison=None, preview_store=None, still_run=None, walkthrough_run=None, resume=None):
     root = Path(root).resolve()
+    if resume is not None and (not (Path(output)/'review.json').exists() or any(x is not None for x in
+            (comparison, library_store, furniture_store, opening_store, blender, preview_store, still_run,
+             walkthrough_run, route_store, edit_store, production_run, wall_store, delivery_root))):
+        raise ValueError('工程接续需要独立的只读整屋入口')
     if walkthrough_run is not None and still_run is None:
         raise ValueError('整屋漫游需同时指定对应静帧任务')
     review = None
@@ -335,6 +339,9 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
         if not review or any((library_store, furniture_store, opening_store, blender)):
             raise ValueError('Comparison requires a read-only project review')
         comparison = Comparison(review, comparison)
+    if resume is not None:
+        from project_resume import Resume
+        comparison = Resume(review, output, resume)
     opening = None
     if opening_store is not None:
         from project_opening import Opening
@@ -530,8 +537,9 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
                 self.respond(409, '房间参考缺失、已变化或不属于当前任务。'.encode('utf-8'))
 
         def do_HEAD(self):
-            if movie and self.path == '/' + token + '/walkthrough/walkthrough.mp4' and self.allowed():
-                return movie.get('walkthrough.mp4', self)
+            movie_view = comparison.movie if resume is not None else movie
+            if movie_view and self.path == '/' + token + '/walkthrough/walkthrough.mp4' and self.allowed():
+                return movie_view.get('walkthrough.mp4', self)
             path = urlsplit(self.path).path
             if deliveries is not None and path.startswith(delivery_prefix + 'packages/') and self.allowed():
                 return self.delivery_member(path)
@@ -544,15 +552,25 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
                 prefix = '/' + token + '/'
                 if not self.path.startswith(prefix):
                     return self.respond(404)
+                if resume is not None and self.path == prefix+'versions':
+                    return self.respond(200, encoded(comparison.report()), 'application/json')
+                if resume is not None and self.path == prefix+'status':
+                    with review.lock:
+                        result = encoded(dict(pending=review.pending, failed=review.failed, completed=review.completed))
+                    return self.respond(200, result, 'application/json')
+                film = comparison.movie if resume is not None else movie
+                photos = comparison.gallery if resume is not None else gallery
                 if self.path == prefix+'walkthrough':
-                    return self.respond(200, encoded(bool(movie)), 'application/json')
-                if movie and self.path.startswith(prefix+'walkthrough/'):
-                    return movie.get(self.path[len(prefix+'walkthrough/'):], self)
+                    return self.respond(200, encoded(bool(film)), 'application/json')
+                if film and self.path.startswith(prefix+'walkthrough/'):
+                    return film.get(self.path[len(prefix+'walkthrough/'):], self)
                 if self.path == prefix+'stills':
-                    return self.respond(200, encoded(bool(gallery)), 'application/json')
-                if gallery and self.path.startswith(prefix+'stills/'):
-                    return gallery.get(self.path[len(prefix+'stills/'):], self.respond)
+                    return self.respond(200, encoded(bool(photos)), 'application/json')
+                if photos and self.path.startswith(prefix+'stills/'):
+                    return photos.get(self.path[len(prefix+'stills/'):], self.respond)
                 if self.path == prefix+'preview' or self.path.startswith(prefix+'preview/'):
+                    if resume is not None and comparison.feedback:
+                        return comparison.preview(self.path[len(prefix):], self.respond)
                     if preview:
                         return preview.get(self.path[len(prefix):], self.respond)
                     return self.respond(200, encoded(None), 'application/json') if self.path == prefix+'preview' else self.respond(404)
@@ -800,6 +818,7 @@ def main():
     for name in ('check', 'serve'):
         child = commands.add_parser(name)
         child.add_argument('output', type=Path)
+        child.add_argument('--resume', type=Path, help='Read a pinned project version and delivery index')
         if name == 'check':
             child.add_argument('--summary', action='store_true',
                                help='Report the running installation, snapshot and source differences')
@@ -847,6 +866,17 @@ def main():
             snapshot = build(args.project, args.project_root, args.output)
             print(json.dumps(dict(output=str(args.output), tasks=len(snapshot['tasks']), snapshot_sha256=snapshot['snapshot_sha256'])))
         elif args.command == 'check':
+            if args.resume is not None:
+                from project_resume import Resume
+                from project_review import Review, load_review
+                review = Review(load_review(args.output), args.project_root.resolve())
+                project = Resume(review, args.output, args.resume)
+                review.wait_ready(600)
+                report = project.report()
+                script = Path(__file__).resolve()
+                report.update(script=str(script), script_sha256=file_hash(script), differences=len(review.failed))
+                print(encoded(report).decode('utf-8'), end='')
+                return int(not project.complete(report))
             if (args.output/'review.json').exists():
                 from project_review import load_review
                 snapshot = load_review(args.output)
@@ -861,9 +891,11 @@ def main():
                                  delivery_root=args.delivery_root,library_store=args.library_store,
                                  furniture_store=args.furniture_store, opening_store=args.opening_store,
                                  comparison=args.comparison, preview_store=args.preview_store, still_run=args.still_run,
-                                 walkthrough_run=args.walkthrough_run)
+                                 walkthrough_run=args.walkthrough_run, resume=args.resume)
             mode = ('project_walkthrough' if args.walkthrough_run else 'project_stills' if args.still_run else 'object_preview' if args.preview_store else 'comparison' if args.comparison else 'opening_study' if args.opening_store else 'furniture' if args.furniture_store else 'library_notes' if args.library_store else 'wall_edit' if args.wall_store else 'production_readback' if args.production_run else 'instance_edit' if args.edit_store
                     else 'route_preparation' if args.route_store else 'read_only')
+            if args.resume is not None:
+                mode = 'project_resume'
             print(json.dumps(dict(url=server.workbench_url, mode=mode, stop='Ctrl+C')), flush=True)
             try:
                 server.serve_forever()

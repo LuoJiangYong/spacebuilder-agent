@@ -261,6 +261,7 @@ class Review:
         with self.lock:
             if not self.pending:
                 self.pending = True
+                self.completed = 0
                 worker = threading.Thread(target=self._scan, args=(full,), daemon=True)
                 worker.start()
             else:
@@ -271,7 +272,8 @@ class Review:
 
     def _scan(self, full):
         try:
-            for ref, sha in self.snapshot['watch'].items():
+            for count, (ref, sha) in enumerate(self.snapshot['watch'].items()):
+                self.completed = count
                 try:
                     path = local(self.root, ref)
                     stat = path.stat()
@@ -292,6 +294,7 @@ class Review:
         finally:
             with self.lock:
                 self.pending = False
+                self.completed = len(self.snapshot['watch'])
                 self.lock.notify_all()
 
     def wait_ready(self, timeout=30):
@@ -311,7 +314,7 @@ class Review:
         ui = ASSETS/'workbench'
         if route in ('', 'review.js', 'review.css', 'space.js', 'library.js', 'library.css',
                      'recheck.js', 'recheck.css', 'furniture.js', 'furniture.css', 'opening.js', 'opening.css',
-                     'compare.js', 'compare.css', 'preview.js', 'preview.css'):
+                     'compare.js', 'compare.css', 'preview.js', 'preview.css', 'versions.js', 'versions.css'):
             path = ui/(route or 'review.html')
         elif route == 'object-view.js':
             path = ASSETS/'delivery'/route

@@ -1,0 +1,30 @@
+#versions { color:var(--paper);background:var(--accent);font-weight:600 }
+#versions:not([hidden]) ~ #compare { color:var(--accent);background:var(--tint) }
+header:has(#versions:not([hidden])) { overflow-x:auto }
+dialog.versions { width:min(960px,94vw) }
+.versions form { z-index:2 }
+.vPanel { display:grid;gap:16px;line-height:1.65 }
+.vBase,.vLine { display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap }
+.vBase { padding:15px 18px;border-radius:10px;background:var(--tint) }
+.vBase div { flex:1;min-width:min(260px,100%) }
+.vBase button { background:var(--paper) }
+.vGrid { display:grid;grid-template-columns:1.15fr 1fr;gap:26px }
+.vGrid h3 { color:var(--soft);padding-bottom:4px }
+.vGrid section { border-top:1px solid var(--line);padding:7px 0 }
+.vGrid b { font-size:15px }
+.vGrid .vSource { border-left:3px solid var(--accent);padding:10px 14px;background:var(--pale) }
+.vGrid button,.vGrid a { color:var(--accent);font-weight:600 }
+.vGrid a { display:inline-block;padding:6px 10px 2px 0 }
+.vGrid .vObject { display:block;font-size:12px;padding:3px 0;text-align:left;white-space:normal }
+.vGrid code { font-size:12px;color:var(--soft);margin-left:6px }
+.vGrid [data-pair] { background:var(--pale);min-width:112px;margin:3px 0 }
+.vGrid .vChange { margin-top:6px;font-size:12px }
+.vGrid .vPreview { margin-top:6px;background:var(--tint) }
+.vBadge { padding:2px 8px;border-radius:6px;background:var(--pale);color:var(--soft);font-size:12px }
+.vBadge.current { color:var(--accent);background:var(--tint) }
+.vBadge.blocked,.vBadge.history { color:var(--alert);background:var(--rose) }
+@media(max-width:760px) {
+  .vGrid { grid-template-columns:1fr;gap:12px }
+  .vBase { padding:10px }
+  .vGrid code { display:block;margin:0 }
+}

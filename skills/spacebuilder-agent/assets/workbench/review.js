@@ -74,6 +74,7 @@ import { partReview } from './recheck.js';
 import { furnitureEditor } from './furniture.js';
 import { openingStudy } from './opening.js';
 import { comparison } from './compare.js';
+import { versionBrowser } from './versions.js';
 import { objectPreview } from './preview.js';
 const check = (r) => r.checks.find((c) => c.id === 'shape');
 const status = (r) => check(r)?.status || (r.asset ? 'not_checked' : 'native');
@@ -119,10 +120,12 @@ let state = { ...defaults },
   saveTimer;
 const current = () => byID.get(state.id);
 const subset = () => (current() ? [current()] : roomRows(state.room));
+let versions, pair, compare;
+const position = () => ({ revision, state, camera: frame, view: planBox, pair });
 function persist() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
-    const packed = { revision, state, camera: frame, view: planBox };
+    const packed = position();
     const text = JSON.stringify(packed);
     if (location.hash !== '#preview') history.replaceState(null, '', '#' + encodeURIComponent(text));
     try {
@@ -137,6 +140,7 @@ function restore(text) {
     Array.isArray(a) && a.length === n && a.every((x) => Number.isFinite(x) && Math.abs(x) < 1e6);
   if (
     p.revision !== revision ||
+    (p.pair && compare && !compare.position(p.pair,false)) ||
     !s ||
     !['plan', 'iso', 'top', 'perspective'].includes(s.mode) ||
     (s.room && !Object.hasOwn(rooms, s.room)) ||
@@ -151,6 +155,7 @@ function restore(text) {
   state = s;
   frame = p.camera;
   planBox = p.view;
+  pair = p.pair;
 }
 let planBox = null;
 let locationCode;
@@ -158,11 +163,12 @@ try {
   locationCode = localStorage.getItem('spacebuilder.review.' + revision);
 } catch {}
 const openComparison = location.hash === '#compare';
+const versionLink = new URLSearchParams(location.hash.slice(1)).get('versions');
 const openPreview = location.hash === '#preview';
 // Capture the deep link before the first render persists the workbench position.
 const fromStill = location.hash.startsWith('#still-subject=') &&
   byID.get(new URLSearchParams(location.hash.slice(1)).get('still-subject'));
-if (!fromStill && ((!openComparison && !openPreview && location.hash) || locationCode))
+if (!fromStill && !versionLink && ((!openComparison && !openPreview && location.hash) || locationCode))
   try {
     restore(!openComparison && !openPreview && location.hash ? decodeURIComponent(location.hash.slice(1)) : locationCode);
   } catch {
@@ -336,6 +342,7 @@ function inspect() {
     box(
       caption(rooms[r.room] + '  /  ' + batch.label),
       node('h2', names.get(r)),
+      ...(versions ? [button('相关版本与成果', () => versions.open(r.id), 'primary')] : []),
       isolate,
       notice,
       caption(
@@ -798,7 +805,7 @@ $('prefs').onclick = () => {
 };
 $('resume').onclick = () => {
   const area = node('textarea');
-  area.value = JSON.stringify({ revision, state, camera: frame, view: planBox });
+  area.value = JSON.stringify(position());
   area.setAttribute('aria-label', '当前位置码');
   const message = node('p', '换端口或重启时，在同版本的“接续位置”中粘贴此位置码。仅包含选择、视角与版本。');
   show(
@@ -828,6 +835,7 @@ $('resume').onclick = () => {
         inspect();
         sync(false, true);
         modal.close();
+        if (pair) compare.position(pair,true);
       },
       'primary',
     ),
@@ -1158,7 +1166,19 @@ if (data.calibration) {
 
 const editor = await furnitureEditor(data, current);
 if (data.calibration) openingStudy(data);
-const compare = comparison(data, openComparison);
+compare = comparison(data, openComparison, catalog => {
+  if (catalog.resume) {
+    versions = versionBrowser({catalog,modal,show,node,button,compare,select,byID,names});
+    inspect();
+  }
+  if (versionLink && versions && (versionLink===catalog.signature || versionLink==='open')) {
+    const edited=catalog.cases.find(c=>c.b==='试色');
+    versions.open(versionLink==='open' ? null : edited?.id);
+  } else if (versionLink || (pair && !openComparison && !compare.position(pair,true))) {
+    pair=undefined;
+    show('无法恢复版本',node('p','目录不同或位置无效。请重新选择版本。'));
+  }
+}, next => { pair=next; persist(); });
 objectPreview(data, row => select(row, '', false), openPreview);
 for (const entry of ['stills','walkthrough']) fetch(entry).then(r => r.ok && r.json()).then(available => {
   if (!available) return;
@@ -1190,6 +1210,7 @@ async function health(which = 'status') {
     lastStatus = await fetch(which).then((r) => r.json());
     compare.health(lastStatus);
     failures = lastStatus.failed;
+    versions?.health(lastStatus);
     recheck?.health(lastStatus);
     updateCalibrationStatus();
     library?.health(lastStatus);
@@ -1198,7 +1219,8 @@ async function health(which = 'status') {
     const b = $('health');
     b.replaceChildren(
       icon('refresh'),
-      n ? n + ' 份来源异常' : lastStatus.pending ? '来源核对中' : '来源一致 · ' + data.files,
+      n ? n + ' 份来源异常' : lastStatus.pending ? '来源核对中'+(lastStatus.completed==null?'':' · '+lastStatus.completed+'/'+data.files)
+        : (versions?'底版来源一致 · ':'来源一致 · ') + data.files,
     );
     b.className = n ? 'warn' : lastStatus.pending ? '' : 'ok';
     b.disabled = lastStatus.pending && !n;

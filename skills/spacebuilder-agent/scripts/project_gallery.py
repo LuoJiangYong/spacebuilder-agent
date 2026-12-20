@@ -109,7 +109,7 @@ class Gallery:
             try:
                 require(sealed(self.run.folder/'render-run.json', 'run_sha256') == doc, '拍摄来源记录变化')
                 if self.preview is None:
-                    self.preview = ObjectPreview(self.review, self.store, self.blender)
+                    self.preview = ObjectPreview(self.review, self.store, self.blender, readonly=True)
                 current = load_review(Path(doc['paths']['snapshot']))
                 require(current['snapshot_sha256'] == doc['binding']['review'], '整屋记录变化')
                 binding, source, _, _ = bind(self.preview, doc['source']['revision'], self.run.plan, cached=True)

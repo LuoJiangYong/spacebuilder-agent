@@ -1,0 +1,141 @@
+// All buttons refer to explicit case indexes and instance IDs, never display names or recency.
+const namesOfState={current:'已核对',checking:'核对中',blocked:'无法核对',history:'历史记录'};
+const shapes={passed:'通过',failed:'失败',not_checked:'未检查'};
+const supports={gap:'有间隙',overlap:'有重叠',missing:'缺依据',touch:'接触采样通过'};
+const stages={reproduced:'复渲一致',sampled:'样张',cropped:'裁切检查',blocked:'受阻'};
+
+export function versionBrowser({catalog,modal,show,node,button,compare,select,byID,names}) {
+  const entry=document.getElementById('versions');
+  let request=0, active, panel, status, waiting=false, last;
+  const title=id=>names.get(byID.get(id)) || '等宽开口';
+  const locate=id=>{ modal.close(); select(byID.get(id)); };
+  const badge=state=>node('span',namesOfState[state],'vBadge '+state);
+  function link(text,href) {
+    const a=node('a',text);
+    a.href=href;
+    return a;
+  }
+  function render(report) {
+    last=report;
+    const {objects,cases,stills,walkthrough}=report;
+    const base=node('div','','vBase');
+    const intro=node('div');
+    intro.append(node('h2',active?title(active):'整屋底版 · '+Object.keys(objects).length+' 个实例'),
+      node('p','底版 '+report.base.slice(0,12)+'　独立候选 · 未合版 · 采用待确认'));
+    base.append(intro,badge(report.state),button('重新核对',()=>open(active)));
+    if (active) base.append(button('全部版本',()=>browse()),button('定位底版',()=>locate(active)));
+    const grid=node('div','','vGrid'), branches=node('div'), results=node('div');
+    grid.append(branches,results);
+    branches.append(node('h3','版本与修改历史'));
+    results.append(node('h3','拍摄成果'));
+    const keys=new Set(active?[active]:[...cases.map(c=>c.id),...Object.keys(objects).filter(k=>objects[k].recheck)]);
+    for(const id of keys) {
+      const obj=objects[id], block=node('section'), fix=obj?.recheck;
+      const head=node('div','','vLine');
+      head.append(node('b',title(id)));
+      if(obj && !active) head.append(button('查看物件',()=>browse(id)));
+      block.append(head);
+      if (obj) block.append(node('p','原外形'+(shapes[obj.shape]||'待核')+'　支撑'+(supports[obj.support]||'待核')));
+      if (active) block.append(node('code',id));
+      if (fix) {
+        const details=node('details'), mode=fix.mode==='repair'?'局部修复':'沿用原件 · 补充视角证据';
+        details.append(node('summary',mode+' · '+(fix.meets?'复核满足本次要求':'待复核')),node('p',fix.reason+' '+fix.limit));
+        details.open=!!active;
+        block.append(details);
+      }
+      const related=cases.filter(c=>c.id===id);
+      for(const c of related) {
+        const i=cases.indexOf(c), row=node('div','','vLine');
+        const action=button(c.a+' / '+c.b,()=>{modal.close();compare.open(i);});
+        action.dataset.pair=i;
+        action.disabled=['checking','blocked'].includes(c.state);
+        const info=node('div');
+        info.append(action);
+        if(c.revision && c.a==='底版') info.append(node('code',c.revision));
+        row.append(info,badge(c.state));
+        if(c.values && c.a==='底版') {
+          const v=c.values;
+          const caption=c.previous ? '沿用试摆 · '+c.previous.tint+' → '+v.tint :
+            'X '+v.x+' / Y '+v.y+' mm · '+v.angle+'° · '+v.tint;
+          block.append(node('p',caption,'vChange'));
+        }
+        block.append(row);
+        if(c.state==='history' && c.current) block.append(node('p','当前存储 '+c.current+(c.draft?' · 有草稿':'')));
+      }
+      if(related.some(c=>c.previous)) block.append(button('独立预览与反馈视角',()=>{
+        modal.close();
+        document.getElementById('preview').click();
+      },'vPreview'));
+      if(!related.length && !fix) block.append(node('p','目录未登记此实例的独立修改。'));
+      branches.append(block);
+    }
+    const color=cases.find(c=>c.previous);
+    if(stills?.revision) {
+      const source=node('section','','vSource');
+      source.append(node('b',(color?.test?'测试试色':'拍摄记录')+' · '+stills.revision),
+        node('p','整屋拍摄使用此版本。下方按机位列出登记主体。'));
+      if (color && active!==color.id) source.append(button('查看来源 · '+title(color.id),()=>browse(color.id)));
+      results.append(source);
+    }
+    const views=stills?.views?.filter(v=>!active || color?.id===active || v.subjects.includes(active))||[];
+    if (!views.length) results.append(node('p',stills?.state==='blocked'?'图库来源无法核对，请恢复所选文件。':
+      report.state==='checking'?'等待底版与拍摄记录核对。':'未登记相关拍摄机位。'));
+    for(const view of views) {
+      const box=node('section'), row=node('div','','vLine');
+      row.append(node('b',view.label),badge(view.state));
+      box.append(row,node('p',stages[view.status]||'诊断记录'));
+      for(const id of view.subjects) {
+        const obj=objects[id];
+        if(obj) box.append(button(title(id)+' · 外形'+(shapes[obj.shape]||'待核'),()=>browse(id),'vObject'));
+      }
+      if(view.state!=='blocked') box.append(link(view.status==='reproduced'?'查看成图 ↗':'查看机位 ↗',
+        'stills/#view='+encodeURIComponent(view.id)));
+      if(walkthrough?.view===view.id) box.append(link('漫游短片 · '+namesOfState[walkthrough.state]+' ↗','walkthrough/'));
+      results.append(box);
+    }
+    if(walkthrough?.state==='blocked') results.append(node('p','短片与静帧的关联或文件无法核对。','warn'));
+    const tip=node('p','仅查看。修改请打开对应独立工程。外形、安装与现场条件另核。');
+    if(report.state==='blocked' || cases.some(c=>c.state==='blocked')) {
+      tip.textContent='部分来源无法核对。恢复原文件后重查，底版变化请先在整屋底栏重新核对。';
+      tip.className='warn';
+    }
+    panel.replaceChildren(base,grid,tip);
+    panel.dataset.state=report.state;
+  }
+  function browse(id) {
+    active=id;
+    render(last);
+    modal.scrollTop=0;
+    if(waiting) panel.prepend(status);
+  }
+  async function open(id) {
+    const ticket=++request;
+    active=id;
+    panel=node('div','','vPanel');
+    status=node('p','正在核对独立版本与交付记录…');
+    status.setAttribute('role','status');
+    panel.append(status);
+    show('工程版本与成果',panel);
+    modal.className='versions';
+    waiting=false;
+    try {
+      const response=await fetch('versions',{cache:'no-store'});
+      const report=await response.json();
+      if(ticket!==request || !panel.isConnected) return;
+      if(!response.ok || report.signature!==catalog.signature) throw Error();
+      render(report);
+      waiting=report.state==='checking';
+      if(waiting) panel.prepend(status);
+    } catch {
+      if(ticket===request) panel.replaceChildren(node('p','版本目录不可用，原选择已保留。'),button('重试',()=>open(id)));
+    }
+  }
+  entry.hidden=false;
+  entry.onclick=()=>open();
+  return {open,health(s) {
+    if(!modal.open || !panel?.isConnected) return;
+    if(waiting && !s.pending) open(active);
+    else if(waiting && s.completed!=null) status.textContent='底版核对 '+s.completed+' 份已读';
+    else if(Object.keys(s.failed).length && panel.dataset.state==='current') open(active);
+  }};
+}
