@@ -1,0 +1,44 @@
+#quality {background:var(--accent);color:var(--paper);font-weight:600}
+header:has(#quality:not([hidden])) {overflow-x:auto}
+dialog.quality {width:min(1050px,95vw)}
+.quality form {z-index:2}
+.qPanel {display:grid;gap:12px;min-width:0;line-height:1.55}
+.qBar,.qFilters,.qTools {display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.qBar b {flex:1}
+.qStatus,.qNotice {color:var(--accent)}
+.qPanel:not([data-state=current]) .qStatus {color:var(--alert)}
+.qNotice:empty {display:none}
+.qMetrics {display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.qMetrics div,.qProof {background:var(--tint);border-radius:10px;padding:12px 14px}
+.qMetrics strong {font-size:21px;margin-left:10px;color:var(--accent);font-variant-numeric:tabular-nums}
+.qPanel small {display:block;color:var(--soft);font-size:12px}
+.qPanel summary {cursor:pointer;color:var(--accent)}
+.qPanel p {margin:4px 0}
+.qFilters input,.qPanel select,.qCard textarea {min-width:0;max-width:100%;padding:8px;border:1px solid var(--line);border-radius:7px;background:var(--paper);color:var(--ink);font:inherit}
+.qFilters input {flex:2 1 180px}
+.qFilters select {flex:1 1 102px;width:auto}
+.qSplit {display:grid;grid-template-columns:minmax(230px,34%) minmax(0,1fr);gap:16px}
+.qList,.qCard {max-height:48dvh;overflow-y:auto;overscroll-behavior:contain;padding-right:8px}
+.qList p {font-size:12px;color:var(--soft)}
+.qList button {display:block;text-align:left;width:100%;height:auto;white-space:normal;padding:9px;border-radius:7px}
+.qList [aria-pressed=true] {background:var(--tint);color:var(--accent);box-shadow:inset 3px 0 var(--accent)}
+.qCard {padding-left:16px;border-left:1px solid var(--line)}
+.qCard h2,.qCard h3 {margin:6px 0}
+.qCard code {font-size:12px;color:var(--soft)}
+.qCard select,.qCard textarea {width:100%;margin-top:6px}
+.qCard textarea {height:58px;resize:vertical}
+.qPanel[data-state=history] .qNotice {color:var(--alert)}
+.qTools,.qProof {margin:9px 0}
+.qRecord {border-left:2px solid var(--line);padding-left:10px}
+@media(max-width:740px){
+  .quality #dialogBody {padding:12px}
+  .qPanel {gap:8px}
+  .qMetrics {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .qMetrics div {padding:8px}
+  .qMetrics strong {font-size:17px}
+  .qSplit {grid-template-columns:minmax(0,1fr);gap:10px}
+  .qList {max-height:23dvh}
+  .qCard {max-height:none;padding:10px 0;border:0;border-top:1px solid var(--line)}
+  .qFilters input {flex-basis:100%}
+  .qFilters select {flex-basis:72px}
+}

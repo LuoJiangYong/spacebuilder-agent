@@ -15,6 +15,28 @@ python -B scripts/workbench.py serve <目录> --project-root <根>
 
 从第二条输出的回环地址进入。首页先显示封存结果，后台核对期间不声称当前来源已通过。文件失效可从“版本与来源”定位，恢复原字节再复核或由新版本重新派生。不能升级原检查、覆盖工程或自动提交生产。目录、房间标签、平面轮廓和三维拾取指向同一实例。查看原审稿图判断细节，浏览模型只作定位。刷新保留位置，换端口可通过“接续位置”携带同版本位置码。
 
+### 工程建档和质量跟进
+
+先确定工程标识和共同根目录。资料不全也可开始。每个档案用新目录，保留之前的档案与跟进。以下命令从 Skill 根运行，示例名应换成实际项目。第一个位置参数是档案目录，`--source`、`--plan`、`--registration`、`--review`、`--previous` 各自使用相对共同根的路径。可重复指定不同的 `--source`。只登记实际存在、允许在本地工作台显示路径的文件。
+
+```text
+python -B -X utf8 scripts/project_intake.py init project/first --root project --project home --source inputs/plan.png
+python -B -X utf8 scripts/project_intake.py check project/first --root project
+python -B -X utf8 scripts/project_intake.py init project/current --root project --project home --source inputs/plan.png --review whole --previous first
+python -B -X utf8 scripts/project_intake.py check project/current --root project
+python -B -X utf8 scripts/workbench.py serve project/whole --project-root project --quality-store project/current
+```
+
+只给图纸时保留未知尺度、缺少的原生工程和现场依据。文件摘要只证明登记时的字节。已有[平面 C1 和明确标注](plan-registration.md)时可在初档用 `--plan plan.json --registration registration.json`，项目标识匹配 C1 的 project_id。回读坐标系、尺度状态、尺寸链及未决项。缺标尺保留相对坐标，冲突先核对来源。不会识读任意 DWG 或新建三维模型。
+
+已有整屋可直接用 `--review`，无需补造初档。整屋与平面草稿分别建档。前一档案只为追溯，本次重新指定资料，不能沿用旧尺度或把旧的复测结论转给另一版。详细记录在 intake.json。原始资料、整屋快照和原操作保持只读。检查须等待来源核对完毕。
+
+从「工程质量」按问题类别、房间、进度或实例 ID 查找。资产按批次和定义计数，重复物件逐个定位，独立原生登记和只有历史资产号的测点另列。留缝、越面及未命中反映指定方向与测点，不判定现场不合格。点「查看测量」「平面定位」或「三维定位」回查。若有[接续索引](#工程版本与成果)，可一并加 `--resume project/project.json` 查看独立版本与成果。不要加模型编辑参数。
+
+1. 需要资料时写明具体位置和待核依据，点击「请求补证」。可选取建档时指定的资料并「登记资料」。这两步只记录跟进。新增资料请另建关联档案。不要在说明中写入凭据。
+2. 对有[部件复验](#修复复验)的条目，先看原位对照，区分原件补证和独立修正。点「关联复验」后用「复测凭据」核对该项封存的模型、视图和原评分门槛。复测不代替新的视觉审稿、原生测量或现场确认。无同版正式凭据的条目保留待核，不允许用说明代替通过。
+3. 可「重新打开」继续跟进。跟进按档案、问题和前次记录顺序保存在 events。来源异常时暂停沿用整档结论，检查直接依据与「版本与来源」。恢复原字节后重新核对。遇并发冲突先重开看最新记录。关闭此入口，去掉 `--quality-store` 即返回原入口，不会删除历史、替换模型或采用方案。
+
 ### 工程版本与成果
 
 有显式接续目录时，普通中文和点名请求均用同一份索引。只查状态用第一条，交互再用第二条。入口只读，不传编辑参数或 Blender。旧安装与不同项目的同名候选须区分。

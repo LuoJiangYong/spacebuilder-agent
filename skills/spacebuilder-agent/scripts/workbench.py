@@ -301,7 +301,7 @@ def build(project_file, root, output):
 
 def make_server(output, root, port=0, *, route_store=None, edit_store=None, blender=None, production_run=None,
                 wall_store=None, delivery_root=None, library_store=None, furniture_store=None, opening_store=None,
-                comparison=None, preview_store=None, still_run=None, walkthrough_run=None, resume=None):
+                comparison=None, preview_store=None, still_run=None, walkthrough_run=None, resume=None, quality_store=None):
     root = Path(root).resolve()
     if resume is not None and (not (Path(output)/'review.json').exists() or any(x is not None for x in
             (comparison, library_store, furniture_store, opening_store, blender, preview_store, still_run,
@@ -319,6 +319,13 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
         review = Review(snapshot, root)
     else:
         snapshot = load_snapshot(output)
+    quality = None
+    if quality_store is not None:
+        from project_quality import Quality
+        if not review or any((comparison, library_store, furniture_store, opening_store, blender,
+                              preview_store, still_run, walkthrough_run)):
+            raise ValueError('工程质量跟进只支持独立整屋或工程接续')
+        quality = Quality(review, quality_store)
     preview = gallery = None
     movie = None
     if still_run is not None:
@@ -552,6 +559,11 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
                 prefix = '/' + token + '/'
                 if not self.path.startswith(prefix):
                     return self.respond(404)
+                if self.path == prefix+'quality':
+                    try:
+                        return self.respond(200, encoded(quality.report() if quality else None), 'application/json')
+                    except (ValueError, OSError, KeyError, TypeError, AttributeError, IndexError):
+                        return self.respond(409)
                 if resume is not None and self.path == prefix+'versions':
                     return self.respond(200, encoded(comparison.report()), 'application/json')
                 if resume is not None and self.path.startswith(prefix+'capture-'):
@@ -672,7 +684,7 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
 
         def do_POST(self):
             if review:
-                editing = {'/'+token+'/furniture': furniture, '/'+token+'/opening': opening,
+                editing = {'/'+token+'/quality': quality, '/'+token+'/furniture': furniture, '/'+token+'/opening': opening,
                            '/'+token+'/preview': preview}.get(self.path)
                 if not editing and (not choices or self.path != '/' + token + '/library/choices'):
                     return self.respond(405)
@@ -830,6 +842,7 @@ def main():
             child.add_argument('--port', type=int, default=0)
             child.add_argument('--route-store',type=Path)
             child.add_argument('--library-store',type=Path)
+            child.add_argument('--quality-store',type=Path,help='Opt in to follow-up notes in an explicit project archive')
             child.add_argument('--furniture-store',type=Path)
             child.add_argument('--preview-store',type=Path)
             child.add_argument('--still-run',type=Path)
@@ -895,11 +908,13 @@ def main():
                                  delivery_root=args.delivery_root,library_store=args.library_store,
                                  furniture_store=args.furniture_store, opening_store=args.opening_store,
                                  comparison=args.comparison, preview_store=args.preview_store, still_run=args.still_run,
-                                 walkthrough_run=args.walkthrough_run, resume=args.resume)
+                                 walkthrough_run=args.walkthrough_run, resume=args.resume, quality_store=args.quality_store)
             mode = ('project_walkthrough' if args.walkthrough_run else 'project_stills' if args.still_run else 'object_preview' if args.preview_store else 'comparison' if args.comparison else 'opening_study' if args.opening_store else 'furniture' if args.furniture_store else 'library_notes' if args.library_store else 'wall_edit' if args.wall_store else 'production_readback' if args.production_run else 'instance_edit' if args.edit_store
                     else 'route_preparation' if args.route_store else 'read_only')
             if args.resume is not None:
                 mode = 'project_resume'
+            if args.quality_store is not None:
+                mode = 'project_quality'
             print(json.dumps(dict(url=server.workbench_url, mode=mode, stop='Ctrl+C')), flush=True)
             try:
                 server.serve_forever()

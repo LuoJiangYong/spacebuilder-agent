@@ -75,6 +75,7 @@ import { furnitureEditor } from './furniture.js';
 import { openingStudy } from './opening.js';
 import { comparison } from './compare.js';
 import { versionBrowser } from './versions.js';
+import { qualityBrowser } from './quality.js';
 import { objectPreview } from './preview.js';
 const check = (r) => r.checks.find((c) => c.id === 'shape');
 const status = (r) => check(r)?.status || (r.asset ? 'not_checked' : 'native');
@@ -120,7 +121,7 @@ let state = { ...defaults },
   saveTimer;
 const current = () => byID.get(state.id);
 const subset = () => (current() ? [current()] : roomRows(state.room));
-let versions, pair, compare;
+let versions, pair, compare, quality;
 const position = () => ({ revision, state, camera: frame, view: planBox, pair });
 function persist() {
   clearTimeout(saveTimer);
@@ -182,7 +183,7 @@ $('stats').textContent =
 $('scope').textContent = (data.assumed ? '尺度暂估 · ' : '') + '安装待核';
 const failed = defs.filter((r) => status(r) === 'failed');
 $('problems').textContent =
-  '外形失败 ' + failed.length + '　未检查 ' + defs.filter((r) => status(r) === 'not_checked').length;
+  '资产外形失败 ' + failed.length + '　未检查 ' + defs.filter((r) => status(r) === 'not_checked').length;
 function sidebar(side, open) {
   document.body.classList.toggle('no' + side, !open);
   if (open && innerWidth <= 800) document.body.classList.add(side === 'Left' ? 'noRight' : 'noLeft');
@@ -343,6 +344,7 @@ function inspect() {
     box(
       caption(rooms[r.room] + '  /  ' + batch.label),
       node('h2', names.get(r)),
+      ...(quality?.has(r) ? [button('本实例质量问题', () => quality.open(r), 'issue')] : []),
       ...(versions ? [button('相关版本与成果', () => versions.open(r.id), 'primary')] : []),
       isolate,
       notice,
@@ -1204,6 +1206,14 @@ if (library) {
   $('inventory').hidden=false;
   $('inventory').onclick=()=>library.open();
 }
+qualityBrowser({data,modal,show,node,button,names,byID,calibrationView,recheck,
+  versions: id => versions?.open(id),
+  locate(row,mode) {
+    modal.close();
+    state.mode=mode; state.solo=false; state.walls=true;
+    select(row);
+  }
+}).then(panel=>{quality=panel;if(panel && current()) inspect();});
 let timer;
 async function health(which = 'status') {
   clearTimeout(timer);
@@ -1211,6 +1221,7 @@ async function health(which = 'status') {
     lastStatus = await fetch(which).then((r) => r.json());
     compare.health(lastStatus);
     failures = lastStatus.failed;
+    quality?.health(lastStatus);
     versions?.health(lastStatus);
     recheck?.health(lastStatus);
     updateCalibrationStatus();
@@ -1229,6 +1240,7 @@ async function health(which = 'status') {
     else $('history').classList.remove('warn');
   } catch {
     lastStatus = {};
+    quality?.health(lastStatus);
     compare.health(lastStatus);
     recheck?.health(lastStatus);
     library?.health(lastStatus);

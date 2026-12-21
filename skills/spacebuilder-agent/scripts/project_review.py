@@ -17,6 +17,12 @@ def require(condition, message):
         raise ValueError(message)
 
 
+def shape_state(row):
+    if not row.get('asset'):
+        return 'native'
+    return next((c['status'] for c in row.get('checks', []) if c['id'] == 'shape'), 'not_checked')
+
+
 def registration(controls, probes):
     """Two points fit an axis-aligned, Y-inverted CAD raster. Test unused points."""
     (x, y, u, v), (x2, y2, u2, v2) = controls
@@ -312,7 +318,7 @@ class Review:
                 body = encoded(dict(pending=self.pending, failed=self.failed))
             return send(200, body, 'application/json')
         ui = ASSETS/'workbench'
-        if route in ('', 'review.js', 'review.css', 'space.js', 'library.js', 'library.css',
+        if route in ('', 'review.js', 'review.css', 'quality.js', 'quality.css', 'space.js', 'library.js', 'library.css',
                      'recheck.js', 'recheck.css', 'furniture.js', 'furniture.css', 'opening.js', 'opening.css',
                      'compare.js', 'compare.css', 'preview.js', 'preview.css', 'versions.js', 'versions.css'):
             path = ui/(route or 'review.html')

@@ -1,6 +1,6 @@
 // All buttons refer to explicit case indexes and instance IDs, never display names or recency.
 const namesOfState={current:'已核对',checking:'核对中',blocked:'无法核对',history:'历史记录'};
-const shapes={passed:'通过',failed:'失败',not_checked:'未检查'};
+const shapes={passed:'通过',failed:'失败',not_checked:'未检查',native:'原生单列'};
 const supports={gap:'有间隙',overlap:'有重叠',missing:'缺依据',touch:'接触采样通过'};
 const stages={reproduced:'复渲一致',sampled:'样张',cropped:'裁切检查',blocked:'受阻'};
 

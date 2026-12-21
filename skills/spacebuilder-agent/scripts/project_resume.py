@@ -7,7 +7,7 @@ from project_capture import selection, watched_copy
 from project_comparison import Comparison
 from project_gallery import Gallery, image_bytes
 from project_preview import ObjectPreview
-from project_review import load_review, require
+from project_review import load_review, require, shape_state
 from project_walkthrough import ProjectMovie
 from workbench import digest, encoded, local, read_json
 
@@ -203,7 +203,7 @@ class Resume(Comparison):
                           completed=self.review.completed, state='checking' if self.review.pending else 'current')
             repairs = {i['id']:i for i in self.data.get('recheck', {}).get('items', [])}
             for key, row in self.rows.items():
-                shape = next((c['status'] for c in row.get('checks', []) if c['id']=='shape'), 'not_checked')
+                shape = shape_state(row)
                 contact = self.data.get('calibration', {}).get('contacts', {}).get(key, {})
                 info = result['objects'][key] = dict(label=row['label'], shape=shape, support=contact.get('state'))
                 if key in repairs:
