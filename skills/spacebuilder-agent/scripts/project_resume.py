@@ -3,6 +3,7 @@ from pathlib import Path
 import re
 
 from project_changes import read_history
+from project_capture import selection, watched_copy
 from project_comparison import Comparison
 from project_gallery import Gallery, image_bytes
 from project_preview import ObjectPreview
@@ -15,13 +16,14 @@ LABELS = {'furniture': '试摆', 'repair': '修复', 'opening': '开口试改'}
 
 
 class Resume(Comparison):
-    def __init__(self, review, snapshot, index):
+    def __init__(self, review, snapshot, index, *, media=True):
         self.index = Path(index)
         self.snapshot = Path(snapshot)
         plan = self.plan = read_json(self.index)
         sections = ['comparison', 'feedback', 'stills', 'walkthrough']
+        core = set(plan) - {'captures'}
         require(plan['version'] == 1 and plan['review'] == review.snapshot['snapshot_sha256']
-                and set(plan) == {'version', 'review', *sections[:len(plan)-2]} and 'comparison' in plan,
+                and core == {'version', 'review', *sections[:len(core)-2]} and 'comparison' in plan,
                 '请依次指定同一工程的比较、单件、静帧与漫游')
         self.refs = {key: local(review.root, plan[key]['ref']) for key in sections if key in plan}
         super().__init__(review, self.refs['comparison'])
@@ -41,7 +43,13 @@ class Resume(Comparison):
                 self.cases.append(dict(self.parent, pair=left))
                 self.catalog['cases'].append(dict(kind='furniture', id=f['id'], a=left, b='试色'))
         self.gallery = self.movie = None
-        self.load_media()
+        extra = plan.get('captures', [])
+        require(isinstance(extra, list) and len({c['run'] for c in extra}) == len(extra)
+                and all(re.fullmatch('[a-f0-9]{64}', c['run']) and local(review.root, c['ref'])
+                        for c in extra), '请分别指定独立拍摄记录')
+        self.captures = {}
+        if media:
+            self.load_media()
 
     def check_config(self):
         require(digest(read_json(self.index)) == self.signature
@@ -51,6 +59,18 @@ class Resume(Comparison):
                 '接续目录、底版或比较记录变化')
 
     def load_media(self):
+        captures = {}
+        for spec in self.plan.get('captures', []):
+            try:
+                gallery = Gallery(local(self.review.root, spec['ref']), self.review, self.snapshot, None, None)
+                doc = gallery.run.definition
+                require(doc['still_run_version'] == 'project-2' and doc['run_sha256'] == spec['run']
+                        and doc['binding']['base'] == self.base, '独立拍摄记录不符')
+                gallery.manifest['resume'] = self.signature
+                captures['capture-'+spec['run']] = gallery
+            except INVALID:
+                continue
+        self.captures = captures
         gallery = movie = None
         if 'stills' in self.refs:
             try:
@@ -137,6 +157,20 @@ class Resume(Comparison):
             view['historical'] = head != case['head']
         return view, paths
 
+    @staticmethod
+    def view_records(gallery, state):
+        photos = []
+        for view in gallery.manifest['views']:
+            record = dict(id=view['id'], label=view['label'], subjects=view['subjects'], status=view['status'])
+            try:
+                for member in view['files'].values():
+                    image_bytes(gallery.run, gallery.images[member['ref']])
+                record['state'] = state
+            except INVALID:
+                record['state'] = 'blocked'
+            photos.append(record)
+        return photos
+
     def photos(self, result, selected):
         gallery = self.gallery
         if not gallery:
@@ -151,16 +185,7 @@ class Resume(Comparison):
                 gallery.preview = ObjectPreview(self.review, gallery.store, None, readonly=True)
                 gallery.preview.verified = self.verified
             state = gallery.state() if selected else 'history'
-            photos = []
-            for view in gallery.manifest['views']:
-                record = dict(id=view['id'], label=view['label'], subjects=view['subjects'], status=view['status'])
-                try:
-                    for member in view['files'].values():
-                        image_bytes(gallery.run, gallery.images[member['ref']])
-                    record['state'] = state
-                except INVALID:
-                    record['state'] = 'blocked'
-                photos.append(record)
+            photos = self.view_records(gallery, state)
             result['stills'] = dict(state=state, views=photos, revision=doc['source']['revision'])
             if self.movie:
                 for entry in self.movie.assets.values():
@@ -188,6 +213,12 @@ class Resume(Comparison):
                 require(not self.review.failed, '底版来源变化')
             except INVALID:
                 result['state'] = 'blocked'
+            if result['state'] == 'current':
+                try:
+                    watched_copy(self.review, self.base, self.data['batches'][-1]['model'])
+                    result['selection'] = selection(self.review)
+                except INVALID:
+                    result['selection'] = None
             selected = None
             for idx, case in enumerate(self.cases):
                 entry = dict(self.catalog['cases'][idx], state=result['state'])
@@ -201,6 +232,9 @@ class Resume(Comparison):
                             entry[key] = view[key]
                     if view.get('historical') or view.get('left', {}).get('historical'):
                         entry['state'] = 'history'
+                    elif not view.get('draft') and case.get('pair', '底版') == '底版':
+                        kind = 'feedback' if 'pair' in case else case['kind']
+                        entry['selection'] = selection(self.review, kind, case, view)
                     if case.get('pair') == '底版':
                         selected = view
                 except INVALID:
@@ -208,13 +242,25 @@ class Resume(Comparison):
             for key in ('stills','walkthrough'):
                 if key in self.refs:
                     result[key] = dict(state='checking' if result['state']=='checking' else 'blocked')
-            if result['state'] == 'current' and 'stills' in self.refs:
+            if result['state'] == 'current' and ('stills' in self.refs or self.plan.get('captures')):
                 self.load_media()
                 self.photos(result, selected)
+            result['captures'] = []
+            for spec in self.plan.get('captures', []):
+                route = 'capture-'+spec['run']
+                g = self.captures.get(route)
+                info = dict(route=route, state='checking' if result['state']=='checking' else 'blocked')
+                if result['state'] == 'current' and g:
+                    state = g.state()
+                    info.update(state=state, origin=g.manifest['origin'], selection=g.manifest['selected'],
+                                views=self.view_records(g, state))
+                result['captures'].append(info)
             return result
 
     @staticmethod
     def complete(report):
         items = report['cases'] + [report[k] for k in ('stills', 'walkthrough') if k in report]
         items += report.get('stills', {}).get('views', [])
+        for capture in report.get('captures', []):
+            items.extend([capture, *capture.get('views', [])])
         return report['state'] == 'current' and all(i['state'] == 'current' for i in items)

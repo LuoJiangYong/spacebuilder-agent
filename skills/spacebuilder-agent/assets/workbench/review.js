@@ -164,6 +164,7 @@ try {
 } catch {}
 const openComparison = location.hash === '#compare';
 const versionLink = new URLSearchParams(location.hash.slice(1)).get('versions');
+const captureLink = new URLSearchParams(location.hash.slice(1)).get('capture');
 const openPreview = location.hash === '#preview';
 // Capture the deep link before the first render persists the workbench position.
 const fromStill = location.hash.startsWith('#still-subject=') &&
@@ -1173,7 +1174,7 @@ compare = comparison(data, openComparison, catalog => {
   }
   if (versionLink && versions && (versionLink===catalog.signature || versionLink==='open')) {
     const edited=catalog.cases.find(c=>c.b==='试色');
-    versions.open(versionLink==='open' ? null : edited?.id);
+    versions.open(versionLink==='open' ? null : captureLink ? byID.get(captureLink)?.id : edited?.id);
   } else if (versionLink || (pair && !openComparison && !compare.position(pair,true))) {
     pair=undefined;
     show('无法恢复版本',node('p','目录不同或位置无效。请重新选择版本。'));

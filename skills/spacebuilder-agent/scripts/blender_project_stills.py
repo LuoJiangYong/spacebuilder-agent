@@ -47,6 +47,22 @@ def subjects(scene, config):
     return meshes, points, contacts
 
 
+def capture_state(scene, config, meshes):
+    if config.get('independent'):
+        # No edit is in progress. Protect every root transform, including off-camera instances.
+        return fingerprint(None, meshes[sorted(meshes)[0]])
+    key = config['edited']
+    root, = [o for o in scene.objects if o.get('instance_id') == key]
+    return fingerprint(root, meshes[key])
+
+
+def confirm_material(config, meshes):
+    key = config['edited']
+    if key is not None:
+        row = config['subjects'][key]
+        material_input(meshes[key], row['images'], row['tint'])
+
+
 def project(matrix, points):
     p = np.asarray(matrix)
     return points @ p[:, :3].T + p[:, 3]
@@ -154,9 +170,9 @@ def main():
     config, recipe, phase = request['config'], request['recipe'], request['action']
     output = Path(request['output'])
     meshes, points, contacts = subjects(scene, config)
-    selected = meshes[config['edited']]
-    root, = [o for o in scene.objects if o.get('instance_id') == config['edited']]
-    require(fingerprint(root, selected) == request['expected'], '整屋几何、材质或内嵌文件变化')
+    before = capture_state(scene, config, meshes)
+    if not (config.get('independent') and phase == 'sample'):
+        require(before == request['expected'], '整屋几何、材质或内嵌文件变化')
     instances = {}
     for obj in scene.objects:
         key = obj.get('instance_id')
@@ -216,12 +232,14 @@ def main():
     for name in [camera.name, *lights]:
         bpy.data.objects.remove(scene.objects[name], do_unlink=True)
     layer.update()
-    require(fingerprint(root, selected) == request['expected'], '渲染后保护摘要不一致')
-    material_input(selected, config['subjects'][config['edited']]['images'], config['subjects'][config['edited']]['tint'])
+    require(capture_state(scene, config, meshes) == before, '渲染后保护摘要不一致')
+    confirm_material(config, meshes)
     settings = dict(engine='Cycles', device='CPU', transform='AgX', look='None', bounces=6, denoise=True,
                     threads=10, blender=lock['version'], build=lock['build'], frame=scene.frame_current,
                     existing_lights=len(originals), source_lights=False, glossy_lights=False,
                     texture_limit=2048, frustum_padding=.12)
+    if config.get('independent'):
+        settings['capture'] = before
     report = dict(phase=phase, geometry='matched', settings=settings, contacts=contacts, views=rows)
     (output/'native.json').write_text(json.dumps(report, ensure_ascii=False, allow_nan=False), encoding='utf8')
 

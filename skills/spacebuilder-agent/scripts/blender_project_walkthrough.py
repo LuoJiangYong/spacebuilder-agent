@@ -9,9 +9,9 @@ import numpy as np
 from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from blender_furniture import fingerprint, material_input, require
+from blender_furniture import require
 from blender_instances import digest
-from blender_project_stills import framing, offscreen, override_material, subjects, visibility
+from blender_project_stills import capture_state, confirm_material, framing, offscreen, override_material, subjects, visibility
 from blender_stills import aim, configure, render, rig
 from blender_walkthrough import evaluated_obstacles, sweep
 from walkthrough_path import pose
@@ -146,16 +146,13 @@ def main():
                   blender=bpy.app.version_string, build=bpy.app.build_hash.decode())
     if route['status'] == 'passed':
         meshes, points, contacts = subjects(scene, config)
-        selected = meshes[config['edited']]
-        root, = [o for o in scene.objects if o.get('instance_id') == config['edited']]
-        before = fingerprint(root, selected)
+        before = capture_state(scene, config, meshes)
         require(before == request['expected'], '拍摄前保护摘要不符')
         report.update(contacts=contacts, source_capture=before, native_state_sha256=digest(before))
         shoot(request, report, scene, meshes, points)
-        require(fingerprint(root, selected) == before and scene.frame_current == config['frame'],
+        require(capture_state(scene, config, meshes) == before and scene.frame_current == config['frame'],
                 '拍摄后保护摘要或场景时刻变化')
-        row = config['subjects'][config['edited']]
-        material_input(selected, row['images'], row['tint'])
+        confirm_material(config, meshes)
     (Path(request['output'])/'native.json').write_text(json.dumps(report, ensure_ascii=False, allow_nan=False),
                                                        encoding='utf8')
 

@@ -182,6 +182,7 @@
     "scripts/production_view.py",
     "scripts/part_review.py",
     "scripts/project_changes.py",
+    "scripts/project_capture.py",
     "scripts/project_comparison.py",
     "scripts/project_opening.py",
     "scripts/project_furniture.py",

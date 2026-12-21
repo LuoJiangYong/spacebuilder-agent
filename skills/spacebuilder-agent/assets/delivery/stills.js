@@ -36,7 +36,7 @@ function setupGallery(data,select) {
   const producer=data.presentation==='project';
   document.body.classList.add('photo',data.presentation);
   document.title=data.label+' · SpaceBuilder';
-  $('revision').textContent=(data.test?'测试版':'待核版')+' · 未采用\n'+data.version;
+  $('revision').textContent=(data.origin?data.origin+' · ':'')+(data.test?'测试版':'待核版')+' · 未采用\n'+data.version;
   $('home').hidden=!producer;
   $('origin').hidden=false;
   $('origin').textContent=producer?'正在核对整屋来源':'仅供本地审阅';
@@ -90,6 +90,7 @@ function describe(data,current,file) {
     if (data.resume) {
       const link=document.createElement('a');
       link.href='../#versions='+encodeURIComponent(data.resume);
+      if(data.selected) link.href+='&capture='+encodeURIComponent(data.selected.id || 'base');
       link.textContent='查看拍摄版本与修改历史 · '+data.source.version;
       areaLinks.prepend(link);
     }
@@ -108,7 +109,8 @@ function describe(data,current,file) {
     if(data.failures.length) info.push(['旧尝试','已保留 '+data.failures.length+' 次失败记录']);
   } else {
     camera.push(['输出','Blender Cycles · '+file.samples+' 采样'],['复渲','独立进程像素一致']);
-    info.push(['用途','核对构图、试色与空间关系。局部接触与现场安装另核。'],['文件摘要',file.sha256]);
+    if(data.origin) info.push(['来源',data.origin+' · '+(data.test?'测试选版':'待确认')+' · 未采用']);
+    info.push(['用途','核对构图、材质与空间关系。局部接触与现场安装另核。'],['文件摘要',file.sha256]);
   }
   details('camera',camera);details('quality',info);
 }
@@ -121,6 +123,46 @@ async function start() {
   const store=memoryArea('spacebuilder-stills:'+JSON.stringify([data.source??data.version,data.label,data.recipe]));
   const previous=store.read();
   const select=$('view'), role=$('role'), image=$('image'), figure=$('figure'), link=$('file');
+  const clip=$('clip'), toggle=$('switchClip'), film=data.clip;
+  if(film) {
+    const anchor=data.views.find(v=>v.id===film.view);
+    if(data.presentation!=='receiver' || !anchor || film.ref!=='walkthrough.mp4' ||
+       film.full_decode!=='passed' || anchor.status!=='reproduced') throw Error('图影来源不完整');
+    document.querySelector('.brand span').textContent='图集与漫游';
+    toggle.hidden=false;
+    toggle.onclick=()=>{
+      if(!clip.hidden) return choose('final');
+      select.value=film.view;
+      choose('final');
+      ++generation;
+      figure.hidden=link.hidden=true;
+      clip.hidden=false;
+      toggle.textContent='回到对应成图';
+      $('stage').textContent=anchor.label+' · 漫游';
+      status('正在核对短片…');
+      const token=generation;
+      function failed() {
+        if(token!==generation)return;
+        link.hidden=true;
+        status('短片无法核对，请恢复完整交付包。',true);
+      }
+      clip.onerror=failed;
+      clip.onloadedmetadata=()=>{
+        if(token!==generation)return;
+        if(clip.videoWidth!==film.width || clip.videoHeight!==film.height ||
+           Math.abs(clip.duration-film.duration_s)>.05) return failed();
+        link.href=film.ref;link.textContent='下载短片';link.hidden=false;
+        status('短片已就绪 · 使用播放控件观看');
+      };
+      details('camera',[['对应成图',anchor.label],['画幅',film.width+' × '+film.height+' px'],
+        ['片长',film.duration_s+' 秒 · '+film.fps+' fps']]);
+      details('quality',[['来源',data.origin+' · 与成图同版 · 未采用'],['解码',film.frames+' 帧 · 已完整解码'],
+        ['独立复渲','第 '+film.rechecked.join('、')+' 帧'],['文件摘要',film.sha256]]);
+      clip.poster=anchor.files.final.ref;
+      clip.preload='metadata';
+      clip.src=film.ref;
+    };
+  }
   let current, generation=0;
   select.replaceChildren(...data.views.map(view=>new Option(view.label,view.id)));
   if(data.presentation) setupGallery(data,select);
@@ -132,6 +174,12 @@ async function start() {
   select.value=preferred.id;
   function show() {
     const index=++generation;
+    if(film) {
+      clip.pause();
+      clip.hidden=true;
+      toggle.textContent=current.id===film.view?'观看对应漫游':'查看漫游短片';
+      link.textContent='下载图像';
+    }
     const file=current.files[role.value];
     figure.hidden=true;link.hidden=true;
     $('stage').textContent=stages[current.status];

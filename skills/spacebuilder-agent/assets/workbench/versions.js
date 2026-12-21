@@ -15,6 +15,18 @@ export function versionBrowser({catalog,modal,show,node,button,compare,select,by
     a.href=href;
     return a;
   }
+  function exportChoice(choice,text) {
+    const save=button(text,()=>{
+      const url=URL.createObjectURL(new Blob([JSON.stringify(choice,null,2)+'\n'],{type:'application/json'}));
+      const a=link('',url);
+      a.download='selection-'+choice.kind+'-'+choice.model.slice(0,12)+'.json';
+      a.click();
+      setTimeout(()=>URL.revokeObjectURL(url),30000);
+    },'vExport');
+    save.title='仅保存拍摄选择 · '+choice.revision+' · 不启动渲染或采用';
+    save.dataset.source=choice.kind;
+    return save;
+  }
   function render(report) {
     last=report;
     const {objects,cases,stills,walkthrough}=report;
@@ -23,6 +35,7 @@ export function versionBrowser({catalog,modal,show,node,button,compare,select,by
     intro.append(node('h2',active?title(active):'整屋底版 · '+Object.keys(objects).length+' 个实例'),
       node('p','底版 '+report.base.slice(0,12)+'　独立候选 · 未合版 · 采用待确认'));
     base.append(intro,badge(report.state),button('重新核对',()=>open(active)));
+    if(report.selection) base.append(exportChoice(report.selection,'导出底版选择'));
     if (active) base.append(button('全部版本',()=>browse()),button('定位底版',()=>locate(active)));
     const grid=node('div','','vGrid'), branches=node('div'), results=node('div');
     grid.append(branches,results);
@@ -52,7 +65,9 @@ export function versionBrowser({catalog,modal,show,node,button,compare,select,by
         const info=node('div');
         info.append(action);
         if(c.revision && c.a==='底版') info.append(node('code',c.revision));
-        row.append(info,badge(c.state));
+        row.append(info);
+        if(c.selection) row.append(exportChoice(c.selection,'选'+c.b+'拍摄'));
+        row.append(badge(c.state));
         if(c.values && c.a==='底版') {
           const v=c.values;
           const caption=c.previous ? '沿用试摆 · '+c.previous.tint+' → '+v.tint :
@@ -70,6 +85,28 @@ export function versionBrowser({catalog,modal,show,node,button,compare,select,by
       branches.append(block);
     }
     const color=cases.find(c=>c.previous);
+    let extraCount=0;
+    for(const group of report.captures) {
+      if(!group.views) {
+        results.append(node('p','独立拍摄 · '+namesOfState[group.state],group.state==='blocked'?'warn':''));
+        continue;
+      }
+      const frames=group.views.filter(v=>!active || group.selection.id===active || v.subjects.includes(active));
+      if(!frames.length) continue;
+      extraCount+=frames.length;
+      const section=node('section','','vSource vCapture');
+      section.append(node('b',group.origin+' · '+group.selection.revision),node('p','独立选拍 · 采用待确认'));
+      for(const view of frames) {
+        const line=node('div','','vLine');
+        const label=view.label+' · '+(stages[view.status]||'诊断');
+        line.append(view.state==='blocked'?node('span',label):link(label+' ↗',group.route+'/#view='+encodeURIComponent(view.id)),
+          badge(view.state));
+        section.append(line);
+        for(const id of view.subjects) if(objects[id])
+          section.append(button(title(id)+' · 外形'+(shapes[objects[id].shape]||'待核'),()=>browse(id),'vObject'));
+      }
+      results.append(section);
+    }
     if(stills?.revision) {
       const source=node('section','','vSource');
       source.append(node('b',(color?.test?'测试试色':'拍摄记录')+' · '+stills.revision),
@@ -78,7 +115,7 @@ export function versionBrowser({catalog,modal,show,node,button,compare,select,by
       results.append(source);
     }
     const views=stills?.views?.filter(v=>!active || color?.id===active || v.subjects.includes(active))||[];
-    if (!views.length) results.append(node('p',stills?.state==='blocked'?'图库来源无法核对，请恢复所选文件。':
+    if (!views.length && (!extraCount || stills?.state==='blocked')) results.append(node('p',stills?.state==='blocked'?'图库来源无法核对，请恢复所选文件。':
       report.state==='checking'?'等待底版与拍摄记录核对。':'未登记相关拍摄机位。'));
     for(const view of views) {
       const box=node('section'), row=node('div','','vLine');
@@ -94,7 +131,7 @@ export function versionBrowser({catalog,modal,show,node,button,compare,select,by
       results.append(box);
     }
     if(walkthrough?.state==='blocked') results.append(node('p','短片与静帧的关联或文件无法核对。','warn'));
-    const tip=node('p','仅查看。修改请打开对应独立工程。外形、安装与现场条件另核。');
+    const tip=node('p','选版仅下载选择文件，不启动拍摄或采用。修改请另开独立工程。外形、安装与现场条件另核。');
     if(report.state==='blocked' || cases.some(c=>c.state==='blocked')) {
       tip.textContent='部分来源无法核对。恢复原文件后重查，底版变化请先在整屋底栏重新核对。';
       tip.className='warn';

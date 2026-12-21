@@ -72,6 +72,9 @@ output { font-variant-numeric: tabular-nums; }
 .photo .toolbar { justify-content:space-between; align-items:center; margin:0 0 12px; }
 .photo #file { margin-left:auto; background:var(--sea); color:white; padding:9px 16px; border-radius:8px; text-decoration:none; }
 .photo figure img { max-height:calc(100vh - 250px); background:#f6f5f0; }
+.photo #clip { display:block;width:100%;max-height:calc(100vh - 240px);border-radius:10px;background:#192421 }
+.photo #switchClip { padding:8px 13px;cursor:pointer;background:#edf6f1;color:var(--sea);font-weight:600 }
+.photo .toolbar:has(#switchClip:not([hidden])) { display:flex;gap:8px;flex-wrap:wrap }
 .photo .directory label { display:block; font-size:14px; }
 .photo .directory select { width:100%; margin:8px 0 0; }
 .photo #frames { display:grid; gap:12px; }

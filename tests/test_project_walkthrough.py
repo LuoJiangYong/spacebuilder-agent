@@ -15,6 +15,7 @@ import project_walkthrough as project
 import render_walkthrough as runner
 from preview_object import sha
 from production_run import seal
+from project_gallery import pair_movie
 from render_stills import Stills
 from test_project_stills import png
 from test_render_walkthrough import specification
@@ -160,6 +161,16 @@ class ProjectWalk(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, '像素'):
             walk.package(self.root/'copy')
         self.assertFalse((self.root/'copy').exists())
+
+    def test_combined_delivery_rejects_wrong_run_version_and_unselected_anchor(self):
+        walk=self.receipts()
+        self.assertEqual(pair_movie(self.photo,walk,['chosen']),0)
+        with self.assertRaises(ValueError):
+            pair_movie(self.photo,walk,['unused'])
+        for key,value in [('source',{}),('stills',str(self.root)),('binding',{}),
+                          ('anchor',dict(view='chosen',run='a'*64))]:
+            with self.subTest(key),patch.dict(walk.definition,{key:value}),self.assertRaises(ValueError):
+                pair_movie(self.photo,walk,['chosen'])
 
     def test_source_drift_marks_history_but_mismatched_gallery_refused(self):
         walk = self.receipts()

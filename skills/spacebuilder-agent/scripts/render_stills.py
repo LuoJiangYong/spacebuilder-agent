@@ -66,7 +66,7 @@ class Stills:
     def __init__(self, folder):
         self.folder = Path(folder).resolve()
         self.definition = sealed(self.folder/'render-run.json','run_sha256')
-        self.project = self.definition['still_run_version'] == 'project-1'
+        self.project = self.definition['still_run_version'] in ('project-1', 'project-2')
         require(self.project or self.definition['still_run_version']=='1', '静帧任务记录版本不受支持')
         self.plan = self.definition['plan']
         self.known = {view['id']: view for view in self.plan['views']}
@@ -198,10 +198,11 @@ class Stills:
                         geometry=(final or sample or {}).get('geometry'), contacts=(final or sample or {}).get('contacts',[])),
                     views=views, failures=failures)
 
-    def package(self, output):
+    def package(self, output, *, choices=None, walkthrough=None):
         if self.project:
             from project_gallery import package
-            return package(self, output)
+            return package(self, output, choices=choices, walkthrough=walkthrough)
+        require(choices is None and walkthrough is None, '仅整屋任务支持选图与组合交付')
         document = self.public()
         require(document['settings'] is not None, '先完成实际诊断与样张')
         with staged(output) as stage:
@@ -231,6 +232,11 @@ def main():
     for arg in ('preview-store', 'project-root', 'blender'):
         project.add_argument('--'+arg, type=Path, required=True)
     project.add_argument('--revision', required=True)
+    capture = commands.add_parser('init-selected', help='Freeze one selected native version and independent views')
+    for arg in ('snapshot', 'spec', 'run'):
+        capture.add_argument(arg, type=Path)
+    for arg in ('selection', 'project-root', 'blender', 'resume'):
+        capture.add_argument('--'+arg, type=Path, required=arg!='resume')
     for phase in ('sample','final','repeat'):
         step = commands.add_parser(phase)
         step.add_argument('run',type=Path)
@@ -243,9 +249,14 @@ def main():
     pack = commands.add_parser('pack')
     pack.add_argument('run',type=Path)
     pack.add_argument('output',type=Path)
+    pack.add_argument('--view',action='append',help='Include only this reproduced view, repeatable')
+    pack.add_argument('--walkthrough',type=Path,help='Include the verified movie anchored to a selected view')
     args = parser.parse_args()
     try:
-        if args.command == 'init-project':
+        if args.command == 'init-selected':
+            from project_capture import initialise_selection
+            result = initialise_selection(args)
+        elif args.command == 'init-project':
             from project_stills import initialise as project_initialise
             result = project_initialise(args)
         elif args.command=='init':
@@ -255,7 +266,7 @@ def main():
             if args.command=='status':
                 result = run.public()
             elif args.command=='pack':
-                result = run.package(args.output)
+                result = run.package(args.output, choices=args.view, walkthrough=args.walkthrough)
             else:
                 result = run.execute(args.command,args.blender,getattr(args,'view',()),args.timeout,args.recover)
         print(json.dumps(result,ensure_ascii=False,allow_nan=False,indent=2))

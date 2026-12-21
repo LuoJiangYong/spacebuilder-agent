@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
   <title>Spacebuilder · 静帧交付</title>
@@ -20,7 +20,8 @@
       <nav id="frames" aria-label="选择机位" hidden></nav>
     </aside>
     <section class="workspace" aria-label="实际静帧">
-      <div class="toolbar"><label>成果 <select id="role"></select></label><a id="file" download hidden>下载图像</a></div>
+      <div class="toolbar"><label>成果 <select id="role"></select></label><button id="switchClip" hidden>观看漫游</button><a id="file" download hidden>下载图像</a></div>
+      <video id="clip" controls playsinline preload="none" aria-label="对应机位的漫游短片" hidden></video>
       <figure id="figure" hidden><img id="image" alt=""><figcaption id="caption"></figcaption></figure>
     </section>
     <aside class="inspector">

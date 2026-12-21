@@ -323,7 +323,7 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
     movie = None
     if still_run is not None:
         from project_gallery import Gallery
-        if not review or not blender or not preview_store or any((comparison, furniture_store, opening_store, library_store)):
+        if not review or bool(blender) != bool(preview_store) or any((comparison, furniture_store, opening_store, library_store)):
             raise ValueError('Project stills require a dedicated read-only preview source')
         gallery = Gallery(still_run, review, output, preview_store, blender)
         if walkthrough_run is not None:
@@ -554,6 +554,10 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
                     return self.respond(404)
                 if resume is not None and self.path == prefix+'versions':
                     return self.respond(200, encoded(comparison.report()), 'application/json')
+                if resume is not None and self.path.startswith(prefix+'capture-'):
+                    route, sep, name = self.path[len(prefix):].partition('/')
+                    extra = comparison.captures.get(route)
+                    return extra.get(name, self.respond) if extra and sep else self.respond(404)
                 if resume is not None and self.path == prefix+'status':
                     with review.lock:
                         result = encoded(dict(pending=review.pending, failed=review.failed, completed=review.completed))

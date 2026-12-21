@@ -4,6 +4,7 @@ from pathlib import Path
 import struct
 import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 import zlib
@@ -14,7 +15,9 @@ from production_run import seal
 from project_gallery import catalogue, Gallery, release
 from project_stills import check_views, clean_png
 from render_stills import Stills
-from workbench import encoded, make_server, read_json
+from workbench import digest, encoded, make_server, read_json
+from project_capture import Capture, initialise_selection, opening_layout, selection
+from project_review import Review, load_review
 
 
 def png(width, height, info=b''):
@@ -91,6 +94,111 @@ class ProjectStillsTest(unittest.TestCase):
             with self.subTest(eye=eye), self.assertRaises(ValueError):
                 self.spec['views'][0]['eye'] = eye
                 check_views(self.spec, self.data, self.item)
+
+    def prepare_selection(self):
+        source = self.root/'source.blend'
+        copy_path = self.root/'copy.blend'
+        source.write_bytes(b'native')
+        copy_path.write_bytes(source.read_bytes())
+        model = sha(source.read_bytes())
+        self.data['batches'] = [dict(model=source.name,sha=model,scene_revision='r1',scene_id='s')]
+        snap = dict(review_version=1,data=self.data,watch={source.name:model,copy_path.name:model})
+        (self.root/'review.json').write_bytes(encoded(dict(snap,snapshot_sha256=digest(snap))))
+        review = Review(load_review(self.root),self.root)
+        self.assertTrue(review.wait_ready())
+        args = SimpleNamespace(snapshot=self.root,project_root=self.root,blender=Path(sys.executable),
+                               spec=self.root/'plan.json',selection=self.root/'choice.json',
+                               run=self.root/'single',resume=None)
+        args.selection.write_bytes(encoded(selection(review)))
+        args.spec.write_bytes(encoded(dict(self.spec,views=self.spec['views'][:1])))
+        return review,args,copy_path
+
+    def test_base_copy_needs_no_editor_or_other_subject(self):
+        review,args,path = self.prepare_selection()
+        doc = initialise_selection(args)
+        self.assertEqual(doc['binding']['selection'],selection(review))
+        self.assertNotIn('store',doc['paths'])
+        run = Stills(args.run)
+        state,actual = run.active(args.blender)
+        self.assertEqual(actual,path)
+        self.assertIsNone(state['config']['edited'])
+        self.assertEqual(list(state['config']['subjects']),['private-id'])
+        self.assertIsNone(state['native'])
+        with self.assertRaises(FileExistsError):
+            initialise_selection(args)
+        path.write_bytes(b'drift')
+        with self.assertRaises(ValueError):
+            run.active(args.blender)
+        path.write_bytes(b'native')
+        self.assertEqual(run.active(args.blender)[1],path)
+
+    def test_missing_or_ambiguous_native_copy_cannot_fall_back_to_original(self):
+        review,args,path = self.prepare_selection()
+        c = Capture(review,args.snapshot,None,selection(review))
+        review.snapshot['watch']['third.blend']=c.ticket['model']
+        with self.assertRaises(ValueError):
+            c.resolve()
+        del review.snapshot['watch']['third.blend'], review.snapshot['watch'][path.name]
+        with self.assertRaises(ValueError):
+            c.resolve()
+
+    def test_choice_rejects_foreign_review_version_and_supplied_path(self):
+        review,args,_ = self.prepare_selection()
+        for patch_fields in (dict(review='f'*64),dict(model='c'*64),dict(path='source.blend'),
+                             dict(revision='latest'),dict(version=True),dict(kind='feedback')):
+            with self.subTest(patch_fields),self.assertRaises(ValueError):
+                Capture(review,args.snapshot,None,dict(selection(review),**patch_fields)).resolve()
+
+    def test_selection_preserves_legacy_inclusion_and_offscreen_collision_checks(self):
+        other = dict(self.item, id='other', bounds=[[3,3,0],[4,4,2]])
+        self.data['rows'].append(other)
+        with self.assertRaises(ValueError):
+            check_views(self.spec,self.data,other)
+        result=check_views(self.spec,self.data,other,independent=True)
+        self.assertEqual(list(result),['private-id'])
+        moved = dict(other,bounds=[[.9,2.9,0],[1.1,3.1,2]])
+        with self.assertRaises(ValueError):
+            check_views(self.spec,self.data,moved,independent=True)
+        self.data['calibration']['contacts']['private-id']['state']='gap'
+        with self.assertRaises(ValueError):
+            check_views(self.spec,self.data,None,independent=True)
+
+    def test_jamb_extension_checks_selected_wall_and_preserves_review(self):
+        layout=self.data['layout']
+        frozen=copy.deepcopy(layout)
+        view=dict(indices=[0],original=dict(ends=[3000]),proposed=dict(ends=[900]))
+        changed=opening_layout(layout,view)
+        self.assertEqual(layout,frozen)
+        self.assertEqual(changed['walls'][0]['points'][0],[.9,2])
+        for y in (2,2.5,3):
+            self.spec['views'][0]['eye'][1] = y
+            check_views(self.spec,self.data,None,independent=True)
+            with self.subTest(y=y), self.assertRaises(ValueError):
+                check_views(self.spec,dict(self.data,layout=changed),None,independent=True)
+
+    def test_independent_capture_requires_identical_native_record_on_final(self):
+        self.prepare_selection()
+        self.run.definition['still_run_version']='project-2'
+        def worker(*args,**kw):
+            result=self.worker(*args,**kw)
+            result['settings']['capture']=dict(sha=('a' if args[3]=='sample' else 'b')*64,
+                                               objects=3,meshes=2,packed=1)
+            return result
+        self.execute('sample',worker=worker)
+        with self.assertRaises(ValueError):
+            self.execute('final',['wide'],worker=worker)
+        self.assertFalse((self.folder/'final.json').exists())
+
+    def test_pack_filter_declines_duplicate_missing_and_unverified_frames(self):
+        self.execute('sample')
+        self.execute('final',['wide'])
+        self.execute('repeat')
+        for choices in ([],['wide','wide'],['tight'],['absent'],['wide','blocked']):
+            with self.assertRaises(ValueError):
+                release(self.run,self.run.public(),choices)
+        public,files = release(self.run,self.run.public(),['wide'])
+        self.assertEqual(list(files),['view-01.png'])
+        self.assertNotIn('private',str(public))
 
     def test_room_identity_and_support_are_required(self):
         for change in ({'subjects':['other']}, {'room':'r2'}, {'id':'tight'}):

@@ -24,17 +24,20 @@ def image_bytes(run, record):
     return raw
 
 
-def release(run, data):
+def release(run, data, choices=None):
     """Only release independently reproduced finals, under neutral file names."""
     require(run.project and data['settings'], '尚无已核对的原生静帧')
     binding = run.definition['binding']
     final, repeat = run.receipt('final'), run.receipt('repeat')
     require(final and repeat and final['selected'] == repeat['selected'], '先完成正式出图和独立复渲')
     run.check_repeat(repeat)
-    token = digest([run.definition['run_sha256'], final['receipt_sha256'], repeat['receipt_sha256']])
+    chosen = final['selected'] if choices is None else choices
+    require(chosen and len(set(chosen)) == len(chosen) and set(chosen) <= set(final['selected']),
+            '请选择不重复的已复渲正式机位')
+    token = digest([run.definition['run_sha256'], final['receipt_sha256'], repeat['receipt_sha256'], sorted(chosen)])
     views, files = [], {}
     for view in data['views']:
-        if view['id'] not in final['selected']:
+        if view['id'] not in chosen:
             continue
         require(view['status'] == 'reproduced' and re.fullmatch(r'[\u3400-\u9fffA-Za-z0-9 ·（）—-]{1,60}',
                 view['label']), '请使用不含路径的展示名称，并先完成复渲')
@@ -45,25 +48,76 @@ def release(run, data):
         detail = {k: image[k] for k in ('width', 'height', 'samples', 'sha256')}
         views.append(dict(id=key, label=view['label'], lens_mm=view['lens_mm'], status='reproduced',
                           files=dict(final=dict(ref=name, **detail))))
-    require(views and len(views) == len(final['selected']), '已选机位不完整')
+    require(views and len(views) == len(chosen), '已选机位不完整')
+    from project_capture import LABELS
+    kind = binding.get('selection', {}).get('kind')
     document = dict(kind='stills', presentation='receiver', label='空间静帧', version=token[:16],
-                    test=binding['test'], adoption='pending', views=views)
+                    test=binding['test'], adoption='pending', views=views,
+                    origin=LABELS[kind] if kind else '单件预览版')
     return document, files
 
 
-def package(run, output):
+def pair_movie(run, walk, choices):
+    doc = walk.definition
+    require(walk.project and Path(doc['stills']) == run.folder
+            and doc['anchor']['run'] == run.definition['run_sha256']
+            and doc['binding'] == run.definition['binding'] and doc['source'] == run.definition['source'],
+            '短片与图库必须属于同一原生版本和拍摄任务')
+    selected = [k for k in run.known if k in choices]
+    require(doc['anchor']['view'] in selected, '图影组合必须包含短片的对应正式图')
+    return selected.index(doc['anchor']['view'])
+
+
+def attach_movie(run, document, files, folder, choices, executable):
+    from render_walkthrough import Walkthrough
+    from project_walkthrough import movie
+    walk = Walkthrough(folder)
+    index = pair_movie(run, walk, choices)
+    walk.stills = run
+    walk.active(executable)
+    proof, assets = movie(walk, receiver=True)
+    member = assets['walkthrough.mp4']
+    path = local(walk.folder, member['ref'])
+    require(0 < path.stat().st_size == member['bytes'] <= 256*1024**2, '短片大小异常')
+    raw = path.read_bytes()
+    require(sha(raw) == member['sha256'], '短片字节变化')
+    files['walkthrough.mp4'] = raw
+    media = {k:member[k] for k in ('sha256','fps','frames','duration_s','width','height','full_decode')}
+    media.update(ref='walkthrough.mp4', view=document['views'][index]['id'], rechecked=proof['rechecked_frames'])
+    document.update(label='空间图集与漫游', clip=media, version=digest([document['version'], proof['version'], media])[:16])
+    return walk
+
+
+def package(run, output, *, choices=None, walkthrough=None):
     executable = Path(run.definition['paths']['blender'])
     active(run, executable)
-    document, files = release(run, run.public())
+    document, files = release(run, run.public(), choices)
+    if run.definition['still_run_version'] == 'project-1' and hasattr(run, 'preview'):
+        _, events, stack, _ = run.preview.history()
+        manifest = run.preview.manifest(events, stack[-1])
+        require(manifest['delivery'] == run.definition['binding']['delivery'], '单件来源有变化')
+        document['origin'] = '反馈试色' if manifest['previous'] else '家具试摆'
+    walk = None
+    if walkthrough is not None:
+        walk = attach_movie(run, document, files, walkthrough,
+                            choices if choices is not None else run.receipt('final')['selected'], executable)
     files['manifest.json'] = encoded(document)
     for name, asset in UI.items():
         files[name] = (ASSETS/'delivery'/asset).read_bytes()
-    with_launcher(files, images=True)
+    with_launcher(files, images=walk is None, movie=walk is not None)
     with staged(output) as folder:
         for name, content in files.items():
             (folder/name).write_bytes(content)
-        portable_preview.verify(folder.resolve(), {k: sha(v) for k, v in files.items()})
-        active(run, executable)
+        expected = {k: sha(v) for k, v in files.items()}
+        if walk:
+            import portable_movie
+            portable_movie.inventory(folder, expected)
+            for name in expected:
+                portable_movie.checked(folder.resolve(), expected, name)
+            walk.active(executable)
+        else:
+            portable_preview.verify(folder.resolve(), expected)
+            active(run, executable)
     return document
 
 
@@ -85,6 +139,10 @@ def catalogue(run, data):
                            for k, value in visibility['hits'].items()]
     doc.update(presentation='project', version=doc['source']['version'], adoption='pending',
                test=run.definition['binding']['test'])
+    if run.definition['still_run_version'] == 'project-2':
+        from project_capture import LABELS
+        choice = run.definition['binding']['selection']
+        doc.update(origin=LABELS[choice['kind']], selected=choice)
     return doc, resources
 
 
@@ -98,7 +156,9 @@ class Gallery:
         doc = self.run.definition
         require(self.run.project and doc['binding']['review'] == review.snapshot['snapshot_sha256']
                 and review.root == Path(doc['paths']['root']) and Path(snapshot).resolve() == Path(doc['paths']['snapshot'])
-                and Path(store).resolve() == Path(doc['paths']['store']), '静帧与所选整屋来源不符')
+                and (store is None if doc['still_run_version'] == 'project-2' else
+                     store is not None and Path(store).resolve() == Path(doc['paths']['store'])),
+                '静帧与所选整屋来源不符')
         self.manifest, self.images = catalogue(self.run, review.snapshot['data'])
 
     def state(self):
@@ -108,6 +168,10 @@ class Gallery:
                 return 'checking'
             try:
                 require(sealed(self.run.folder/'render-run.json', 'run_sha256') == doc, '拍摄来源记录变化')
+                if doc['still_run_version'] == 'project-2':
+                    from project_capture import active_selection
+                    active_selection(self.run, None, review=self.review)
+                    return 'current'
                 if self.preview is None:
                     self.preview = ObjectPreview(self.review, self.store, self.blender, readonly=True)
                 current = load_review(Path(doc['paths']['snapshot']))

@@ -20,6 +20,9 @@ dialog.versions { width:min(960px,94vw) }
 .vGrid [data-pair] { background:var(--pale);min-width:112px;margin:3px 0 }
 .vGrid .vChange { margin-top:6px;font-size:12px }
 .vGrid .vPreview { margin-top:6px;background:var(--tint) }
+.vGrid .vCapture { border-color:var(--accent);margin-bottom:14px }
+.vGrid .vExport { margin-left:auto;border:1px solid var(--line);font-size:12px }
+.vGrid .vExport:hover,.vBase .vExport:hover { color:var(--paper);background:var(--accent) }
 .vBadge { padding:2px 8px;border-radius:6px;background:var(--pale);color:var(--soft);font-size:12px }
 .vBadge.current { color:var(--accent);background:var(--tint) }
 .vBadge.blocked,.vBadge.history { color:var(--alert);background:var(--rose) }

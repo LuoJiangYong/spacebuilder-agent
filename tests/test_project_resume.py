@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'skills/spacebuilder-
 import test_object_preview as fixture
 from project_furniture import Furniture
 from project_resume import Resume
+from project_capture import Capture
 from project_review import Review, load_review
 from workbench import digest, encoded, make_server, read_json
 
@@ -100,6 +101,32 @@ class ProjectResumeTests(unittest.TestCase):
         self.assertEqual(report['cases'][1]['state'],'history')
         self.assertEqual(report['cases'][1]['current'],self.obj.first['revision'])
         self.assertEqual(json.loads(self.get('1')[1])['model'],self.selected['model'])
+
+    def test_exported_trial_and_feedback_are_bound_to_distinct_sources(self):
+        report=self.app.report()
+        self.assertIsNone(report['selection'])
+        self.assertNotIn('selection',report['cases'][2])
+        for i,kind in enumerate(('furniture','feedback')):
+            ticket=report['cases'][i]['selection']
+            self.assertEqual(ticket['kind'],kind)
+            self.assertNotIn('store',ticket)
+            src = Capture(self.review,self.root,self.index,ticket)
+            path, item, _=src.resolve()
+            self.assertEqual(fixture.sha(path.read_bytes()),ticket['model'])
+            self.assertEqual(item['revision'],ticket['revision'])
+        self.obj.command('undo')
+        with self.assertRaises(ValueError):
+            src.resolve()
+        self.assertNotIn('selection',self.app.report()['cases'][1])
+
+    def test_missing_independent_gallery_does_not_hide_the_trial(self):
+        self.plan['captures']=[dict(ref='missing',run='a'*64)]
+        report=self.open().report()
+        self.assertEqual(report['captures'][0]['state'],'blocked')
+        self.assertEqual(report['cases'][0]['state'],'current')
+        self.plan['captures']*=2
+        with self.assertRaises(ValueError):
+            self.open()
 
     def test_preview_reads_only_two_explicit_packages_and_never_rebuilds(self):
         get = lambda name:self.app.preview(name, lambda *args:args)

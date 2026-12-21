@@ -32,9 +32,23 @@ python scripts/preview_delivery.py serve deliveries/still-views
 
 ## 整屋原生静帧
 
+### 从工程版本独立拍摄
+
+在[工程版本与成果](workbench-readonly.md#工程版本与成果)核对来源。按用户指定，点击「导出底版选择」或独立候选旁的选版按钮。保存的 JSON 只标识一次选择。底版必须有唯一已登记的同摘要原生副本。家具试摆、局部修复、开口试改或反馈试色还需指定原接续索引。遇撤回、来源不符、草稿或缺件先回原任务核对。不要拼接选择文件。
+
+```text
+python scripts/render_stills.py init-selected whole views.json shots --project-root project --selection choice.json --resume project.json --blender /path/to/blender
+python scripts/render_stills.py sample shots --blender /path/to/blender --timeout 1800
+python scripts/workbench.py serve whole --project-root project --still-run shots
+```
+
+底版可省略 `--resume project.json`。按下方规格只列真正入镜的主体，允许单独拍其他房间。按实际墙段核对机位与目标，独立保留整屋原生状态和主体证据。样张通过后按下方命令正式出图和复渲。结果为试验，拍摄不会采用或合并版本。
+
+### 沿用单件预览任务
+
 从[整屋单件独立预览](preview-delivery.md#整屋单件独立预览与反馈)的制作目录选择已应用、另存、重开且无草稿的当前版本。把版本号写进命令。保留旧场景和独立候选，使用新任务目录。改变机位、配方或源版本时另建任务。单件预览里的归一化视角不能直接当作场景机位。
 
-复用[静帧规格](../assets/schemas/still-render.schema.json)。场景单位为米，Z 向上，水平传感器 36 毫米。每组主体取同一登记房间内、具有已核楼板测点和静态独立网格的带贴图物件。至少一个机位包含所选试摆物。眼点和目标在整屋平面范围内，实际隔断和视线仍需看图。机位名将交给接收人，请仅用简短展示名，不写私有标识。
+复用[静帧规格](../assets/schemas/still-render.schema.json)。场景单位为米，Z 向上，水平传感器 36 毫米。每组主体取同一登记房间内、具有已核楼板测点和静态独立网格的带贴图物件。仅旧命令 init-project 要求至少一个机位包含所选试摆物。眼点和目标在整屋平面范围内，实际隔断和视线仍需看图。机位名将交给接收人，请仅用简短展示名，不写私有标识。
 
 ```text
 python scripts/render_stills.py init-project whole views.json shots --project-root project --preview-store preview-copy --revision APPLIED_ID --blender /path/to/blender
@@ -53,4 +67,16 @@ python scripts/render_stills.py pack shots deliveries/pictures
 
 整屋配方使用锁定构建的 Cycles CPU、AgX、降噪、固定 10 线程。仅在后台关闭原灯，使用配方区域灯和世界光，灯面不直接出现在光泽反射中。延用原材质和结构显示状态。为控制大场景资源，贴图上限为 2048 像素，画幅外按各边扩大 6% 后排除完全越出同一平面的高面数静态网格。这会影响画外反射和间接照明。封存机位、排除清单及原生检查，独立进程复渲要求机位、环境、接触和解码像素摘要一致。不写回源工程。
 
-阶段结束后重开工作台读最新封存结果。首次核对耗时取决于整屋文件规模，来源改变时原图仅供回看。缺件或写入失败先恢复可信副本或运行环境，确认原进程已退出后按上文续做。接收包只带所选复渲通过的 PNG、审阅信息与本机查看程序。完整移位或解压后双击 `open.cmd`，也可执行 `python -I -B -X utf8 start.py`。保留目录原样，将下载保存到包外。使用可信交接摘要核对来源。图片使用权限、实际安装与用户采用另核。
+阶段结束后重开工作台读最新封存结果。首次核对耗时取决于整屋文件规模，来源改变时原图仅供回看。缺件或写入失败先恢复可信副本或运行环境，确认原进程已退出后按上文续做。
+
+### 选图和图影组合
+
+每次指定新目录。重复 `--view` 可选多张，省略时包含本次全部复渲正式图。组合包还须指定[已核短片](walkthrough-rendering.md#整屋原生漫游)的制作任务目录，且选图包含短片对应机位。先核对每个展示名，勿写工程号、路径和个人信息。
+
+```text
+python scripts/render_stills.py pack shots deliveries/one --view main
+python scripts/render_stills.py pack shots deliveries/set --view main --view detail
+python scripts/render_stills.py pack shots deliveries/tour --view main --view detail --walkthrough walk
+```
+
+完整移位或解压后双击 `open.cmd`，也可执行 `python -I -B -X utf8 start.py`。切到短片后可回对应成图。保留目录原样，将下载保存到包外。用可信交接摘要核对来源。原生工程、具体版本和复渲记录留在制作端。图片使用权限、实际安装与用户采用另核。

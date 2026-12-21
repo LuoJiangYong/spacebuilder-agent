@@ -36,7 +36,16 @@ def clean_png(path):
         path.write_bytes(payload)
 
 
-def check_views(plan, data, item):
+def on_outline(x, y, ring):
+    # Ray crossing alone treats opposite sides of the same boundary differently.
+    for (a,b),(u,v) in zip(ring, ring[1:]+ring[:1]):
+        if (min(a,u) <= x <= max(a,u) and min(b,v) <= y <= max(b,v)
+                and abs((x-a)*(v-b) - (y-b)*(u-a)) <= 1e-10):
+            return True
+    return False
+
+
+def check_views(plan, data, item, *, independent=False):
     schema('still-render.schema.json', plan)
     require(plan['label'].strip() and all(v['label'].strip() for v in plan['views']), '缺少拍摄或机位名称')
     require(len(set(v['id'] for v in plan['views'])) == len(plan['views']), '机位 ID 重复')
@@ -48,11 +57,15 @@ def check_views(plan, data, item):
         eye, target = view['eye'], view['target']
         require(eye[:2] != target[:2], '需要有水平方向的机位')
         for x, y, z in (eye, target):
+            if independent:
+                require(not on_outline(x,y,layout['floor']) and not any(
+                    on_outline(x,y,ring) for w in layout['walls'] for ring in [w['points'], *w['holes']]),
+                    '眼点或目标正好位于墙线、洞口或楼板边界')
             require(inside((x, y), layout['floor']) and 0 < z < layout['height']
                     and not any(inside((x, y), w['points']) and not any(inside((x, y), hole)
                                 for hole in w['holes']) for w in layout['walls']), '机位或目标超出整屋可用平面')
         for key, row in rows.items():
-            lo, hi = (item if key == item['id'] else row)['bounds']
+            lo, hi = (item if item and key == item['id'] else row)['bounds']
             require(not all(a <= x <= b for a, x, b in zip(lo, eye, hi)), '相机位于已登记物件外包内')
         for key in view['subjects']:
             row = rows.get(key)
@@ -61,10 +74,10 @@ def check_views(plan, data, item):
             require(contact['state'] == 'touch' and contact['axis'] == 2 and contact['sign'] == -1
                     and contact['mode'] in ('r8_floor', 'floor') and contact['hits'] == contact['total'] >= 3,
                     '仅支持已有落地测点的主体')
-            pose = item if key == item['id'] else row
+            pose = item if item and key == item['id'] else row
             subjects[key] = dict(asset=row['asset'], bounds=pose['bounds'], placement=pose['placement'],
                                  host=contact['host'])
-    require(item['id'] in subjects, '需要包含所选原生版的试摆主体')
+    require(independent or item and item['id'] in subjects, '需要包含所选原生版的试摆主体')
     return subjects
 
 
@@ -95,7 +108,8 @@ def bind(preview, revision, plan, *, cached=False):
 def open_source(paths, blender):
     snapshot = load_review(Path(paths['snapshot']))
     review = Review(snapshot, Path(paths['root']))
-    return ObjectPreview(review, paths['store'], blender)
+    require(Path(blender).is_file(), '找不到所选 Blender')
+    return ObjectPreview(review, paths['store'], blender, readonly=True)
 
 
 def initialise(args):
@@ -111,6 +125,9 @@ def initialise(args):
 
 def active(run, blender):
     doc = run.definition
+    if doc['still_run_version'] == 'project-2':
+        from project_capture import active_selection
+        return active_selection(run, blender)
     require(sealed(run.folder/'render-run.json', 'run_sha256') == doc, '拍摄期间机位或来源记录已变化')
     if not hasattr(run, 'preview'):
         run.preview = open_source(doc['paths'], blender)
@@ -123,6 +140,10 @@ def active(run, blender):
 
 
 def check_result(run, phase, selected, result):
+    if getattr(run, 'definition', {}).get('still_run_version') == 'project-2':
+        capture = result['settings']['capture']
+        require(re.fullmatch('[a-f0-9]{64}', capture['sha']) and capture['objects'] >= capture['meshes'] > 0
+                and capture['packed'] > 0, '缺少整屋拍摄保护凭据')
     expected = {s for v in run.plan['views'] for s in v['subjects']}
     contacts = indexed(result['contacts'], 'instance_id')
     require(set(contacts) == expected and all(c['status'] == 'passed' and c['samples'] >= 3
