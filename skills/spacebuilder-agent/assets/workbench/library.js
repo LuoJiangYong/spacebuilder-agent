@@ -1,5 +1,5 @@
 // Project-only notes are separate from the evidence and source documents.
-export function projectLibrary({ data, modal, body, show, node, button, select, media, calibrationView }) {
+export function projectLibrary({ data, modal, body, show, node, button, select, media, calibrationView, editor }) {
   const lib = data.library,
     items = lib.items,
     rows = new Map(data.rows.map((r) => [r.id, r]));
@@ -249,6 +249,23 @@ export function projectLibrary({ data, modal, body, show, node, button, select, 
       const reason = node('div', '', 'lib-reason ' + i.state);
       reason.append(...i.reasons.map((r) => node('div', r)));
       detail.append(reason);
+      if (editor?.trials && target && tab === 'similar') {
+        const eligible = editor.trials[row.id]?.[i.key];
+        if (eligible) {
+          const launch = button(i === target ? '单件试摆' : '在「' + row.label + '」处试换', () => {
+            modal.close();
+            editor.open(row, i.key);
+          }, 'issue');
+          launch.id = 'lib-trial';
+          detail.append(launch);
+        } else {
+          const why = !editor.trials[row.id] ? '目标实例未开放试摆' :
+            !i.sha || !i.allowed ? '缺少本地文件或用途依据' :
+            target.kind !== i.kind ? '与目标子类不同' :
+            i.state !== 'reuse' ? '缺本版复用依据' : '未绑定本次试摆，需核目标宿主与版本';
+          detail.append(node('p', '仅对照 · ' + why, 'caption'));
+        }
+      }
       const add = (label, value, box = detail) => {
         const pair = node('div', '', 'lib-fact');
         pair.append(node('span', label, 'caption'), node('span', value));

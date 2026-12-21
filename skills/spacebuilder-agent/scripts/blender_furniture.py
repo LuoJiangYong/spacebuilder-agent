@@ -19,11 +19,14 @@ def as_rows(matrix):
     return [list(row) for row in matrix]
 
 
-def fingerprint(root, selected):
+def fingerprint(root, selected, *, exclude_branch=False):
     """Protect world inputs, oriented meshes, UVs, material slots and packed image bytes."""
     h = hashlib.sha256()
     images, meshes = set(), set()
+    excluded = {root, *root.children_recursive} if exclude_branch else set()
     for obj in sorted(bpy.context.scene.objects, key=lambda i: i.name):
+        if obj in excluded:
+            continue
         identity = [obj.name, obj.type, obj.parent.name if obj.parent else None,
                     obj.get('asset_id'), obj.get('instance_id'), as_rows(obj.matrix_parent_inverse)]
         if obj != root:
@@ -55,9 +58,9 @@ def fingerprint(root, selected):
                 packed=len(images), selected=selected.name)
 
 
-def material_input(obj, images, expected):
+def material_input(obj, images, expected, *, shared=False):
     mat, = obj.data.materials
-    require(mat and mat.users == 1 and not mat.library and mat.node_tree, 'Expected single-user material')
+    require(mat and (shared or mat.users == 1) and not mat.library and mat.node_tree, 'Unexpected material binding')
     tree = mat.node_tree
     shader, = [n for n in tree.nodes if n.type == 'BSDF_PRINCIPLED']
     socket = shader.inputs['Base Color']
@@ -100,7 +103,7 @@ def set_colour(obj, images, old, new):
         tint.inputs[2].default_value = new
 
 
-def measure(root, obj, host, target, record, colour):
+def measure(root, obj, host, target, record, colour, *, shared=False):
     points, faces, meta = geometry(root)
     base, tris, _ = geometry(host)
     require(meta['parts'] == 1 and len(faces) == record['triangles'], 'Mesh binding mismatch')
@@ -109,7 +112,7 @@ def measure(root, obj, host, target, record, colour):
     contacts = samples(points, base[tris], 2, -1)
     require(len(contacts) >= 3 and all(z is not None and abs(pt[2]-z) <= .000502 for pt, z in contacts),
             'Floor contact lost')
-    material_input(obj, record['images'], colour)
+    material_input(obj, record['images'], colour, shared=shared)
     # Verify original local vertices and UVs survive the native import and re-open.
     data = obj.data
     uv = np.empty((len(data.loops), 2), dtype='<f4')

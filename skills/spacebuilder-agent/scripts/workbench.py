@@ -360,7 +360,11 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
         from project_furniture import Furniture
         if not review or not blender or library_store or 'library' not in snapshot['data']:
             raise ValueError('Furniture requires a reviewed library and explicit Blender')
-        furniture = Furniture(review, furniture_store, blender)
+        if read_json(local(Path(furniture_store).resolve(), 'binding.json'))['version'] == 2:
+            from project_swap import SwapTrials
+            furniture = SwapTrials(review, furniture_store, blender)
+        else:
+            furniture = Furniture(review, furniture_store, blender)
     choices = None
     if library_store is not None:
         from project_library import Choices

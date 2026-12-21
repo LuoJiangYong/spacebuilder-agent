@@ -23,6 +23,11 @@ dialog.furn { width:min(1440px,96vw); height:min(900px,94dvh); max-height:94dvh;
 .fn-diff { display:grid; grid-template-columns:50px auto; gap:6px 0; padding:12px; background:var(--pale);
   font-size:12px; border-radius:9px; margin:16px 0 10px; font-variant-numeric:tabular-nums; }
 #fn-new { color:var(--accent); font-weight:600; }
+#fn-trial { background:var(--pale); padding:10px 12px; margin-bottom:12px; border-radius:9px; }
+#fn-trial label { font-weight:600; }
+#fn-trial select { margin:5px 0 7px; background:var(--paper); }
+#fn-basis { white-space:pre-line; line-height:1.65; overflow-wrap:anywhere; }
+.fn-panel output, #fn-log p { overflow-wrap:anywhere; }
 #fn-status { min-height:44px; font-size:13px; }
 .fn-actions { display:grid; grid-template-columns:1fr 1.3fr; gap:8px; border-bottom:1px solid var(--line); padding:6px 0 18px; margin-bottom:12px; }
 .fn-actions button { border:1px solid var(--line); padding:9px 3px; }

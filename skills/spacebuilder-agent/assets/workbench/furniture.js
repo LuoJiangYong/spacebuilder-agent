@@ -1,7 +1,7 @@
 import { space } from './space.js';
 
 const initial = { x: 0, y: 0, angle: 0, tint: '#ffffff' };
-const same = (a, b) => Object.keys(initial).every((k) => a[k] === b[k]);
+const same = (a, b) => a.asset === b.asset && Object.keys(initial).every((k) => a[k] === b[k]);
 const summary = (v) => [v.x + ' mm', v.y + ' mm', v.angle + '°', v.tint === '#ffffff' ? '原色' : v.tint].join('  /  ');
 function placement(row, values) {
   const m = structuredClone(row.placement);
@@ -36,8 +36,9 @@ export async function furnitureEditor(data, current) {
     return;
   }
   if (!state) return;
-  const { ids } = state;
+  const { ids, trials } = state;
   const original = new Map(data.rows.map(r => [r.id, r]));
+  const items = new Map((data.library?.items || []).map(i => [i.key, i]));
   entry.hidden = false;
   const dlg = document.createElement('dialog');
   dlg.className = 'furn';
@@ -57,6 +58,11 @@ export async function furnitureEditor(data, current) {
       <div class="fn-panel">
         <div class="fn-line"><strong>调整对象</strong><small id="fn-count"></small></div>
         <select id="fn-item" aria-label="调整对象"></select>
+        <section id="fn-trial" hidden>
+          <label for="fn-asset">试摆模型</label>
+          <select id="fn-asset"></select>
+          <small id="fn-basis"></small>
+        </section>
         <div class="fn-line"><strong>相对原件</strong><button id="fn-zero">还原参数</button></div>
         <div class="fn-numbers">
           <label>X · 毫米<input type="number" min="-1000" max="1000" id="fn-x"></label>
@@ -82,55 +88,113 @@ export async function furnitureEditor(data, current) {
   const $ = k => dlg.querySelector('#fn-' + k);
   const inputs = Object.keys(initial);
   const camera = { mode:'perspective', objects:true, walls:true, cut:true, level:1.25, solo:false };
-  let viewer, rows, id, saved, ready, pending, comparing, generation = 0, timer;
-  for (const key of ids) $('item').add(new Option(original.get(key).label, key));
+  let viewer, rows, id, saved, ready, pending, comparing, generation = 0, timer, loading;
+  const displayed = new Map();
+  let blocked = Boolean(trials);
+  if (trials) {
+    entry.textContent = '模型试摆';
+    $('trial').hidden = false;
+    dlg.querySelector('h2').textContent = '单件试摆';
+    dlg.setAttribute('aria-label', '单件试摆');
+    $('asset').onchange = () => update();
+  }
+  for (const key of ids) {
+    const row = original.get(key);
+    const members = items.get(row.asset)?.instances || [];
+    const suffix = members.length > 1 ? ' · 实例 ' + (members.indexOf(key)+1) : '';
+    $('item').add(new Option(row.label + suffix, key));
+  }
   $('count').textContent = ids.length + ' / ' + data.rows.length + ' 件可选';
   function message(text, warn = false) {
     $('status').textContent = text;
     $('status').classList.toggle('warn', warn);
   }
   function read() {
-    return Object.fromEntries(inputs.map(k => [k, k === 'tint' ? $(k).value : $(k).valueAsNumber]));
+    const v = Object.fromEntries(inputs.map(k => [k, k === 'tint' ? $(k).value : $(k).valueAsNumber]));
+    if (trials) v.asset = $('asset').value;
+    return v;
   }
   function write(v) {
     for (const k of inputs) $(k).value = v[k];
+    if (trials) $('asset').value = v.asset;
   }
-  const active = () => state.changes[id]?.values || initial;
+  const base = () => trials ? {...initial, asset:original.get(id).asset} : initial;
+  const active = () => state.changes[id]?.values || base();
+  const describe = v => (trials ? items.get(v.asset).label + ' · ' : '') + summary(v);
+  const dimensions = row => row.bounds[1].map((x,i) => Math.round((x-row.bounds[0][i])*1000)).join(' × ');
+  async function changeModel(shown) {
+    const ticket = generation;
+    const source = original.get(trials[id][shown.asset]);
+    loading = true;
+    update();
+    message('核对模型、贴图及原始范围…');
+    try {
+      if (shown.asset === active().asset) viewer.restore(id);
+      else if (!await viewer.compare(id, source.sha, source)) throw Error('版本已切换');
+      if (ticket !== generation) return;
+      Object.assign(rows.get(id), {normalization:source.normalization, fit:source.fit});
+      displayed.set(id, shown.asset);
+      loading = false;
+      update();
+    } catch (e) {
+      if (ticket !== generation) return;
+      ready = loading = false;
+      update();
+      message(e.message + '，请恢复来源并重开。', true);
+    }
+  }
   function update() {
-    const disabled = !ready || pending || state.busy;
+    const disabled = !ready || pending || state.busy || loading;
     const v = read();
     const invalid = inputs.some(k => !$(k).value || !$(k).validity.valid);
     const dirty = !same(saved, v);
     for (const k of [...inputs, 'zero', 'natural']) $(k).disabled = disabled || comparing;
     for (const k of ['focus','view','solo']) $(k).disabled = !ready;
-    $('item').disabled = disabled || !!state.draft || dirty || comparing;
+    $('item').disabled = disabled || !!state.draft || dirty || comparing || !!(trials && state.current);
+    if (trials) $('asset').disabled = disabled || comparing || $('asset').length < 2;
     $('reset').disabled = disabled || !dirty || comparing;
     $('compare').disabled = disabled || invalid || same(v, active());
     $('compare').textContent = comparing ? '回到预览' : '对照当前版';
-    $('draft').disabled = disabled || comparing || invalid || !dirty || same(v, active());
-    $('discard').disabled = disabled || comparing || !state.draft;
-    $('apply').disabled = disabled || comparing || dirty || !state.draft;
-    $('undo').disabled = disabled || comparing || dirty || !!state.draft || !state.current;
-    $('old').textContent = summary(active());
-    $('new').textContent = invalid ? '超出范围或非整数' : summary(v);
+    $('draft').disabled = disabled || blocked || comparing || invalid || !dirty || same(v, active());
+    $('discard').disabled = disabled || blocked || comparing || !state.draft;
+    $('apply').disabled = disabled || blocked || comparing || dirty || !state.draft;
+    $('undo').disabled = disabled || blocked || comparing || dirty || !!state.draft || !state.current;
+    $('old').textContent = describe(active());
+    $('new').textContent = invalid ? '超出范围或非整数' : describe(v);
     if (disabled) return;
     if (!invalid) {
       const shown = comparing ? active() : v;
+      if (trials) {
+        const dest = original.get(id), src = original.get(trials[id][shown.asset]);
+        const info = items.get(shown.asset);
+        $('basis').textContent = '底版 ' + dimensions(dest) + ' mm\n所选 ' + dimensions(src) +
+          ' mm（暂估）\n' + info.kind + ' · ' + info.version + ' · ' + src.sha.slice(0,10) +
+          ' · ' + (info.shape === 'passed' ? '来源外形已核' : '原外形待核') +
+          '\n' + data.calibration.contacts[id].host + ' · 应用后重测支撑';
+        if (displayed.get(id) !== shown.asset) return changeModel(shown);
+      }
       viewer.pose(id, placement(original.get(id), shown), shown.tint);
     }
-    message(invalid ? '请输入范围内的整数。' : comparing ? '正在查看当前版，点击回到预览继续。' :
+    message(blocked ? '来源核对中或异常，暂停写入。' : invalid ? '请输入范围内的整数。' : comparing ? '正在查看当前版，点击回到预览继续。' :
       dirty ? '预览尚未保存，关闭将丢弃本次输入。' : state.draft ? '单件草稿已保存，可应用到新副本。' :
       state.changes[id] ? '已回载应用版本，可继续调整。' : '选中家具后可拖动或输入数值。', invalid);
   }
   function focus() {
     viewer.update(camera, [rows.get(id)], true);
   }
-  function choose(key) {
+  function choose(key, proposal) {
     id = camera.id = $('item').value = key;
     camera.room = rows.get(id).room;
+    if (trials) {
+      $('asset').replaceChildren();
+      for (const asset of Object.keys(trials[id])) {
+        const item = items.get(asset);
+        $('asset').add(new Option((asset === original.get(id).asset ? '底版' : '候选') + ' · ' + item.label, asset));
+      }
+    }
     saved = state.draft?.values || active();
     comparing = false;
-    write(saved);
+    write(proposal && !state.draft && trials?.[id]?.[proposal] ? {...saved,asset:proposal} : saved);
     update();
     focus();
   }
@@ -138,7 +202,7 @@ export async function furnitureEditor(data, current) {
   for (const k of inputs) $(k).oninput = update;
   $('reset').onclick = () => { write(saved); update(); };
   $('natural').onclick = () => { $('tint').value = initial.tint; update(); };
-  $('zero').onclick = () => { write(initial); update(); };
+  $('zero').onclick = () => { write(base()); update(); };
   $('compare').onclick = () => { comparing = !comparing; update(); };
   $('focus').onclick = focus;
   $('solo').onclick = () => {
@@ -157,7 +221,8 @@ export async function furnitureEditor(data, current) {
     $('log').replaceChildren();
     for (const event of state.history.slice().reverse()) {
       const line = document.createElement('p'), r = event.result;
-      line.textContent = r ? original.get(r.id).label + ' · ' + r.revision + '\n' + summary(r.values) : '已撤销上次应用';
+      line.textContent = r ? original.get(r.id).label + ' · ' + r.revision + '\n' + describe(r.values) : '已撤销上次应用';
+      if (trials && r) line.textContent += '\n' + r.id + ' · ' + r.points.length + ' 个支撑点 · 采用待核';
       $('log').append(line);
     }
     if (state.current) $('undo').title = '回到上版 · 撤销' + original.get(state.current.id).label;
@@ -169,9 +234,11 @@ export async function furnitureEditor(data, current) {
     $('space').replaceChildren();
     ready = false;
   }
-  async function open(row) {
+  async function open(row, proposal) {
     const ticket = ++generation;
     clear();
+    displayed.clear();
+    loading = false;
     if (!dlg.open) dlg.showModal();
     message('正在读取副本记录…');
     for (const field of dlg.querySelectorAll('button:not(#fn-close), input, select')) field.disabled = true;
@@ -191,10 +258,16 @@ export async function furnitureEditor(data, current) {
       for (const key of ids) {
         const item = rows.get(key), changed = state.changes[key];
         if (changed) Object.assign(item, {bounds:changed.bounds, placement:changed.placement});
-        item.model = 'full-' + item.id;
+        if (trials) {
+          const asset = changed?.values.asset || item.asset;
+          const src = original.get(trials[key][asset]);
+          Object.assign(item, {normalization:src.normalization, fit:src.fit});
+          displayed.set(key, asset);
+        }
+        item.model = 'full-' + (trials ? changed?.sha || item.sha : item.id);
         models[item.model] = changed?.sha || item.sha;
       }
-      const key = state.draft?.id || (ids.includes(row?.id) ? row.id : state.current?.id || ids[0]);
+      const key = state.draft?.id || (trials && state.current?.id) || (ids.includes(row?.id) ? row.id : state.current?.id || ids[0]);
       const fail = () => {
         if (ticket !== generation) return;
         ready = false;
@@ -223,7 +296,8 @@ export async function furnitureEditor(data, current) {
       if (ticket !== generation) return;
       if (bad.length) throw Error('部分模型或外包未能核对，暂停调整。');
       ready = true;
-      choose(key);
+      choose(key, row?.id === key ? proposal : null);
+      if (trials && row && row.id !== key) message('正在接续已保存的单件，请先撤销或另建试摆。', true);
     } catch (e) {
       if (ticket === generation) message(e.message, true);
     }
@@ -258,5 +332,11 @@ export async function furnitureEditor(data, current) {
   $('close').onclick = () => dlg.close();
   dlg.onclose = () => { generation++; clear(); };
   entry.onclick = () => open(current());
-  return { ids, open };
+  return { ids, open, trials, health(status) {
+    if (!trials) return;
+    const pause = status.pending !== false || !status.failed || Object.keys(status.failed).length > 0;
+    if (pause === blocked) return;
+    blocked = pause;
+    if (dlg.open && ready && !pending && !loading) update();
+  } };
 }

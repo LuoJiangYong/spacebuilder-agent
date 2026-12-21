@@ -239,9 +239,12 @@ class Furniture(ProjectChanges):
         require(not self.folder.is_symlink(), '版本目录异常')
         self.verified = {}
 
+    def model_rows(self):
+        return self.rows.values()
+
     def media(self, sha):
         require(re.fullmatch('[a-f0-9]{64}', sha), '未知显示资源')
-        for row in self.rows.values():
+        for row in self.model_rows():
             if row['sha'] == sha:
                 src = local(self.review.root, row['file'])
                 break

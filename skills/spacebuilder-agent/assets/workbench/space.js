@@ -307,19 +307,24 @@ export function space(host, data, pick, save, failed, projectTags) {
     }
   }
   // Keep the original instance, transform chain, camera and controls. Only swap its child.
-  async function compare(id, key) {
+  async function compare(id, key, source) {
     const token = ++request;
     const parent = groups.get(id);
     if (!parent || disposed) throw Error('三维实例尚未就绪');
-    const response = await fetch('media/' + key, { cache: 'no-store' });
+    const response = await fetch((source ? 'furniture/model/' : 'media/') + key, { cache: 'no-store' });
     if (!response.ok) throw Error('版本资源已变化');
-    const { scene: child } = await loader.parseAsync(await response.arrayBuffer(), '');
+    const bytes = await response.arrayBuffer();
+    if (source) await verifyModel(bytes, key);
+    const { scene: child } = await loader.parseAsync(bytes, '');
     const probe = new T.Group();
     probe.matrixAutoUpdate = false;
-    probe.matrix.copy(parent.matrix);
+    if (source) {
+      probe.matrix.copy(matrix(source.placement)).multiply(matrix(source.fit))
+        .multiply(matrix(source.normalization)).multiply(new T.Matrix4().makeRotationX(Math.PI / 2));
+    } else probe.matrix.copy(parent.matrix);
     probe.add(child);
     const bounds = new T.Box3().setFromObject(probe, true);
-    const target = parent.userData.row.bounds.flat();
+    const target = (source || parent.userData.row).bounds.flat();
     const valid = [...bounds.min.toArray(), ...bounds.max.toArray()].every((x, i) => Math.abs(x-target[i]) <= .0001);
     if (!valid || disposed || token !== request) {
       release(child);
@@ -352,6 +357,10 @@ export function space(host, data, pick, save, failed, projectTags) {
       m.dispose();
     });
   }
+  async function verifyModel(bytes, key) {
+    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+    if (Array.from(hash, v => v.toString(16).padStart(2, '0')).join('') !== key) throw Error('展示文件摘要不符');
+  }
   async function load(progress, originals = {}, resource) {
     const pending = [...new Set(rows.map((r) => r.model))],
       total = pending.length,
@@ -365,10 +374,7 @@ export function space(host, data, pick, save, failed, projectTags) {
           const response = await fetch(url);
           if (!response.ok) throw Error('资源读取失败');
           const bytes = await response.arrayBuffer();
-          if (resource) {
-            const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
-            if (Array.from(hash, v => v.toString(16).padStart(2, '0')).join('') !== key) throw Error('展示文件摘要不符');
-          }
+          if (resource || originals[key]) await verifyModel(bytes, resource ? key : originals[key]);
           const glb = await loader.parseAsync(bytes, '');
           if (disposed) {
             release(glb.scene);
@@ -383,7 +389,8 @@ export function space(host, data, pick, save, failed, projectTags) {
               o.material.side = T.DoubleSide;
             }
           });
-          for (const item of rows.filter((r) => r.model === key)) {
+          const instances = rows.filter((r) => r.model === key);
+          for (const item of instances) {
             const parent = new T.Group();
             parent.matrixAutoUpdate = false;
             parent.matrix.copy(matrix(item.placement));
@@ -391,6 +398,9 @@ export function space(host, data, pick, save, failed, projectTags) {
             parent.matrix.multiply(new T.Matrix4().makeRotationX(Math.PI / 2));
             parent.userData = { instance_id: item.id, row: item };
             const child = glb.scene.clone();
+            if (originals[key] && instances.length > 1) child.traverse(o => {
+              if (o.isMesh) o.material = o.material.clone();
+            });
             parent.add(child);
             parent.updateMatrixWorld(true);
             const bounds = new T.Box3().setFromObject(parent, Boolean(originals[key]));

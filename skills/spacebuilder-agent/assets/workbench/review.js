@@ -1188,7 +1188,7 @@ for (const entry of ['stills','walkthrough']) fetch(entry).then(r => r.ok && r.j
   $(entry).hidden = false;
   $(entry).onclick = () => location.assign(entry+'/');
 }).catch(() => {});
-const library = data.library ? projectLibrary({data,modal,body,show,node,button,select,media,calibrationView}) : null;
+const library = data.library ? projectLibrary({data,modal,body,show,node,button,select,media,calibrationView,editor}) : null;
 const recheck = data.recheck ? partReview({
   data, modal, show, node, button, picture, viewer: () => viewer,
   locate(row) {
@@ -1219,6 +1219,7 @@ async function health(which = 'status') {
   clearTimeout(timer);
   try {
     lastStatus = await fetch(which).then((r) => r.json());
+    editor?.health(lastStatus);
     compare.health(lastStatus);
     failures = lastStatus.failed;
     quality?.health(lastStatus);
@@ -1240,6 +1241,7 @@ async function health(which = 'status') {
     else $('history').classList.remove('warn');
   } catch {
     lastStatus = {};
+    editor?.health(lastStatus);
     quality?.health(lastStatus);
     compare.health(lastStatus);
     recheck?.health(lastStatus);
