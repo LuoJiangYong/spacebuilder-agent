@@ -320,7 +320,7 @@ class Review:
         ui = ASSETS/'workbench'
         if route in ('', 'review.js', 'review.css', 'quality.js', 'quality.css', 'space.js', 'library.js', 'library.css',
                      'recheck.js', 'recheck.css', 'furniture.js', 'furniture.css', 'opening.js', 'opening.css',
-                     'compare.js', 'compare.css', 'preview.js', 'preview.css', 'versions.js', 'versions.css'):
+                     'compare.js', 'compare.css', 'preview.js', 'preview.css', 'versions.js', 'versions.css', 'merge.js'):
             path = ui/(route or 'review.html')
         elif route == 'object-view.js':
             path = ASSETS/'delivery'/route

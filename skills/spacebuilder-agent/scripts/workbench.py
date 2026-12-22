@@ -301,10 +301,13 @@ def build(project_file, root, output):
 
 def make_server(output, root, port=0, *, route_store=None, edit_store=None, blender=None, production_run=None,
                 wall_store=None, delivery_root=None, library_store=None, furniture_store=None, opening_store=None,
-                comparison=None, preview_store=None, still_run=None, walkthrough_run=None, resume=None, quality_store=None):
+                comparison=None, preview_store=None, still_run=None, walkthrough_run=None, resume=None, quality_store=None,
+                merge_store=None):
     root = Path(root).resolve()
+    if merge_store is not None and (not resume or not blender or quality_store is not None):
+        raise ValueError('合版需要工程目录、独立存储和后台 Blender')
     if resume is not None and (not (Path(output)/'review.json').exists() or any(x is not None for x in
-            (comparison, library_store, furniture_store, opening_store, blender, preview_store, still_run,
+            (comparison, library_store, furniture_store, opening_store, blender if merge_store is None else None, preview_store, still_run,
              walkthrough_run, route_store, edit_store, production_run, wall_store, delivery_root))):
         raise ValueError('工程接续需要独立的只读整屋入口')
     if walkthrough_run is not None and still_run is None:
@@ -312,7 +315,7 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
     review = None
     if (Path(output)/'review.json').exists():
         from project_review import Review, load_review
-        if any((route_store, edit_store, blender and not (furniture_store or opening_store or preview_store),
+        if any((route_store, edit_store, blender and not (furniture_store or opening_store or preview_store or merge_store),
                 production_run, wall_store, delivery_root)):
             raise ValueError('Unsupported project review mode')
         snapshot = load_review(output)
@@ -349,6 +352,10 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
     if resume is not None:
         from project_resume import Resume
         comparison = Resume(review, output, resume)
+    merge = None
+    if merge_store is not None:
+        from project_merge import Merge
+        merge = Merge(comparison, merge_store, blender)
     opening = None
     if opening_store is not None:
         from project_opening import Opening
@@ -570,6 +577,14 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
                         return self.respond(409)
                 if resume is not None and self.path == prefix+'versions':
                     return self.respond(200, encoded(comparison.report()), 'application/json')
+                if merge and (self.path == prefix+'merge' or self.path.startswith(prefix+'merge/model/')):
+                    try:
+                        if self.path == prefix+'merge':
+                            return self.respond(200, encoded(merge.state()), 'application/json')
+                        sha = self.path.removeprefix(prefix+'merge/model/')
+                        return self.respond(200, merge.media(sha), 'model/gltf-binary')
+                    except (ValueError, OSError, KeyError, TypeError, AttributeError, IndexError):
+                        return self.respond(409, encoded(dict(error='无法核对合版来源或副本，请保留现场并检查记录')), 'application/json')
                 if resume is not None and self.path.startswith(prefix+'capture-'):
                     route, sep, name = self.path[len(prefix):].partition('/')
                     extra = comparison.captures.get(route)
@@ -689,7 +704,7 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
         def do_POST(self):
             if review:
                 editing = {'/'+token+'/quality': quality, '/'+token+'/furniture': furniture, '/'+token+'/opening': opening,
-                           '/'+token+'/preview': preview}.get(self.path)
+                           '/'+token+'/preview': preview, '/'+token+'/merge': merge}.get(self.path)
                 if not editing and (not choices or self.path != '/' + token + '/library/choices'):
                     return self.respond(405)
                 if editing and (not self.headers.get('Origin') or self.headers.get('Transfer-Encoding')):
@@ -847,6 +862,7 @@ def main():
             child.add_argument('--route-store',type=Path)
             child.add_argument('--library-store',type=Path)
             child.add_argument('--quality-store',type=Path,help='Opt in to follow-up notes in an explicit project archive')
+            child.add_argument('--merge-store',type=Path,help='Combine pinned trials in an independent store with --resume')
             child.add_argument('--furniture-store',type=Path)
             child.add_argument('--preview-store',type=Path)
             child.add_argument('--still-run',type=Path)
@@ -912,13 +928,16 @@ def main():
                                  delivery_root=args.delivery_root,library_store=args.library_store,
                                  furniture_store=args.furniture_store, opening_store=args.opening_store,
                                  comparison=args.comparison, preview_store=args.preview_store, still_run=args.still_run,
-                                 walkthrough_run=args.walkthrough_run, resume=args.resume, quality_store=args.quality_store)
+                                 walkthrough_run=args.walkthrough_run, resume=args.resume, quality_store=args.quality_store,
+                                 merge_store=args.merge_store)
             mode = ('project_walkthrough' if args.walkthrough_run else 'project_stills' if args.still_run else 'object_preview' if args.preview_store else 'comparison' if args.comparison else 'opening_study' if args.opening_store else 'furniture' if args.furniture_store else 'library_notes' if args.library_store else 'wall_edit' if args.wall_store else 'production_readback' if args.production_run else 'instance_edit' if args.edit_store
                     else 'route_preparation' if args.route_store else 'read_only')
             if args.resume is not None:
                 mode = 'project_resume'
             if args.quality_store is not None:
                 mode = 'project_quality'
+            if args.merge_store is not None:
+                mode = 'project_merge'
             print(json.dumps(dict(url=server.workbench_url, mode=mode, stop='Ctrl+C')), flush=True)
             try:
                 server.serve_forever()

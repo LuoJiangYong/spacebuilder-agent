@@ -1171,7 +1171,8 @@ const editor = await furnitureEditor(data, current);
 if (data.calibration) openingStudy(data);
 compare = comparison(data, openComparison, catalog => {
   if (catalog.resume) {
-    versions = versionBrowser({catalog,modal,show,node,button,compare,select,byID,names});
+    if (catalog.merge) document.querySelector('#project + .tag').textContent = '底版只读';
+    versions = versionBrowser({catalog,modal,show,node,button,compare,select,byID,names,data});
     inspect();
   }
   if (versionLink && versions && (versionLink===catalog.signature || versionLink==='open')) {

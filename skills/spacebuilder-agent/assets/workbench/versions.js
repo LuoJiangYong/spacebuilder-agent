@@ -4,7 +4,8 @@ const shapes={passed:'通过',failed:'失败',not_checked:'未检查',native:'�
 const supports={gap:'有间隙',overlap:'有重叠',missing:'缺依据',touch:'接触采样通过'};
 const stages={reproduced:'复渲一致',sampled:'样张',cropped:'裁切检查',blocked:'受阻'};
 
-export function versionBrowser({catalog,modal,show,node,button,compare,select,byID,names}) {
+import { mergeBrowser } from './merge.js';
+export function versionBrowser({catalog,modal,show,node,button,compare,select,byID,names,data}) {
   const entry=document.getElementById('versions');
   let request=0, active, panel, status, waiting=false, last;
   const title=id=>names.get(byID.get(id)) || '等宽开口';
@@ -33,7 +34,7 @@ export function versionBrowser({catalog,modal,show,node,button,compare,select,by
     const base=node('div','','vBase');
     const intro=node('div');
     intro.append(node('h2',active?title(active):'整屋底版 · '+Object.keys(objects).length+' 个实例'),
-      node('p','底版 '+report.base.slice(0,12)+'　独立候选 · 未合版 · 采用待确认'));
+      node('p','底版 '+report.base.slice(0,12)+(catalog.merge?'　历史方案与成果按原版回查':'　独立候选 · 未合版 · 采用待确认')));
     base.append(intro,badge(report.state),button('重新核对',()=>open(active)));
     if(report.selection) base.append(exportChoice(report.selection,'导出底版选择'));
     if (active) base.append(button('全部版本',()=>browse()),button('定位底版',()=>locate(active)));
@@ -137,6 +138,12 @@ export function versionBrowser({catalog,modal,show,node,button,compare,select,by
       tip.className='warn';
     }
     panel.replaceChildren(base,grid,tip);
+    if(catalog.merge) {
+      const place=node('section','','vMerge');
+      base.after(place);
+      if(report.state==='current') mergeBrowser({place,modal,node,button,title,data});
+      else place.textContent='核对底版后可查看单件候选与合版记录。';
+    }
     panel.dataset.state=report.state;
   }
   function browse(id) {

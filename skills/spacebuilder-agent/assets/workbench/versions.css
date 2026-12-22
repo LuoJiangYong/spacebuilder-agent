@@ -26,6 +26,23 @@ dialog.versions { width:min(960px,94vw) }
 .vBadge { padding:2px 8px;border-radius:6px;background:var(--pale);color:var(--soft);font-size:12px }
 .vBadge.current { color:var(--accent);background:var(--tint) }
 .vBadge.blocked,.vBadge.history { color:var(--alert);background:var(--rose) }
+.vMerge { min-width:0;display:grid;gap:10px;padding:16px;border:1px solid var(--line);border-radius:10px }
+.vMerge h3,.vMerge p { margin:0 }
+.vMerge button { background:var(--pale);color:var(--accent);font-weight:600 }
+.vMerge button.primary { background:var(--accent);color:var(--paper) }
+.mCards { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(232px,100%),1fr));gap:10px }
+.vMerge .mChoice { display:flex;align-items:flex-start;gap:8px;padding:12px;border-radius:8px;
+  background:var(--pale);border:1px solid transparent;overflow-wrap:anywhere }
+.vMerge label.mChoice { cursor:pointer }
+.vMerge .mChoice:has(:checked) { background:var(--tint);border-color:var(--accent) }
+.mChoice input { width:16px;height:16px;accent-color:var(--accent);flex:none }
+.mChoice p,.mChoice small,.mNote,.vMerge details { font-size:12px;color:var(--soft) }
+.mChoice p { white-space:pre-line;font-variant-numeric:tabular-nums }
+.mStatus { color:var(--accent);font-size:13px }
+.mStatus.warn { color:var(--alert) }
+.mView { min-width:0 }
+.mSpace { height:clamp(240px,42vh,480px);margin-top:10px;background:var(--pale);border-radius:8px;overflow:hidden }
+.mSpace canvas { width:100%;height:100%;display:block }
 @media(max-width:760px) {
   .vGrid { grid-template-columns:1fr;gap:12px }
   .vBase { padding:10px }

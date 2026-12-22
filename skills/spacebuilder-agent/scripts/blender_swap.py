@@ -46,12 +46,29 @@ def main():
     dest = params.parent/'scene.blend'
     require(first != dest.exists(), 'Unexpected output state')
     bpy.ops.wm.open_mainfile(filepath=req['source'] if first else str(dest), load_ui=False, use_scripts=False)
+    if first:
+        root, _, obj = locate(req['slot'])
+        before = fingerprint(root, obj, exclude_branch=True)
+    root, obj, measured = trial_instance(req, first)
+    protected = fingerprint(root, obj, exclude_branch=True)
+    if first:
+        require(protected == before, 'Other instances changed')
+        bpy.context.preferences.filepaths.save_version = 0
+        require('FINISHED' in bpy.ops.wm.save_as_mainfile(filepath=str(dest), compress=False, relative_remap=False),
+                'Trial save failed')
+    result = dict(operation=req['revision'], measured=measured, protected=protected, build=lock['build'],
+                  instance=root['instance_id'], asset=root['asset_id'], source=req['candidate']['asset'],
+                  material=obj.data.materials[0].name, users=obj.data.materials[0].users)
+    with (params.parent/(req['phase']+'.json')).open('x', encoding='utf8') as out:
+        json.dump(result, out, allow_nan=False, ensure_ascii=False, indent=2)
+
+
+def trial_instance(req, first):
     slot, source = req['slot'], req['candidate']
     rev, tint, matrix = req['revision'], req['colour'], req['target']
     trial = dict(slot, normalization=source['normalization'])
     if first:
         root, norm, obj = original(slot)
-        before = fingerprint(root, obj, exclude_branch=True)
         rigid(slot['placement'], matrix)
         if source['id'] != slot['id']:
             _, _, donor = original(source)
@@ -74,17 +91,7 @@ def main():
             and root.get('source_asset_id') == source['asset'] and root.get('source_sha256') == source['sha']
             and root.get('trial_label') == source['label'], 'Wrong trial identity')
     measured = measure(root, obj, bpy.data.objects[slot['host']], matrix, source, tint)
-    protected = fingerprint(root, obj, exclude_branch=True)
-    if first:
-        require(protected == before, 'Other instances changed')
-        bpy.context.preferences.filepaths.save_version = 0
-        require('FINISHED' in bpy.ops.wm.save_as_mainfile(filepath=str(dest), compress=False, relative_remap=False),
-                'Trial save failed')
-    result = dict(operation=rev, measured=measured, protected=protected, build=lock['build'],
-                  instance=root['instance_id'], asset=root['asset_id'], source=source['asset'],
-                  material=obj.data.materials[0].name, users=obj.data.materials[0].users)
-    with (params.parent/(req['phase']+'.json')).open('x', encoding='utf8') as out:
-        json.dump(result, out, allow_nan=False, ensure_ascii=False, indent=2)
+    return root, obj, measured
 
 
 if __name__ == '__main__':

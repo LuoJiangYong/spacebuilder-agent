@@ -19,11 +19,13 @@ def as_rows(matrix):
     return [list(row) for row in matrix]
 
 
-def fingerprint(root, selected, *, exclude_branch=False):
+def fingerprint(root, selected, *, exclude_branch=False, additional=()):
     """Protect world inputs, oriented meshes, UVs, material slots and packed image bytes."""
     h = hashlib.sha256()
     images, meshes = set(), set()
     excluded = {root, *root.children_recursive} if exclude_branch else set()
+    for other in additional:
+        excluded.update([other, *other.children_recursive])
     for obj in sorted(bpy.context.scene.objects, key=lambda i: i.name):
         if obj in excluded:
             continue
