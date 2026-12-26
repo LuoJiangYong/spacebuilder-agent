@@ -30,9 +30,13 @@ def subjects(scene, config):
         require(np.allclose(meta['matrix'], row['placement'], rtol=0, atol=1e-5)
                 and np.allclose([vertices.min(0), vertices.max(0)], row['bounds'], rtol=0, atol=.0001),
                 '原生位置或外包变化 '+key)
-        if key == config['edited']:
-            require(len(faces) == row['triangles'], '试色物件的网格已改变')
-            material_input(obj, row['images'], row['tint'])
+        if config.get('visual') or key == config['edited']:
+            require(len(faces) == row['triangles'], '拍摄主体网格已改变 '+key)
+            if row.get('trial'):
+                require(root.get('instance_revision') == row['trial']
+                        and root.get('source_asset_id') == row['source_asset']
+                        and root.get('source_sha256') == row['source_sha'], '试摆来源有变化 '+key)
+            material_input(obj, row['images'], row['tint'], shared=row.get('shared', False))
         host = row['host']
         if host not in supports:
             v, t, _ = geometry(scene.objects[host])
@@ -57,10 +61,28 @@ def capture_state(scene, config, meshes):
 
 
 def confirm_material(config, meshes):
+    if config.get('visual'):
+        for key, row in config['subjects'].items():
+            material_input(meshes[key], row['images'], row['tint'], shared=row['shared'])
+        return
     key = config['edited']
     if key is not None:
         row = config['subjects'][key]
         material_input(meshes[key], row['images'], row['tint'])
+
+
+def exposure(path):
+    """Display-referred luma of the delivered RGB, not physical illuminance."""
+    image = bpy.data.images.load(str(path), check_existing=False)
+    try:
+        image.colorspace_settings.name = 'Non-Color'
+        rgba = np.empty(len(image.pixels), dtype=np.float32)
+        image.pixels.foreach_get(rgba)
+        y = rgba.reshape(-1, 4)[:, :3] @ np.array([.2126, .7152, .0722], dtype=np.float32)
+        return dict(levels=np.round(np.percentile(y, [5, 50, 95]), 5).tolist(),
+                    dark=int((y <= .02).sum()), bright=int((y >= .98).sum()), pixels=len(y))
+    finally:
+        bpy.data.images.remove(image)
 
 
 def project(matrix, points):
@@ -223,6 +245,10 @@ def main():
             else:
                 require(frame['status'] == 'passed', '主体构图复核未通过')
                 row['image'] = render(scene, output/(key+'.png'), 100, recipe['samples'])
+            if config.get('visual'):
+                for role in ('sample', 'image'):
+                    if role in row:
+                        row[role]['exposure'] = exposure(output/row[role]['ref'])
         finally:
             layer.material_override = None
             for obj in culled:
@@ -240,6 +266,9 @@ def main():
                     texture_limit=2048, frustum_padding=.12)
     if config.get('independent'):
         settings['capture'] = before
+    if config.get('visual'):
+        settings['materials'] = {key: {k: row[k] for k in ('source', 'images', 'tint', 'triangles')}
+                                 for key, row in config['subjects'].items()}
     report = dict(phase=phase, geometry='matched', settings=settings, contacts=contacts, views=rows)
     (output/'native.json').write_text(json.dumps(report, ensure_ascii=False, allow_nan=False), encoding='utf8')
 

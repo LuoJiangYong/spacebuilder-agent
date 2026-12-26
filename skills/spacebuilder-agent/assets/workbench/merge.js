@@ -10,7 +10,7 @@ async function request(command) {
   return result;
 }
 
-export function mergeBrowser({place,modal,node,button,title,data}) {
+export function mergeBrowser({place,modal,node,button,title,data,exportChoice}) {
   let viewer, pending = false;
   const message = node('p','正在读取单件版本、原生副本和工程问题…','mStatus');
   message.setAttribute('role','status');
@@ -111,6 +111,7 @@ export function mergeBrowser({place,modal,node,button,title,data}) {
           command(action,{revision,confirm});
       });
       controls.append(button('查看合版场景',()=>inspect(current),'primary'),decide);
+      if(state.selection && !state.busy) controls.append(exportChoice(state.selection,'导出合版拍摄选择'));
       if(!adopted) controls.append(button('回到底版',()=>{
         if(window.confirm('保留全部文件和历史，回到合版前的底版？')) command('undo',{revision});
       }));

@@ -7,7 +7,8 @@ from project_review import Review, load_review, require
 from project_stills import check_views
 from workbench import digest, file_hash, local, read_json
 
-LABELS = dict(base='整屋底版', furniture='家具试摆', feedback='反馈试色', repair='局部修复', opening='开口试改')
+LABELS = dict(base='整屋底版', furniture='家具试摆', feedback='反馈试色', repair='局部修复', opening='开口试改',
+              merge='合版副本')
 
 
 def selection(review, kind='base', case=None, view=None):
@@ -40,7 +41,7 @@ def opening_layout(layout, view):
 
 
 class Capture:
-    def __init__(self, review, snapshot, index, ticket):
+    def __init__(self, review, snapshot, index, ticket, *, merge_store=None, blender=None):
         self.review, self.snapshot, self.ticket = review, snapshot, ticket
         self.data = review.snapshot['data']
         self.batch = self.data['batches'][-1]
@@ -51,6 +52,10 @@ class Capture:
             from project_resume import Resume
             require(index, '独立方案需指定原接续目录')
             self.resume = Resume(review, snapshot, index, media=False)
+        require(bool(merge_store) == (self.kind == 'merge'), '仅合版选拍需要指定对应的合版目录')
+        if merge_store:
+            from project_visual import open_merge
+            self.merge = open_merge(self.resume, merge_store, blender)
 
     def resolve(self):
         batch = self.batch
@@ -59,6 +64,10 @@ class Capture:
             return watched_copy(self.review, batch['sha'], batch['model']), None, digest(self.ticket)
         app = self.resume
         app.check_config()
+        if self.kind == 'merge':
+            from project_visual import resolve_merge
+            path, self.receipt, self.data = resolve_merge(self.merge, self.ticket, self.review.snapshot['data'])
+            return path, None, digest([self.ticket, self.receipt])
         target = self.ticket['id']
         candidates = [c for c in app.cases if c['id'] == target and
                       (c.get('pair') == '底版' if self.kind == 'feedback' else
@@ -101,6 +110,11 @@ class Capture:
                                     triangles=texture['triangles'])
         config = dict(independent=True, subjects=subjects, edited=edited,
                       registered=[r['id'] for r in self.data['rows']])
+        if self.kind == 'merge':
+            from project_visual import bind_materials
+            bind_materials(self.review, self.receipt, subjects)
+            require(not self.merge.busy() and self.merge.timeline()[0] == self.ticket['head'], '拍摄期间合版变化')
+            config['visual'] = True
         binding = dict(review=snapshot['snapshot_sha256'], base=self.batch['sha'], selection=self.ticket,
                        plan={k:self.batch[k] for k in ('scene_id','scene_revision')}, lineage=lineage, test=True)
         source = dict(revision=self.ticket['revision'], sha256=sha)
@@ -113,7 +127,10 @@ def initialise_selection(args):
     require(args.blender.is_file(), '缺少本机 Blender')
     plan, ticket = read_json(args.spec), read_json(args.selection)
     review = Review(load_review(args.snapshot), Path(paths['root']))
-    source = Capture(review, args.snapshot, paths['index'], ticket)
+    if getattr(args, 'merge_store', None):
+        paths['merge'] = str(args.merge_store.resolve())
+    source = Capture(review, args.snapshot, paths['index'], ticket,
+                     merge_store=paths.get('merge'), blender=args.blender)
     binding, model, _, _ = source.bind(plan)
     definition = dict(still_run_version='project-2', paths=paths, binding=binding, source=model, plan=plan)
     args.run.mkdir(parents=True, exist_ok=False)
@@ -130,7 +147,8 @@ def active_selection(run, blender, *, review=None):
     if not hasattr(run, 'preview'):
         snapshot = Path(paths['snapshot'])
         source = review or Review(load_review(snapshot), Path(paths['root']))
-        run.preview = Capture(source, snapshot, paths['index'], doc['binding']['selection'])
+        run.preview = Capture(source, snapshot, paths['index'], doc['binding']['selection'],
+                              merge_store=paths.get('merge'), blender=paths['blender'])
     binding, source, config, path = run.preview.bind(run.plan, cached=review is not None)
     require(binding == doc['binding'] and source == doc['source'] and sealed(record, 'run_sha256') == doc,
             '拍摄期间选版或机位有变化，请留存历史并另建任务')

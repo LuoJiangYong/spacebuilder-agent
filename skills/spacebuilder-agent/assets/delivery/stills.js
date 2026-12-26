@@ -61,6 +61,69 @@ function setupGallery(data,select) {
   }));
 }
 
+const decisions={pass:'制作审稿通过',revise:'退修 · 暂不交付',pending:'待制作审稿'};
+const drafts=new Map();
+function showReview(data,view) {
+  const panel=$('review');
+  panel.hidden=!view.decision;
+  panel.replaceChildren();
+  if(panel.hidden) return;
+  const review=data.review, saved=review.notes[view.id];
+  const fields={material:'材质',lighting:'光照',composition:'构图',limits:'局限与待核'};
+  const add=(root,tag,text)=>{
+    const el=document.createElement(tag);
+    el.textContent=text;
+    root.append(el);
+    return el;
+  };
+  panel.dataset.decision=view.decision;
+  add(panel,'h2',decisions[view.decision]);
+  if(saved) {
+    const list=add(panel,'dl','');
+    for(const [key,label] of Object.entries(fields)) {
+      add(list,'dt',label);
+      add(list,'dd',saved[key]);
+    }
+  }
+  const key=review.head+view.id;
+  if(!drafts.has(key)){
+    const edit=document.createElement('details');
+    add(edit,'summary',saved?'追加审稿意见':'填写审稿意见');
+    const inputs={};
+    for(const [field,label] of Object.entries(fields)){
+      const input=inputs[field]=add(add(edit,'label',label),'textarea','');
+      input.maxLength=400;
+      input.rows=2;
+      input.required=true;
+    }
+    const choice=add(add(edit,'label','制作结论'),'select','');
+    choice.add(new Option('请选择',''));
+    choice.add(new Option('通过','pass'));
+    choice.add(new Option('退修','revise'));
+    choice.required=true;
+    const download=add(edit,'button','导出本图审稿单');
+    add(edit,'p','仅导出草稿。用 review --submit 登记后重开，不会采用工程。');
+    download.onclick=()=>{
+      if($('origin').dataset.state!=='current') return status('请先核对当前拍摄来源。',true);
+      if(!choice.reportValidity())return;
+      const row={id:view.id,sha256:view.files.final.sha256,decision:choice.value};
+      for(const [name,input] of Object.entries(inputs)){
+        input.setCustomValidity(input.value.trim()?'':'请填写观察记录');
+        if(!input.reportValidity())return;
+        row[name]=input.value.trim();
+      }
+      const doc={action:'review',proof:review.proof.id,head:review.head,views:[row]};
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(new Blob([JSON.stringify(doc,null,2)],{type:'application/json'}));
+      a.download='review-'+view.id+'.json';
+      a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+    };
+    drafts.set(key,edit);
+  }
+  panel.append(drafts.get(key));
+}
+
 function describe(data,current,file) {
   for(const button of $('frames').children) {
     button.setAttribute('aria-pressed',String(button.dataset.id===current.id));
@@ -70,6 +133,12 @@ function describe(data,current,file) {
   const camera=[['镜头',current.lens_mm+' mm'],['画幅',file.width+' × '+file.height+' px']];
   const info=[];
   if(data.presentation==='project') {
+    showReview(data,current);
+    if(file.exposure){
+      const e=file.exposure;
+      camera.push(['亮度分位',e.levels.map(x=>Math.round(x*100)+'%').join(' / ')+'（5、50、95）'],
+        ['近黑 / 近白',[e.dark,e.bright].map(n=>(100*n/e.pixels).toFixed(2)+'%').join(' / ')]);
+    }
     camera.push(['眼点（米）',current.eye.join(' / ')],['目标（米）',current.target.join(' / ')],
       ['布光',data.recipe.lights.length+' 盏区域灯 · 世界强度 '+data.recipe.world_strength],
       ['渲染',data.settings.engine+' · '+data.settings.device+' · '+data.settings.transform]);
@@ -78,9 +147,12 @@ function describe(data,current,file) {
       ['范围','画幅外省略 '+frame.excluded_count+' 个网格 · 贴图上限 '+data.settings.texture_limit+' px']);
     for(const key of current.subjects) {
       const contact=data.checks.contacts.find(c=>c.instance_id===key);
-      const name=current.visible.find(r=>r.id===key)?.label??'未见主体';
+      const mat=data.settings.materials?.[key];
+      const name=mat?.display??current.visible.find(r=>r.id===key)?.label??'未见主体';
       const ratio=100*(frame.visibility.hits[key]??0)/area;
       info.push([name,ratio.toFixed(1)+'% 画幅 · '+contact.samples+' 点接触 · 最大差 '+(contact.offset*1000).toFixed(4)+' mm']);
+      if(mat) info.push(['贴图来源',mat.label+' · 双贴图核对一致'+
+        (mat.tint.some(v=>v!==1)?' · 已调色':' · 原色')]);
     }
     const areaLinks=$('subjects');
     areaLinks.hidden=false;
@@ -90,13 +162,13 @@ function describe(data,current,file) {
     if (data.resume) {
       const link=document.createElement('a');
       link.href='../#versions='+encodeURIComponent(data.resume);
-      if(data.selected) link.href+='&capture='+encodeURIComponent(data.selected.id || 'base');
+      if(data.selected) link.href+='&capture='+encodeURIComponent(data.selected.id || data.selected.kind);
       link.textContent='查看拍摄版本与修改历史 · '+data.source.version;
       areaLinks.prepend(link);
     }
     for (const item of current.visible) {
       const link=document.createElement('a');
-      link.textContent=item.label+(item.support==='touch'?'':' · 支撑待核');
+      link.textContent=(data.settings.materials?.[item.id]?.slot??item.label)+(item.support==='touch'?'':' · 支撑待核');
       link.href='../#still-subject='+encodeURIComponent(item.id);
       areaLinks.append(link);
     }
@@ -124,6 +196,22 @@ async function start() {
   const previous=store.read();
   const select=$('view'), role=$('role'), image=$('image'), figure=$('figure'), link=$('file');
   const clip=$('clip'), toggle=$('switchClip'), film=data.clip;
+  const zoom=$('zoom'), original=$('original'), full=$('full'), pan=$('pan');
+  zoom.onclick=async()=>{
+    full.src=image.src;
+    full.alt=image.alt;
+    $('fullLabel').textContent=image.alt+' · '+image.naturalWidth+' × '+image.naturalHeight;
+    original.showModal();
+    try {
+      await full.decode();
+      pan.scrollTo((pan.scrollWidth-pan.clientWidth)/2,(pan.scrollHeight-pan.clientHeight)/2);
+      pan.focus();
+    } catch {
+      original.close();
+      status('原图无法读取，请核对文件。',true);
+    }
+  };
+  $('fit').onclick=()=>original.close();
   if(film) {
     const anchor=data.views.find(v=>v.id===film.view);
     if(data.presentation!=='receiver' || !anchor || film.ref!=='walkthrough.mp4' ||
@@ -135,7 +223,7 @@ async function start() {
       select.value=film.view;
       choose('final');
       ++generation;
-      figure.hidden=link.hidden=true;
+      zoom.hidden=figure.hidden=link.hidden=true;
       clip.hidden=false;
       toggle.textContent='回到对应成图';
       $('stage').textContent=anchor.label+' · 漫游';
@@ -181,7 +269,7 @@ async function start() {
       link.textContent='下载图像';
     }
     const file=current.files[role.value];
-    figure.hidden=true;link.hidden=true;
+    zoom.hidden=figure.hidden=link.hidden=true;
     $('stage').textContent=stages[current.status];
     if(data.presentation) describe(data,current,file);
     else {
@@ -208,6 +296,7 @@ async function start() {
       }
       image.alt=current.label+' · '+roles[role.value];
       image.src=next.src;
+      zoom.hidden=!(data.presentation && role.value==='final');
       link.href=file.ref;link.hidden=false;figure.hidden=false;
       $('caption').textContent=data.presentation ?
         `${current.label}　/　${file.width} × ${file.height}　·　${file.samples} 采样` :

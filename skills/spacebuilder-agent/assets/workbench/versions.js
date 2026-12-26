@@ -33,8 +33,9 @@ export function versionBrowser({catalog,modal,show,node,button,compare,select,by
     const {objects,cases,stills,walkthrough}=report;
     const base=node('div','','vBase');
     const intro=node('div');
+    const hasMerge = catalog.merge || catalog.visual?.length || report.captures.some(g=>g.selection?.kind==='merge');
     intro.append(node('h2',active?title(active):'整屋底版 · '+Object.keys(objects).length+' 个实例'),
-      node('p','底版 '+report.base.slice(0,12)+(catalog.merge?'　历史方案与成果按原版回查':'　独立候选 · 未合版 · 采用待确认')));
+      node('p','底版 '+report.base.slice(0,12)+(hasMerge?'　历史方案与成果按原版回查':'　独立候选 · 未合版 · 采用待确认')));
     base.append(intro,badge(report.state),button('重新核对',()=>open(active)));
     if(report.selection) base.append(exportChoice(report.selection,'导出底版选择'));
     if (active) base.append(button('全部版本',()=>browse()),button('定位底版',()=>locate(active)));
@@ -97,14 +98,18 @@ export function versionBrowser({catalog,modal,show,node,button,compare,select,by
       extraCount+=frames.length;
       const section=node('section','','vSource vCapture');
       section.append(node('b',group.origin+' · '+group.selection.revision),node('p','独立选拍 · 采用待确认'));
+      if(group.selection.kind==='merge' && group.state==='current')
+        section.append(exportChoice(group.selection,'导出合版拍摄选择'));
       for(const view of frames) {
         const line=node('div','','vLine');
-        const label=view.label+' · '+(stages[view.status]||'诊断');
+        const decision={pass:'审稿通过',revise:'退修',pending:'待审'}[view.decision];
+        const label=view.label+' · '+(decision || stages[view.status] || '诊断');
         line.append(view.state==='blocked'?node('span',label):link(label+' ↗',group.route+'/#view='+encodeURIComponent(view.id)),
           badge(view.state));
         section.append(line);
         for(const id of view.subjects) if(objects[id])
-          section.append(button(title(id)+' · 外形'+(shapes[objects[id].shape]||'待核'),()=>browse(id),'vObject'));
+          section.append(button(view.names ? view.names[id]+' · 查底版登记' :
+            title(id)+' · 外形'+(shapes[objects[id].shape]||'待核'),()=>browse(id),'vObject'));
       }
       results.append(section);
     }
@@ -141,7 +146,7 @@ export function versionBrowser({catalog,modal,show,node,button,compare,select,by
     if(catalog.merge) {
       const place=node('section','','vMerge');
       base.after(place);
-      if(report.state==='current') mergeBrowser({place,modal,node,button,title,data});
+      if(report.state==='current') mergeBrowser({place,modal,node,button,title,data,exportChoice});
       else place.textContent='核对底版后可查看单件候选与合版记录。';
     }
     panel.dataset.state=report.state;
@@ -161,6 +166,7 @@ export function versionBrowser({catalog,modal,show,node,button,compare,select,by
     panel.append(status);
     show('工程版本与成果',panel);
     modal.className='versions';
+    history.replaceState(null,'','#versions='+encodeURIComponent(catalog.signature)+'&capture='+encodeURIComponent(id || 'base'));
     waiting=false;
     try {
       const response=await fetch('versions',{cache:'no-store'});

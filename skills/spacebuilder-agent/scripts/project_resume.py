@@ -67,10 +67,18 @@ class Resume(Comparison):
                 require(doc['still_run_version'] == 'project-2' and doc['run_sha256'] == spec['run']
                         and doc['binding']['base'] == self.base, '独立拍摄记录不符')
                 gallery.manifest['resume'] = self.signature
-                captures['capture-'+spec['run']] = gallery
+                route = 'capture-'+spec['run']
+                old = self.captures.get(route)
+                # Keep the verifier's file stamps across visits, never across changed receipts.
+                if (old and old.run.folder == gallery.run.folder and old.manifest == gallery.manifest
+                        and old.run.definition == doc and old.images == gallery.images):
+                    gallery = old
+                captures[route] = gallery
             except INVALID:
                 continue
         self.captures = captures
+        self.catalog['visual'] = [route for route, item in captures.items()
+                                  if item.manifest['selected']['kind'] == 'merge']
         gallery = movie = None
         if 'stills' in self.refs:
             try:
@@ -162,6 +170,11 @@ class Resume(Comparison):
         photos = []
         for view in gallery.manifest['views']:
             record = dict(id=view['id'], label=view['label'], subjects=view['subjects'], status=view['status'])
+            if 'decision' in view:
+                record['decision'] = view['decision']
+            if gallery.manifest.get('selected', {}).get('kind') == 'merge':
+                record['names'] = {k:gallery.manifest['settings']['materials'][k]['display']
+                                   for k in view['subjects']}
             try:
                 for member in view['files'].values():
                     image_bytes(gallery.run, gallery.images[member['ref']])

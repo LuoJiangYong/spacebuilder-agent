@@ -227,6 +227,7 @@ class Merge(ProjectChanges):
         return receipt
 
     def state(self):
+        from project_visual import merge_choice
         records = self.inputs()
         head, _, history, current, adopted = self.timeline()
         choices = [dict(id=r['slot']['id'], source=r['source']['id'], revision=rev, values=r['item']['values'],
@@ -236,6 +237,7 @@ class Merge(ProjectChanges):
         issues = [dict(id=i['instance'], label=i['detail'], stage=i['stage']) for i in quality['items']
                   if i['instance'] in self.slots] if quality and quality['state']=='current' else None
         return dict(head=head, mode=self.config['mode'], busy=self.busy(), base=self.original, choices=choices,
+                    selection=merge_choice(self.review, self.base, head, current) if current else None,
                     current=self.receipt(current) if current else None, history=history, issues=issues,
                     manual={k:manual[k] for k in ('id','x','y','sha')} if manual else None,
                     adopted=adopted, adoption='adopted' if adopted and self.config['mode']=='project' else 'pending')

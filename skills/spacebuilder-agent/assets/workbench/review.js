@@ -128,7 +128,8 @@ function persist() {
   saveTimer = setTimeout(() => {
     const packed = position();
     const text = JSON.stringify(packed);
-    if (location.hash !== '#preview') history.replaceState(null, '', '#' + encodeURIComponent(text));
+    if (location.hash !== '#preview' && !(modal.open && modal.classList.contains('versions')))
+      history.replaceState(null, '', '#' + encodeURIComponent(text));
     try {
       localStorage.setItem('spacebuilder.review.' + revision, text);
     } catch {}
@@ -1173,6 +1174,15 @@ compare = comparison(data, openComparison, catalog => {
   if (catalog.resume) {
     if (catalog.merge) document.querySelector('#project + .tag').textContent = '底版只读';
     versions = versionBrowser({catalog,modal,show,node,button,compare,select,byID,names,data});
+    if (catalog.visual?.length) {
+      const targets=catalog.visual;
+      const photos=button('合版效果图',()=>targets.length===1 ? location.assign(targets[0]+'/') : versions.open());
+      photos.id='visual';
+      $('versions').after(photos);
+      $('stills').textContent='原静帧图库';
+      $('walkthrough').textContent='原漫游短片';
+    }
+    modal.addEventListener('close',()=>{if(location.hash.startsWith('#versions=')) persist();});
     inspect();
   }
   if (versionLink && versions && (versionLink===catalog.signature || versionLink==='open')) {

@@ -69,6 +69,26 @@ python scripts/render_stills.py pack shots deliveries/pictures
 
 阶段结束后重开工作台读最新封存结果。首次核对耗时取决于整屋文件规模，来源改变时原图仅供回看。缺件或写入失败先恢复可信副本或运行环境，确认原进程已退出后按上文续做。
 
+### 合版选拍与逐图审稿
+
+先在「工程版本」核对合版的源实例、手改和待确认状态，点击「导出合版拍摄选择」。若已有该版效果图，可在来源一致的拍摄记录上再次导出。用建立合版时的原接续索引和对应存储。选择文件只含身份，不授予修改、采用或分发权限。
+
+```text
+python scripts/render_stills.py init-selected whole views.json shots --project-root project --selection choice.json --resume original-index.json --merge-store project/merge --blender /path/to/blender
+python scripts/render_stills.py sample shots --blender /path/to/blender --timeout 1800
+python scripts/workbench.py serve whole --project-root project --still-run shots
+python scripts/render_stills.py final shots --view main --view detail --blender /path/to/blender --timeout 1800
+python scripts/render_stills.py repeat shots --blender /path/to/blender --timeout 1800
+python scripts/render_stills.py review shots
+python scripts/render_stills.py review shots --submit review-main.json
+```
+
+多空间共用一组 1 至 8 盏区域灯，先用灰模确认轮廓和留边，用彩样检查灯位、暗部、材质与前景遮挡，再选正式机位。主体须有可对应的单网格、底色及金属粗糙度两张内嵌贴图。替换后仍按原实例定位，取实际供体贴图和合版测量。亮度按显示 RGB 加权，列出 5%、中位和 95% 分位及近黑、近白像素占比。两端各取 2%，合计达到一半或 95% 与 5% 之差不足 5 个百分点时请另建配方试拍。这些数值不能代替审图或现场照度测量。
+
+复渲后重开「静帧图库」。按机位查看正式图和样张，点「填写审稿意见」，写明材质、光照、构图及局限，选择通过或退修。「导出本图审稿单」只下载草稿，须用上方 `review --submit` 登记。每次登记后重开读取最新记录，再填下一张。也可一次登记多张。将同一审稿起点导出的各单中 `views` 合成一个数组，保持 `head` 和 `proof` 相同，每个 `id` 与 `sha256` 对应 `review` 返回的 `proof.images`。审稿历史逐次保留。登记中断时先核对现有记录和进程，确定原进程已结束才在提交命令后加 `--recover`。
+
+待审和退修均不能交付。仅更正意见可追加审稿，改图、改灯、换版本或手改有变化须另建任务。制作判断与用户采用分开。把拍摄结果按[工程版本与成果](workbench-readonly.md#工程版本与成果)登记在接续索引副本的 `captures`，不要覆盖合版绑定的原索引。旧图影保留原有版本，历史来源无法核对时只供回看。
+
 ### 选图和图影组合
 
 每次指定新目录。重复 `--view` 可选多张，省略时包含本次全部复渲正式图。组合包还须指定[已核短片](walkthrough-rendering.md#整屋原生漫游)的制作任务目录，且选图包含短片对应机位。先核对每个展示名，勿写工程号、路径和个人信息。

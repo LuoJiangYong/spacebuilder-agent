@@ -233,6 +233,7 @@ def main():
         project.add_argument('--'+arg, type=Path, required=True)
     project.add_argument('--revision', required=True)
     capture = commands.add_parser('init-selected', help='Freeze one selected native version and independent views')
+    capture.add_argument('--merge-store', type=Path)
     for arg in ('snapshot', 'spec', 'run'):
         capture.add_argument(arg, type=Path)
     for arg in ('selection', 'project-root', 'blender', 'resume'):
@@ -246,6 +247,10 @@ def main():
         if phase=='final':
             step.add_argument('--view',action='append',required=True)
     commands.add_parser('status').add_argument('run',type=Path)
+    review = commands.add_parser('review', help='Read the current proof or append a production review')
+    review.add_argument('run', type=Path)
+    review.add_argument('--submit', type=Path)
+    review.add_argument('--recover', action='store_true')
     pack = commands.add_parser('pack')
     pack.add_argument('run',type=Path)
     pack.add_argument('output',type=Path)
@@ -265,6 +270,10 @@ def main():
             run = Stills(args.run)
             if args.command=='status':
                 result = run.public()
+            elif args.command=='review':
+                from project_visual import review_state, submit_review
+                result = (submit_review(run, read_json(args.submit), args.recover) if args.submit
+                          else review_state(run))
             elif args.command=='pack':
                 result = run.package(args.output, choices=args.view, walkthrough=args.walkthrough)
             else:

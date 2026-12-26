@@ -1,7 +1,7 @@
 # spacebuilder agent — 开发实施规划
 
 日期：2026-09-15
-当前接续（2026-12-22）　[11E 方案采用、受控合版与人工修改接续](stepwise-implementation-plan-2026-10-29.md#26-方案采用受控合版与人工修改接续)沿用 [11D 两份独立候选](contracts/project-swap-review.md)，仅在 189 隔离目录组合茶几与餐椅，并单独核对手改、决定和回退。原件、历史、日常安装和真实采用状态保持。按[11A–11H 顺序](stepwise-implementation-plan-2026-10-29.md#18-整屋工作台与后续顺序)保留编号，11F 另行批准，第 12 项暂缓。
+当前接续（2026-12-22）　[11F 整屋视觉质量与正式效果图](stepwise-implementation-plan-2026-10-29.md#27-整屋视觉质量与正式效果图)沿用 [11E 合版副本](contracts/project-merge-review.md)与 [11B 选拍](contracts/project-capture-review.md)，在 189 隔离目录验证客厅、餐区和南阳台的材质、布光、构图、制作审稿、复渲与交付。原件、历史、日常安装和工程采用状态保持。保留 [11A–11H 顺序](stepwise-implementation-plan-2026-10-29.md#18-整屋工作台与后续顺序)，11G 另行批准，第 12 项暂缓。
 依赖：../AGENTS.md、../CONSTITUTION.md、decisions/ADR-001-spatialforge-skill.md。
 
 ## 当前执行顺序：首版工作流优先

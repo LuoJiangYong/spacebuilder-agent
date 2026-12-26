@@ -20,11 +20,21 @@
       <nav id="frames" aria-label="选择机位" hidden></nav>
     </aside>
     <section class="workspace" aria-label="实际静帧">
-      <div class="toolbar"><label>成果 <select id="role"></select></label><button id="switchClip" hidden>观看漫游</button><a id="file" download hidden>下载图像</a></div>
+      <div class="toolbar">
+        <label>成果 <select id="role"></select></label>
+        <button id="zoom" hidden>查看原大</button>
+        <button id="switchClip" hidden>观看漫游</button>
+        <a id="file" download hidden>下载图像</a>
+      </div>
+      <dialog id="original" aria-labelledby="fullLabel">
+        <div><span id="fullLabel"></span><button id="fit">返回全图</button></div>
+        <div id="pan" tabindex="0" aria-label="滚动查看原图"><img id="full" alt=""></div>
+      </dialog>
       <video id="clip" controls playsinline preload="none" aria-label="对应机位的漫游短片" hidden></video>
       <figure id="figure" hidden><img id="image" alt=""><figcaption id="caption"></figcaption></figure>
     </section>
     <aside class="inspector">
+      <section id="review" hidden></section>
       <h2>相机与渲染</h2>
       <dl id="camera"></dl>
       <h2>分层核对</h2>

@@ -140,6 +140,11 @@ def active(run, blender):
 
 
 def check_result(run, phase, selected, result):
+    visual = getattr(run, 'definition', {}).get('binding', {}).get('selection', {}).get('kind') == 'merge'
+    if visual:
+        rows = result['settings']['materials']
+        require(set(rows) == {s for v in run.plan['views'] for s in v['subjects']}
+                and all(len(r['images']) == 2 and r['triangles'] > 0 for r in rows.values()), '材质核验未完成')
     if getattr(run, 'definition', {}).get('still_run_version') == 'project-2':
         capture = result['settings']['capture']
         require(re.fullmatch('[a-f0-9]{64}', capture['sha']) and capture['objects'] >= capture['meshes'] > 0
@@ -179,6 +184,9 @@ def check_result(run, phase, selected, result):
                 'image': ('', 100, recipe['samples'])}.items():
             if role in view:
                 image = view[role]
+                if visual and role != 'diagnostic':
+                    from project_visual import check_exposure
+                    check_exposure(image)
                 require(image['ref'] == key+suffix+'.png' and image['samples'] == samples
                         and re.fullmatch('[a-f0-9]{64}', image['pixel_sha256'])
                         and all(image[k] == recipe[k]*scale//100 for k in ('width', 'height')),

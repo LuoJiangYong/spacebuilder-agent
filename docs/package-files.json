@@ -201,6 +201,7 @@
     "scripts/project_quality.py",
     "scripts/project_swap.py",
     "scripts/project_merge.py",
+    "scripts/project_visual.py",
     "scripts/project_resume.py",
     "scripts/receive_asset.py",
     "scripts/register_plan.py",

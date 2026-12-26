@@ -66,10 +66,22 @@ output { font-variant-numeric: tabular-nums; }
 .photo #status { background:#edf6f1; color:#226951; font-size:13px; }
 .photo #status.error { background:#fae8e5; color:#902e29; }
 .photo #stage { font-size:13px; }
+.photo #review { margin-bottom:20px; padding-bottom:16px; border-bottom:1px solid #dae1dc; }
+.photo #review h2 { color:var(--sea); }
+.photo #review:not([data-decision=pass]) h2 { color:#93521c; }
+.photo #review summary { cursor:pointer; color:var(--sea); font-size:14px; }
+.photo #review label, .photo #review p { display:block; font-size:13px; margin:10px 0; }
+.photo #review textarea { font:inherit; width:100%; margin-top:4px; border-radius:6px; border:1px solid #cbd8d3; }
 .photo a { color:var(--sea); text-underline-offset:4px; }
 .photo button, .photo select { border-radius:8px; border:1px solid #cbd8d3; color:var(--ink); font-size:14px; }
 .photo :focus-visible { outline:3px solid #b46b26; outline-offset:2px; }
-.photo .toolbar { justify-content:space-between; align-items:center; margin:0 0 12px; }
+.photo .toolbar { justify-content:space-between; align-items:center; margin:0 0 12px; flex-wrap:wrap; }
+.photo #original { border:0; border-radius:12px; padding:12px; max-width:96vw; max-height:96vh; }
+.photo #original::backdrop { background:rgba(8,21,18,.78); }
+.photo #original > div:first-child { display:flex; gap:12px; align-items:center; justify-content:space-between; margin-bottom:12px; font-size:14px; }
+.photo #fit { flex-shrink:0; }
+.photo #pan { max-width:88vw; max-height:74vh; overflow:auto; overscroll-behavior:contain; }
+.photo #full { display:block; width:auto; max-width:none; max-height:none; }
 .photo #file { margin-left:auto; background:var(--sea); color:white; padding:9px 16px; border-radius:8px; text-decoration:none; }
 .photo figure img { max-height:calc(100vh - 250px); background:#f6f5f0; }
 .photo #clip { display:block;width:100%;max-height:calc(100vh - 240px);border-radius:10px;background:#192421 }

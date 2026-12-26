@@ -10,6 +10,7 @@ from production_run import sealed
 from project_preview import ObjectPreview
 from project_review import load_review, require
 from project_stills import active, bind
+from project_visual import approved, review_state, visual
 from render_stills import Stills
 from workbench import ASSETS, digest, encoded, local
 
@@ -34,7 +35,10 @@ def release(run, data, choices=None):
     chosen = final['selected'] if choices is None else choices
     require(chosen and len(set(chosen)) == len(chosen) and set(chosen) <= set(final['selected']),
             '请选择不重复的已复渲正式机位')
-    token = digest([run.definition['run_sha256'], final['receipt_sha256'], repeat['receipt_sha256'], sorted(chosen)])
+    identity = [run.definition['run_sha256'], final['receipt_sha256'], repeat['receipt_sha256'], sorted(chosen)]
+    if visual(run):
+        identity.append(approved(run, chosen))
+    token = digest(identity)
     views, files = [], {}
     for view in data['views']:
         if view['id'] not in chosen:
@@ -43,6 +47,9 @@ def release(run, data, choices=None):
                 view['label']), '请使用不含路径的展示名称，并先完成复渲')
         key = 'view-'+str(len(views)+1).zfill(2)
         image = view['files']['final']
+        if visual(run):
+            require(image == final['views'][view['id']]['image'] and view['label'] == run.known[view['id']]['label']
+                    and view['lens_mm'] == run.known[view['id']]['lens_mm'], '交付图或机位与审稿记录不符')
         name = key+'.png'
         files[name] = image_bytes(run, image)
         detail = {k: image[k] for k in ('width', 'height', 'samples', 'sha256')}
@@ -92,6 +99,7 @@ def package(run, output, *, choices=None, walkthrough=None):
     executable = Path(run.definition['paths']['blender'])
     active(run, executable)
     document, files = release(run, run.public(), choices)
+    still_version = document['version']
     if run.definition['still_run_version'] == 'project-1' and hasattr(run, 'preview'):
         _, events, stack, _ = run.preview.history()
         manifest = run.preview.manifest(events, stack[-1])
@@ -118,6 +126,9 @@ def package(run, output, *, choices=None, walkthrough=None):
         else:
             portable_preview.verify(folder.resolve(), expected)
             active(run, executable)
+        if visual(run):
+            latest, _ = release(run, run.public(), choices)
+            require(latest['version'] == still_version, '打包期间制作审稿变化，请重新核对')
     return document
 
 
@@ -143,6 +154,22 @@ def catalogue(run, data):
         from project_capture import LABELS
         choice = run.definition['binding']['selection']
         doc.update(origin=LABELS[choice['kind']], selected=choice)
+        if visual(run):
+            for key, material in doc['settings']['materials'].items():
+                src = rows[material['source']]
+                material['label'] = src['label']
+                instances = [i for i, r in rows.items() if r.get('room') == rows[key].get('room')
+                             and r['label'] == rows[key]['label']]
+                suffix = f' {instances.index(key)+1:02d}' if len(instances) > 1 else ''
+                material['slot'] = rows[key]['label']+suffix
+                material['display'] = (material['slot'] if key == material['source']
+                                       else src['label']+'（原位 '+material['slot']+'）')
+            if run.receipt('repeat', index_only=True):
+                state = review_state(run, index_only=True)
+                doc['review'] = state
+                for view in doc['views']:
+                    if view['id'] in state['proof']['images']:
+                        view['decision'] = state['notes'].get(view['id'], {}).get('decision', 'pending')
     return doc, resources
 
 
@@ -171,6 +198,8 @@ class Gallery:
                 if doc['still_run_version'] == 'project-2':
                     from project_capture import active_selection
                     active_selection(self.run, None, review=self.review)
+                    if 'review' in self.manifest:
+                        require(review_state(self.run) == self.manifest['review'], '制作审稿变化，请重开')
                     return 'current'
                 if self.preview is None:
                     self.preview = ObjectPreview(self.review, self.store, self.blender, readonly=True)
