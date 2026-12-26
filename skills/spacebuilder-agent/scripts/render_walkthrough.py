@@ -54,6 +54,7 @@ def check_motion(plan):
 
 def prepare(plan, state, task):
     check_motion(plan)
+    require('tour' not in plan, '跨空间路线需使用整屋拍摄任务')
     require(plan['recipe']['width'] == 640, '单任务漫游使用 640 × 480')
     room = next((r for r in task['plan']['spaces'] if r['space_id'] == plan['room'] and
                  r['space_id'] in task['space_ids']), None)

@@ -100,6 +100,9 @@ export function versionBrowser({catalog,modal,show,node,button,compare,select,by
       section.append(node('b',group.origin+' · '+group.selection.revision),node('p','独立选拍 · 采用待确认'));
       if(group.selection.kind==='merge' && group.state==='current')
         section.append(exportChoice(group.selection,'导出合版拍摄选择'));
+      if(group.tour?.state==='blocked') section.append(node('p','跨空间漫游关联或媒体无法核对，请检查交付记录。','warn'));
+      else if(group.tour?.views?.some(id=>frames.some(v=>v.id===id)))
+        section.append(link('跨空间漫游 · '+namesOfState[group.tour.state]+' ↗',group.route+'/tour/'));
       for(const view of frames) {
         const line=node('div','','vLine');
         const decision={pass:'审稿通过',revise:'退修',pending:'待审'}[view.decision];

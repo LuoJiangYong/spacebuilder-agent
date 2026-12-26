@@ -1,7 +1,7 @@
 # spacebuilder agent — 开发实施规划
 
 日期：2026-09-15
-当前接续（2026-12-22）　[11F 整屋视觉质量与正式效果图](stepwise-implementation-plan-2026-10-29.md#27-整屋视觉质量与正式效果图)沿用 [11E 合版副本](contracts/project-merge-review.md)与 [11B 选拍](contracts/project-capture-review.md)，在 189 隔离目录验证客厅、餐区和南阳台的材质、布光、构图、制作审稿、复渲与交付。原件、历史、日常安装和工程采用状态保持。保留 [11A–11H 顺序](stepwise-implementation-plan-2026-10-29.md#18-整屋工作台与后续顺序)，11G 另行批准，第 12 项暂缓。
+当前接续（2026-12-26）　[11G 跨空间漫游与完整展示体验](stepwise-implementation-plan-2026-10-29.md#28-跨空间漫游与完整展示体验)从 [11F 合版效果图](contracts/project-visual-review.md)和[原生短片](contracts/project-walkthrough-review.md)接续，核实开口、障碍、导览和图影交付。保留 [11A–11H 顺序](stepwise-implementation-plan-2026-10-29.md#18-整屋工作台与后续顺序)，11H 另行批准，第 12 项暂缓。
 依赖：../AGENTS.md、../CONSTITUTION.md、decisions/ADR-001-spatialforge-skill.md。
 
 ## 当前执行顺序：首版工作流优先

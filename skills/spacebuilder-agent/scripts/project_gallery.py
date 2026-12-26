@@ -72,6 +72,8 @@ def pair_movie(run, walk, choices):
             '短片与图库必须属于同一原生版本和拍摄任务')
     selected = [k for k in run.known if k in choices]
     require(doc['anchor']['view'] in selected, '图影组合必须包含短片的对应正式图')
+    if 'tour' in doc['anchor']:
+        require(set(doc['anchor']['tour']['views']) <= set(selected), '图影组合须含全部导览机位成图')
     return selected.index(doc['anchor']['view'])
 
 
@@ -91,6 +93,11 @@ def attach_movie(run, document, files, folder, choices, executable):
     files['walkthrough.mp4'] = raw
     media = {k:member[k] for k in ('sha256','fps','frames','duration_s','width','height','full_decode')}
     media.update(ref='walkthrough.mp4', view=document['views'][index]['id'], rechecked=proof['rechecked_frames'])
+    if 'chapters' in proof:
+        keys = [k for k in run.known if k in choices]
+        ids = [document['views'][keys.index(k)]['id'] for k in walk.definition['anchor']['tour']['views']]
+        media['chapters'] = [proof['chapters'][0]] + [
+            dict(chapter, view=key) for chapter,key in zip(proof['chapters'][1:],ids)]
     document.update(label='空间图集与漫游', clip=media, version=digest([document['version'], proof['version'], media])[:16])
     return walk
 

@@ -51,12 +51,29 @@ function scene(data, id) {
   byId('scope').textContent = '仅核对镜头与模型的间距。实际通行、安装和用色仍待确认。';
   byId('revision').textContent = (data.test ? '测试版 · 未采用' : '待核版 · 未采用') + '\n' + (producer ? data.source : data.version);
   const route = byId('route');
+  if (producer && data.chapters) {
+    byId('home').href='../../';
+    byId('photo').href='../#view='+encodeURIComponent(data.view);
+    byId('photo').textContent='查看导览成图';
+  }
   route.hidden = !producer;
   route.replaceChildren();
   if (producer) {
     const title = document.createElement('h2');
     title.textContent = '拍摄路径';
     route.append(title);
+    if (data.passage) {
+      const gate=document.createElement('p');
+      gate.textContent=data.passage.entry+' → '+data.passage.room+'\n第 '+data.passage.frame+' 帧进入 · 开口宽 '+
+        data.passage.width.toFixed(2)+' m\n第 '+data.turn.join('–')+' 帧转场';
+      route.append(gate);
+      data.views.forEach((view,i)=>{
+        const link=document.createElement('a');
+        link.href='../#view='+encodeURIComponent(view);
+        link.textContent=data.chapters[i+1].label+' · 看成图';
+        route.append(link);
+      });
+    }
     for (const stop of data.stops) {
       const p = document.createElement('p');
       p.textContent = '第 ' + stop.frame + ' 帧 · ' + stop.lens_mm + ' mm\n眼点 ' +
@@ -86,7 +103,9 @@ function playback(data, id) {
       note.textContent = '部分样张无法读取，仍可按帧号跳转。请从可信副本恢复。';
     };
     image.src = row.ref;
-    caption.textContent = ['起点','中段','终点'][i] + ' · ' + row.frame + ' 帧';
+    const chapter=data.chapters?.[i];
+    if (chapter && chapter.frame!==row.frame) throw Error('导览位置和样张不符');
+    caption.textContent = (chapter?.label || ['起点','中段','终点'][i]) + ' · ' + row.frame + ' 帧';
     button.append(image, caption);
     button.onclick = () => {
       movie.pause();
@@ -97,6 +116,11 @@ function playback(data, id) {
   function update() {
     const frame = Math.min(media.frames, Math.floor(movie.currentTime * media.fps) + 1);
     position.textContent = '第 ' + frame + ' / ' + media.frames + ' 帧';
+    if (data.chapters) {
+      const focus=frame<data.chapters[1].start?0:frame<data.chapters[2].start?1:2;
+      Array.from(samples.children).forEach((item,i)=>item.setAttribute('aria-current',String(i===focus)));
+      if(data.views) byId('photo').href='../#view='+encodeURIComponent(data.views[focus===2?1:0]);
+    }
     if (movie.readyState && !movie.seeking) store.write({at: movie.ended ? 0 : movie.currentTime});
   }
   const saved = store.read()?.at;

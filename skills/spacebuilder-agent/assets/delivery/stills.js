@@ -172,10 +172,10 @@ function describe(data,current,file) {
       link.href='../#still-subject='+encodeURIComponent(item.id);
       areaLinks.append(link);
     }
-    if (data.walkthrough === current.id) {
+    if (data.walkthrough === current.id || data.tour?.includes(current.id)) {
       const link=document.createElement('a');
-      link.href='../walkthrough/';
-      link.textContent='观看这个场景的漫游短片';
+      link.href=data.tour?'tour/':'../walkthrough/';
+      link.textContent=data.tour?'观看跨空间漫游':'观看这个场景的漫游短片';
       areaLinks.prepend(link);
     }
     if(data.failures.length) info.push(['旧尝试','已保留 '+data.failures.length+' 次失败记录']);
@@ -217,6 +217,22 @@ async function start() {
     if(data.presentation!=='receiver' || !anchor || film.ref!=='walkthrough.mp4' ||
        film.full_decode!=='passed' || anchor.status!=='reproduced') throw Error('图影来源不完整');
     document.querySelector('.brand span').textContent='图集与漫游';
+    const chapters=$('chapters');
+    if(film.chapters) {
+      if(film.chapters.length!==3 || film.chapters.some((c,i)=>c.frame!==film.rechecked[i] ||
+          (i>0 && !data.views.some(v=>v.id===c.view && v.status==='reproduced'))))
+        throw Error('导览与成图不对应');
+      chapters.replaceChildren(...film.chapters.map(c=>{
+        const btn=document.createElement('button');
+        btn.textContent=c.label;
+        btn.onclick=()=>{
+          clip.pause();
+          clip.currentTime=(c.frame-.5)/film.fps;
+          select.value=c.view || film.view;
+        };
+        return btn;
+      }));
+    }
     toggle.hidden=false;
     toggle.onclick=()=>{
       if(!clip.hidden) return choose('final');
@@ -225,8 +241,16 @@ async function start() {
       ++generation;
       zoom.hidden=figure.hidden=link.hidden=true;
       clip.hidden=false;
+      chapters.hidden=!film.chapters;
       toggle.textContent='回到对应成图';
-      $('stage').textContent=anchor.label+' · 漫游';
+      $('stage').textContent=film.chapters?'跨空间漫游':anchor.label+' · 漫游';
+      if(film.chapters) clip.ontimeupdate=()=>{
+        if(token!==generation) return;
+        const n=Math.floor(clip.currentTime*film.fps)+1;
+        const i=n<film.chapters[1].start?0:n<film.chapters[2].start?1:2;
+        select.value=film.chapters[i].view || film.view;
+        Array.from(chapters.children).forEach((btn,j)=>btn.setAttribute('aria-current',String(j===i)));
+      };
       status('正在核对短片…');
       const token=generation;
       function failed() {
@@ -242,7 +266,7 @@ async function start() {
         link.href=film.ref;link.textContent='下载短片';link.hidden=false;
         status('短片已就绪 · 使用播放控件观看');
       };
-      details('camera',[['对应成图',anchor.label],['画幅',film.width+' × '+film.height+' px'],
+      details('camera',[['对应成图',film.chapters?.slice(1).map(c=>c.label).join('、') || anchor.label],['画幅',film.width+' × '+film.height+' px'],
         ['片长',film.duration_s+' 秒 · '+film.fps+' fps']]);
       details('quality',[['来源',data.origin+' · 与成图同版 · 未采用'],['解码',film.frames+' 帧 · 已完整解码'],
         ['独立复渲','第 '+film.rechecked.join('、')+' 帧'],['文件摘要',film.sha256]]);
@@ -265,6 +289,7 @@ async function start() {
     if(film) {
       clip.pause();
       clip.hidden=true;
+      $('chapters').hidden=true;
       toggle.textContent=current.id===film.view?'观看对应漫游':'查看漫游短片';
       link.textContent='下载图像';
     }

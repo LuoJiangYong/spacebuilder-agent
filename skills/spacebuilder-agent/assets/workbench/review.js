@@ -1179,6 +1179,12 @@ compare = comparison(data, openComparison, catalog => {
       const photos=button('合版效果图',()=>targets.length===1 ? location.assign(targets[0]+'/') : versions.open());
       photos.id='visual';
       $('versions').after(photos);
+      if (catalog.tours?.length) {
+        const tours=catalog.tours;
+        const tour=button('跨空间漫游',()=>tours.length===1 ? location.assign(tours[0]+'/tour/') : versions.open());
+        tour.id='tour';
+        photos.after(tour);
+      }
       $('stills').textContent='原静帧图库';
       $('walkthrough').textContent='原漫游短片';
     }

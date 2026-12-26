@@ -21,7 +21,7 @@ class Resume(Comparison):
         self.snapshot = Path(snapshot)
         plan = self.plan = read_json(self.index)
         sections = ['comparison', 'feedback', 'stills', 'walkthrough']
-        core = set(plan) - {'captures'}
+        core = set(plan) - {'captures', 'merge_index'}
         require(plan['version'] == 1 and plan['review'] == review.snapshot['snapshot_sha256']
                 and core == {'version', 'review', *sections[:len(core)-2]} and 'comparison' in plan,
                 '请依次指定同一工程的比较、单件、静帧与漫游')
@@ -47,7 +47,7 @@ class Resume(Comparison):
         require(isinstance(extra, list) and len({c['run'] for c in extra}) == len(extra)
                 and all(re.fullmatch('[a-f0-9]{64}', c['run']) and local(review.root, c['ref'])
                         for c in extra), '请分别指定独立拍摄记录')
-        self.captures = {}
+        self.captures, self.tours = {}, {}
         if media:
             self.load_media()
 
@@ -58,8 +58,21 @@ class Resume(Comparison):
                 and all(local(self.review.root, self.plan[k]['ref']) == p for k, p in self.refs.items()),
                 '接续目录、底版或比较记录变化')
 
+    def merge_source(self):
+        """An added gallery must not rebind a saved composition to a different history."""
+        pin = self.plan.get('merge_index')
+        if pin is None:
+            return self
+        source = Resume(self.review, self.snapshot, local(self.review.root, pin['ref']), media=False)
+        old = {k:v for k,v in source.plan.items() if k != 'captures'}
+        new = {k:v for k,v in self.plan.items() if k not in ('captures','merge_index')}
+        require(pin['sha256'] == source.signature and old == new
+                and all(c in self.plan.get('captures', []) for c in source.plan.get('captures', [])),
+                '展示目录仅可在原合版接续目录上增补同源图影')
+        return source
+
     def load_media(self):
-        captures = {}
+        captures, tours = {}, {}
         for spec in self.plan.get('captures', []):
             try:
                 gallery = Gallery(local(self.review.root, spec['ref']), self.review, self.snapshot, None, None)
@@ -70,13 +83,26 @@ class Resume(Comparison):
                 route = 'capture-'+spec['run']
                 old = self.captures.get(route)
                 # Keep the verifier's file stamps across visits, never across changed receipts.
-                if (old and old.run.folder == gallery.run.folder and old.manifest == gallery.manifest
+                if (old and old.run.folder == gallery.run.folder
+                        and {k:v for k,v in old.manifest.items() if k != 'tour'} == gallery.manifest
                         and old.run.definition == doc and old.images == gallery.images):
                     gallery = old
+                gallery.manifest.pop('tour', None)
                 captures[route] = gallery
+                if 'tour' in spec:
+                    pin = spec['tour']
+                    film = ProjectMovie(local(self.review.root, pin['ref']), gallery)
+                    require('chapters' in film.manifest and film.run.definition['run_sha256'] == pin['run'],
+                            '跨空间漫游记录不符')
+                    tours[route] = film
             except INVALID:
+                if 'capture-'+spec['run'] in captures:
+                    broken = captures['capture-'+spec['run']].manifest
+                    broken.pop('tour', None)
+                    broken.pop('walkthrough', None)
                 continue
-        self.captures = captures
+        self.captures, self.tours = captures, tours
+        self.catalog['tours'] = list(tours)
         self.catalog['visual'] = [route for route, item in captures.items()
                                   if item.manifest['selected']['kind'] == 'merge']
         gallery = movie = None
@@ -267,6 +293,16 @@ class Resume(Comparison):
                     state = g.state()
                     info.update(state=state, origin=g.manifest['origin'], selection=g.manifest['selected'],
                                 views=self.view_records(g, state))
+                if 'tour' in spec:
+                    info['tour'] = dict(state='checking' if result['state']=='checking' else 'blocked')
+                    if result['state'] == 'current' and route in self.tours:
+                        film = self.tours[route]
+                        try:
+                            if all(self.matches(local(film.run.folder, item['ref']), item['sha256'], True)
+                                   for item in film.assets.values()):
+                                info['tour'].update(state=film.state(), views=film.manifest['views'])
+                        except INVALID:
+                            pass
                 result['captures'].append(info)
             return result
 
@@ -276,4 +312,6 @@ class Resume(Comparison):
         items += report.get('stills', {}).get('views', [])
         for capture in report.get('captures', []):
             items.extend([capture, *capture.get('views', [])])
+            if 'tour' in capture:
+                items.append(capture['tour'])
         return report['state'] == 'current' and all(i['state'] == 'current' for i in items)

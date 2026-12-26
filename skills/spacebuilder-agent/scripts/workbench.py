@@ -355,7 +355,10 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
     merge = None
     if merge_store is not None:
         from project_merge import Merge
-        merge = Merge(comparison, merge_store, blender)
+        merge = Merge(comparison.merge_source(), merge_store, blender)
+        comparison.catalog['merge'] = True
+        if 'merge_index' in comparison.plan:
+            quality = merge.quality
     opening = None
     if opening_store is not None:
         from project_opening import Opening
@@ -556,6 +559,10 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
 
         def do_HEAD(self):
             movie_view = comparison.movie if resume is not None else movie
+            if resume is not None and self.allowed():
+                for route, tour in comparison.tours.items():
+                    if self.path == '/' + token + '/' + route + '/tour/walkthrough.mp4':
+                        return tour.get('walkthrough.mp4', self)
             if movie_view and self.path == '/' + token + '/walkthrough/walkthrough.mp4' and self.allowed():
                 return movie_view.get('walkthrough.mp4', self)
             path = urlsplit(self.path).path
@@ -588,6 +595,9 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
                 if resume is not None and self.path.startswith(prefix+'capture-'):
                     route, sep, name = self.path[len(prefix):].partition('/')
                     extra = comparison.captures.get(route)
+                    if extra and name.startswith('tour/'):
+                        film = comparison.tours.get(route)
+                        return film.get(name[5:], self) if film else self.respond(404)
                     return extra.get(name, self.respond) if extra and sep else self.respond(404)
                 if resume is not None and self.path == prefix+'status':
                     with review.lock:

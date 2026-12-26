@@ -76,7 +76,8 @@ def shoot(request, report, scene, meshes, points):
     configure(scene, recipe)
     scene.render.threads = 10
     scene.render.use_simplify = True
-    scene.cycles.texture_limit_render = '2048'
+    tour = request['config'].get('tour')
+    scene.cycles.texture_limit_render = '1024' if tour else '2048'
     scene.cycles.use_camera_cull = scene.cycles.use_distance_cull = False
     scene.render.use_stamp = False
     camera, lights = rig(scene, recipe)
@@ -95,14 +96,34 @@ def shoot(request, report, scene, meshes, points):
     frames = request['frames']
     sample = request['action'] == 'sample'
     area = dict(subjects=plan['subjects'], margin=.04)
+    keep = set(plan['subjects'])
+    if tour:
+        keep.update(tour['subjects'])
+        start, end = plan['tour']['turn']
     for n in range(1, plan['frames']+1):
         aim_frame(n)
         graph = bpy.context.evaluated_depsgraph_get()
         matrix = camera.calc_matrix_camera(graph, x=recipe['width'], y=recipe['height']) @ camera.matrix_world.inverted()
-        omit = set(offscreen(scene, graph, matrix, {meshes[k] for k in area['subjects']}))
+        omit = set(offscreen(scene, graph, matrix, {meshes[k] for k in keep}))
         excluded = omit if excluded is None else excluded & omit
         if sample or n in frames:
-            projections[n] = framing(area, matrix, points)
+            if tour and start <= n <= end:
+                # A pan may crop either group. Require actual vertices on screen, not
+                # just the space between two off-screen bounding box corners.
+                from blender_project_stills import project
+                on_screen = []
+                for key in sorted(keep):
+                    clip = project(matrix, points[key])
+                    depth = clip[:, 3]
+                    hit = ((depth > .02) & (depth < 200) & (np.abs(clip[:,0]) < depth)
+                           & (np.abs(clip[:,1]) < depth))
+                    if np.count_nonzero(hit) >= .01 * len(hit):
+                        on_screen.append(key)
+                projections[n] = dict(status='passed' if on_screen else 'cropped',
+                                      transition=True, in_frame=on_screen)
+            else:
+                selected = dict(area, subjects=tour['subjects']) if tour and n > end else area
+                projections[n] = framing(selected, matrix, points)
     cropped = [k for k, v in projections.items() if v['status'] != 'passed']
     report.update(excluded=sorted(o.name for o in excluded), projections=projections,
                   framing_audit=dict(checked=len(projections), cropped_frames=cropped, margin=area['margin']))
@@ -115,7 +136,7 @@ def shoot(request, report, scene, meshes, points):
             for n in frames:
                 aim_frame(n)
                 hits[n] = visibility(scene, layer, mask, output/f'objects-{n:04d}.png',
-                                     {k: [meshes[k]] for k in area['subjects']})
+                                     {k: [meshes[k]] for k in projections[n]['subjects']})
             report['visibility'] = hits
         scene.render.use_persistent_data = True
         for n in frames:

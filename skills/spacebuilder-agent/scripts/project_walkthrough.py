@@ -25,8 +25,17 @@ def anchor(stills, view, plan):
             '请沿用所选静帧房间和主体')
     for key in ('seed', 'lights', 'world_strength'):
         require(plan['recipe'][key] == stills.plan['recipe'][key], '光照或种子与所选静帧不符')
-    return dict(view=view, run=stills.definition['run_sha256'], frame=final['settings']['frame'],
-                receipts=[p['receipt_sha256'] for p in (sample, final, repeat)])
+    result = dict(view=view, run=stills.definition['run_sha256'], frame=final['settings']['frame'],
+                  receipts=[p['receipt_sha256'] for p in (sample, final, repeat)])
+    if 'tour' in plan:
+        from project_tour import bind_views, passage
+        from project_review import load_review
+        info = bind_views(stills, view, plan)
+        data = load_review(Path(stills.definition['paths']['snapshot']))['data']
+        info['passage'] = passage(plan, data, plan['subjects']+info['subjects'])
+        info['labels'] = [stills.known[k]['label'] for k in info['views']]
+        result['tour'] = info
+    return result
 
 
 def check_floor(plan, layout):
@@ -74,6 +83,12 @@ def active(run, blender):
     require(check_floor(run.plan, stills.preview.data['layout']) == doc['bounds'], '楼板依据变化')
     require(sealed(run.folder/'walkthrough-run.json', 'run_sha256') == doc, '核对期间漫游任务变化')
     state['config']['frame'] = doc['anchor']['frame']
+    if 'tour' in run.plan:
+        from project_tour import passage
+        info = doc['anchor']['tour']
+        require(passage(run.plan, stills.preview.data, run.plan['subjects']+info['subjects']) == info['passage'],
+                '当前合版的开口或空间依据已变化')
+        state['config']['tour'] = info
     return state, path
 
 
@@ -86,6 +101,10 @@ def check_capture(run, result, state, reference):
     require(len(route['segments']) == len(run.plan['stops'])-1 and route['clearance_m'] == run.plan['clearance_m']
             and all(s['status'] == 'passed' and s['clearance_m'] >= route['clearance_m']
                     for s in route['segments']), '漫游有未通过的路线段')
+    tour = run.definition['anchor'].get('tour')
+    if tour:
+        from project_tour import check_native
+        check_native(run.plan, tour, result)
     if reference:
         require(result['excluded'] == reference['excluded'], '整段渲染范围有变化')
         for row in result['frames']:
@@ -96,8 +115,10 @@ def check_capture(run, result, state, reference):
         if not result['framing_audit']['cropped_frames']:
             for n in run.samples:
                 mask = result['visibility'][str(n)]
-                require(mask['pixels'] > 0 and all(mask['hits'].get(k, 0) >= .001*mask['pixels']
-                        for k in run.plan['subjects']), '样张中主体被遮挡或过小')
+                keys = tour['subjects'] if tour and n == run.samples[-1] else run.plan['subjects']
+                visible = [mask['hits'].get(k, 0) >= .001*mask['pixels'] for k in keys]
+                require(mask['pixels'] > 0 and (any(visible) if tour and n == 1 else all(visible)),
+                        '样张中主体被遮挡或过小')
 
 
 UI = {'index.html': 'walkthrough.html', 'style.css': 'style.css',
@@ -143,16 +164,28 @@ def movie(run, *, receiver=False):
     token = digest([run.definition['run_sha256'], rendered['receipt_sha256'], proof['receipt_sha256']])[:16]
     closest = min(route['segments'], key=lambda row: row['clearance_m'])
     contacts = {row['instance_id'] for row in native['contacts'] if row['status'] == 'passed'}
-    require(contacts.issuperset(spec['subjects']), '镜头主体缺少落地依据')
+    subjects = set(spec['subjects'])
+    require(contacts.issuperset(subjects), '镜头主体缺少落地依据')
     public = dict(kind='walkthrough', presentation='receiver' if receiver else 'project',
                   version=token, test=run.definition['binding']['test'], adoption='pending', label='空间漫游', samples=samples,
                   media=dict(media, ref='walkthrough.mp4'), blender=native['blender'],
                   clearance=closest['clearance_m'], minimum=route['clearance_m'],
                   lower_bound=closest['lower_bound'], rechecked_frames=run.samples)
+    if 'tour' in spec:
+        from project_tour import chapters, check_native
+        tour = run.definition['anchor']['tour']
+        subjects.update(tour['subjects'])
+        check_native(spec, tour, native)
+        require(contacts.issuperset(tour['subjects']) and
+                all(row['framing'] == native['projections'][str(i)]
+                    for i,row in enumerate(rendered['frames'],1)), '导览机位投影或主体接触记录不完整')
+        public.update(chapters=chapters(run.definition), label='跨空间漫游')
+        if not receiver:
+            public.update(views=tour['views'], passage=tour['passage'], turn=spec['tour']['turn'])
     if not receiver:
         public.update(label=spec['label'], view=run.definition['anchor']['view'],
                       source=run.definition['source']['revision'], stops=spec['stops'],
-                      nearest=closest['object'], contacts=len(spec['subjects']),
+                      nearest=closest['object'], contacts=len(subjects),
                       excluded=len(native['excluded']), failed=len(run.failures()),
                       reused=len(rendered['reused_chunks']))
     return public, assets
@@ -164,7 +197,8 @@ def package(run, output):
     document, assets = movie(run, receiver=True)
     label = run.stills.known[run.definition['anchor']['view']]['label']
     require(re.fullmatch(r'[\u3400-\u9fffA-Za-z0-9 ·（）—-]{1,60}', label), '请核对静帧展示名称')
-    document['label'] = label
+    if 'chapters' not in document:
+        document['label'] = label
     files = {name: (ASSETS/'delivery'/ref).read_bytes() for name, ref in UI.items()}
     files['manifest.json'] = encoded(document)
     for name, item in assets.items():
@@ -195,7 +229,10 @@ class ProjectMovie:
                 and doc['binding'] == gallery.run.definition['binding']
                 and doc['anchor']['run'] == gallery.run.definition['run_sha256'], '漫游与指定图库来源不同')
         self.manifest, self.assets = movie(self.run)
-        gallery.manifest['walkthrough'] = doc['anchor']['view']
+        if 'chapters' in self.manifest:
+            gallery.manifest['tour'] = self.manifest['views']
+        else:
+            gallery.manifest['walkthrough'] = doc['anchor']['view']
 
     def state(self):
         doc = self.run.definition

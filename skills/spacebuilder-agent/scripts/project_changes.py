@@ -61,7 +61,15 @@ class VerifiedFiles:
         def stamp():
             stat = path.stat()
             return stat.st_size, stat.st_mtime_ns, stat.st_ino, expected
-        before = stamp()
+        try:
+            before = stamp()
+        except FileNotFoundError:
+            if path.suffix != '.blend' or not hasattr(self, 'review'):
+                raise
+            from project_archive import replay
+            matched = replay(self.review.root, path, expected, cache=self.verified if cached else None)
+            require(not path.exists(), '核对归档期间原生文件已恢复，请重新读取')
+            return matched
         if cached and self.verified.get(path) == before:
             return True
         if file_hash(path) != expected or stamp() != before:
