@@ -2,6 +2,15 @@
 #versions:not([hidden]) ~ #compare { color:var(--accent);background:var(--tint) }
 header:has(#versions:not([hidden])) { overflow-x:auto }
 dialog.versions { width:min(960px,94vw) }
+.handoff { line-height:1.65;overflow-wrap:anywhere }
+.handoff .vBase { font-weight:600;margin-bottom:6px }
+.hStep { display:grid;grid-template-columns:116px 1fr auto;align-items:center;gap:12px;padding:17px 6px;border-bottom:1px solid var(--line) }
+.hStep h3,.hStep p,.hNotes h3,.hNotes p { margin:0 }
+.hStep button,.hLinks a { color:var(--accent);font-weight:600 }
+.hLinks { display:flex;flex-wrap:wrap;gap:12px }
+.hNotes { margin-top:16px;padding:12px 16px;background:var(--pale);border-left:3px solid var(--soft) }
+.hFoot { color:var(--soft);margin-top:12px }
+@media(max-width:680px) { .hStep { grid-template-columns:minmax(0,1fr);gap:6px;justify-items:start } }
 .versions form { z-index:2 }
 .vPanel { display:grid;gap:16px;line-height:1.65 }
 .vBase,.vLine { display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap }

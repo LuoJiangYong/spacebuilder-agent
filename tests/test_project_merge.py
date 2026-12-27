@@ -27,6 +27,7 @@ class MergeTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         m = self.m = Merge.__new__(Merge)
+        m.blender = Mock()  # Writable session with a simulated builder.
         m.folder = Path(temp.name)
         m.config = dict(mode='rehearsal',manual=None)
         m.base, m.original, m.verified = '0'*64,'1'*64,{}

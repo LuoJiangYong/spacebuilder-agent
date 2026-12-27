@@ -16,6 +16,65 @@ export function versionBrowser({catalog,modal,show,node,button,compare,select,by
     a.href=href;
     return a;
   }
+  if(catalog.handoff) {
+    const check=button('交接核对',inspect);
+    check.id='handoff';
+    entry.before(check);
+  }
+  async function inspect() {
+    const sheet=node('section','','handoff'), lead=node('div','','vBase');
+    const result=node('div','正在核对原件、归档与接收包。首次读取可能需要几分钟。');
+    result.setAttribute('role','status');
+    lead.append(result);
+    sheet.append(lead);
+    show('只读交接核对',sheet);
+    modal.className='versions';
+    function row(name,detail,more) {
+      const line=node('section','','hStep');
+      line.append(node('h3',name),node('p',detail));
+      if(more)line.append(more);
+      sheet.append(line);
+    }
+    try {
+      const response=await fetch('handoff',{cache:'no-store'});
+      const report=await response.json();
+      if(!sheet.isConnected)return;
+      if(!response.ok || !report.facts)throw Error();
+      const {intake,quality,versions,merge,delivery}=report.facts;
+      const closed=report.state==='current';
+      sheet.dataset.state=report.state;
+      result.textContent=closed?'交接清单与当前文件一致':'请复核'+report.stage+' · '+report.error;
+      if(!closed)result.className='warn';
+      if(intake) {
+        const scale={assumed:'尺度暂估',known:'尺度有依据'}[intake.scale]||'尺度未知';
+        row('资料建档',intake.project+' · '+intake.count+' 份关联档案 · '+scale+' · 现场待核');
+      }
+      if(quality)row('整屋和质量',quality.batches+' 批 · '+quality.rooms+' 个空间 · '+quality.instances+
+        ' 个实例 · '+quality.files+' 份来源。跟进 '+quality.events+' 次，'+quality.findings+
+        ' 个问题中 '+quality.verified+' 个复测通过。',button('查看质量',()=>document.getElementById('quality').click()));
+      if(versions)row('版本与成果',versions.cases+' 组对照 · '+versions.galleries+' 组独立选拍'+
+        (versions.original_movie?' · 含历史短片':''),button('查看版本',()=>open()));
+      if(merge)row('演进副本',merge.selection.revision+' · '+merge.changes+' 件调整'+
+        (merge.manual?' · 含手工修改':'')+(merge.adoption==='adopted'?' · 已登记采用':' · 采用待确认'));
+      if(delivery && closed) {
+        const route='capture-'+delivery.capture+'/';
+        const links=node('div','','hLinks');
+        links.append(link('查看成图',route),link('播放漫游',route+'tour/'));
+        row('接收文件',delivery.views+' 张成图 · '+delivery.frames+' 帧短片 · 已核对图影组合与独立短片包',links);
+      }
+      if(intake?.missing?.length) {
+        const notes=node('section','','hNotes');
+        notes.append(node('h3','仍需确认'));
+        for(const note of intake.missing)notes.append(node('p',note));
+        sheet.append(notes);
+      }
+      sheet.append(node('p','这里核对来源、版本与文件。制作决定和现场条件请分别确认。','hFoot'));
+    } catch {
+      result.textContent='无法读取交接清单。请检查本机服务、清单与目录，再重试。';
+      sheet.dataset.state='blocked';
+    }
+    lead.append(button('重新核对',inspect));
+  }
   function exportChoice(choice,text) {
     const save=button(text,()=>{
       const url=URL.createObjectURL(new Blob([JSON.stringify(choice,null,2)+'\n'],{type:'application/json'}));
@@ -177,7 +236,10 @@ export function versionBrowser({catalog,modal,show,node,button,compare,select,by
       if(ticket!==request || !panel.isConnected) return;
       if(!response.ok || report.signature!==catalog.signature) throw Error();
       render(report);
-      waiting=report.state==='checking';
+      const pending=item=>item?.state==='checking';
+      waiting=pending(report) || report.cases.some(pending) || pending(report.stills) ||
+        pending(report.walkthrough) || report.stills?.views?.some(pending) ||
+        report.captures.some(group=>pending(group) || pending(group.tour) || group.views?.some(pending));
       if(waiting) panel.prepend(status);
     } catch {
       if(ticket===request) panel.replaceChildren(node('p','版本目录不可用，原选择已保留。'),button('重试',()=>open(id)));

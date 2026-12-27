@@ -16,7 +16,8 @@ LABELS = {'furniture': '试摆', 'repair': '修复', 'opening': '开口试改'}
 
 
 class Resume(Comparison):
-    def __init__(self, review, snapshot, index, *, media=True):
+    def __init__(self, review, snapshot, index, *, media=True, portable=False):
+        self.portable = portable
         self.index = Path(index)
         self.snapshot = Path(snapshot)
         plan = self.plan = read_json(self.index)
@@ -27,6 +28,8 @@ class Resume(Comparison):
                 '请依次指定同一工程的比较、单件、静帧与漫游')
         self.refs = {key: local(review.root, plan[key]['ref']) for key in sections if key in plan}
         super().__init__(review, self.refs['comparison'])
+        if portable:
+            self.verified = getattr(review, 'handoff_checks', {})
         require(self.signature == plan['comparison']['sha256'], '比较记录与工程目录不符')
         self.signature = self.catalog['signature'] = digest(plan)
         self.catalog['resume'] = True
@@ -75,7 +78,8 @@ class Resume(Comparison):
         captures, tours = {}, {}
         for spec in self.plan.get('captures', []):
             try:
-                gallery = Gallery(local(self.review.root, spec['ref']), self.review, self.snapshot, None, None)
+                gallery = Gallery(local(self.review.root, spec['ref']), self.review, self.snapshot, None, None,
+                                  portable=self.portable)
                 doc = gallery.run.definition
                 require(doc['still_run_version'] == 'project-2' and doc['run_sha256'] == spec['run']
                         and doc['binding']['base'] == self.base, '独立拍摄记录不符')
@@ -108,7 +112,8 @@ class Resume(Comparison):
         gallery = movie = None
         if 'stills' in self.refs:
             try:
-                g = Gallery(self.refs['stills'], self.review, self.snapshot, self.refs['feedback'], None)
+                g = Gallery(self.refs['stills'], self.review, self.snapshot, self.refs['feedback'], None,
+                            portable=self.portable)
                 doc, f = g.run.definition, self.feedback
                 link = doc['binding']
                 require(doc['run_sha256'] == self.plan['stills']['run'] and link['base'] == self.base
@@ -307,11 +312,24 @@ class Resume(Comparison):
             return result
 
     @staticmethod
-    def complete(report):
+    def states(report):
         items = report['cases'] + [report[k] for k in ('stills', 'walkthrough') if k in report]
         items += report.get('stills', {}).get('views', [])
         for capture in report.get('captures', []):
             items.extend([capture, *capture.get('views', [])])
             if 'tour' in capture:
                 items.append(capture['tour'])
-        return report['state'] == 'current' and all(i['state'] == 'current' for i in items)
+        return [report['state'], *(i['state'] for i in items)]
+
+    @staticmethod
+    def complete(report):
+        return all(value == 'current' for value in Resume.states(report))
+
+    def settled(self):
+        """A concurrent stamp refresh can start between the base and the final gallery."""
+        for _ in range(3):
+            self.review.wait_ready(600)
+            report = self.report()
+            if 'checking' not in self.states(report):
+                break
+        return report

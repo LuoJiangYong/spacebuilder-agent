@@ -58,6 +58,8 @@ python scripts/validate_contracts.py assets/examples/space-plan.json --task asse
 
 ## 本机版本与历史任务
 
+整套工程移位后，若有[只读交接清单](workbench-readonly.md#完整接续与目录迁移)，从当前候选的 `scripts/project_handoff.py` 核验。旧安装缺少此脚本时使用项目指明的隔离候选，保留原安装。仅接收图影的用户直接打开对应接收目录，无须搬迁整个工程。
+
 项目入口指定隔离候选和接续目录时，以对应候选的脚本与[工程版本与成果](workbench-readonly.md#工程版本与成果)为准。检查 `workbench.py check --help` 是否包含 `--resume`。旧安装只支持原入口时保留它，明确说明本次脚本位置。
 
 先确认本次打开的是哪个工程。普通请求如“继续这个住宅的空间建模，检查整屋工作台资料有没有变化”。点名可用“使用 $spacebuilder-agent，回看这个工程已交付的漫游和对应静帧”。只有用户指定的项目或可以唯一确定的入口才能作为依据。

@@ -1,5 +1,5 @@
 """Read archived project stills by image digest. Never expose a native folder."""
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 import re
 from threading import Lock
 
@@ -79,11 +79,17 @@ def pair_movie(run, walk, choices):
 
 def attach_movie(run, document, files, folder, choices, executable):
     from render_walkthrough import Walkthrough
-    from project_walkthrough import movie
     walk = Walkthrough(folder)
     index = pair_movie(run, walk, choices)
     walk.stills = run
     walk.active(executable)
+    include_clip(run, document, files, walk, choices, index)
+    return walk
+
+
+def include_clip(run, document, files, walk, choices, index):
+    """Build the receiver mapping after either production or read-only lineage checks."""
+    from project_walkthrough import movie
     proof, assets = movie(walk, receiver=True)
     member = assets['walkthrough.mp4']
     path = local(walk.folder, member['ref'])
@@ -99,7 +105,13 @@ def attach_movie(run, document, files, folder, choices, executable):
         media['chapters'] = [proof['chapters'][0]] + [
             dict(chapter, view=key) for chapter,key in zip(proof['chapters'][1:],ids)]
     document.update(label='空间图集与漫游', clip=media, version=digest([document['version'], proof['version'], media])[:16])
-    return walk
+
+
+def finish_files(document, files, video):
+    files['manifest.json'] = encoded(document)
+    for name, asset in UI.items():
+        files[name] = (ASSETS/'delivery'/asset).read_bytes()
+    with_launcher(files, images=not video, movie=video)
 
 
 def package(run, output, *, choices=None, walkthrough=None):
@@ -116,10 +128,7 @@ def package(run, output, *, choices=None, walkthrough=None):
     if walkthrough is not None:
         walk = attach_movie(run, document, files, walkthrough,
                             choices if choices is not None else run.receipt('final')['selected'], executable)
-    files['manifest.json'] = encoded(document)
-    for name, asset in UI.items():
-        files[name] = (ASSETS/'delivery'/asset).read_bytes()
-    with_launcher(files, images=walk is None, movie=walk is not None)
+    finish_files(document, files, walk is not None)
     with staged(output) as folder:
         for name, content in files.items():
             (folder/name).write_bytes(content)
@@ -180,18 +189,37 @@ def catalogue(run, data):
     return doc, resources
 
 
+def relocated(root, original, recorded):
+    """Interpret the sealed absolute name lexically. Never probe the old machine."""
+    require(isinstance(original, str) and isinstance(recorded, str), '缺少原工程定位')
+    kind = PureWindowsPath if PureWindowsPath(original).drive else PurePosixPath
+    base, item = kind(original), kind(recorded)
+    require(base.is_absolute() and item.is_absolute() and '..' not in base.parts + item.parts
+            and item.is_relative_to(base), '原任务引用越出共同根目录')
+    return local(root, item.relative_to(base).as_posix())
+
+
+def reading_paths(paths, root):
+    # Production still uses the exact sealed paths and runtime. A reader never executes them.
+    lookup = {k: relocated(root, paths['root'], paths[k]) for k in ('store','snapshot','merge','index')
+              if paths.get(k) is not None}
+    return dict(lookup, root=root, blender=None, index=lookup.get('index'))
+
+
 class Gallery:
-    def __init__(self, folder, review, snapshot, store, blender):
+    def __init__(self, folder, review, snapshot, store, blender, *, portable=False):
         self.run = Stills(folder)
         self.review = review
         self.store, self.blender = store, blender
         self.lock = Lock()
         self.preview = None
         doc = self.run.definition
+        self.portable = portable
+        self.paths = paths = reading_paths(doc['paths'], review.root) if portable else doc['paths']
         require(self.run.project and doc['binding']['review'] == review.snapshot['snapshot_sha256']
-                and review.root == Path(doc['paths']['root']) and Path(snapshot).resolve() == Path(doc['paths']['snapshot'])
+                and review.root == Path(paths['root']) and Path(snapshot).resolve() == Path(paths['snapshot'])
                 and (store is None if doc['still_run_version'] == 'project-2' else
-                     store is not None and Path(store).resolve() == Path(doc['paths']['store'])),
+                     store is not None and Path(store).resolve() == Path(paths['store'])),
                 '静帧与所选整屋来源不符')
         self.manifest, self.images = catalogue(self.run, review.snapshot['data'])
 
@@ -199,18 +227,25 @@ class Gallery:
         with self.lock:
             doc = self.run.definition
             if self.review.pending:
-                return 'checking'
+                if not self.portable:
+                    return 'checking'
+                # The workbench polls file stamps during long read-only checks.
+                self.review.wait_ready(600)
+                if self.review.pending:
+                    return 'checking'
+            if self.portable and self.review.failed:
+                return 'history'
             try:
                 require(sealed(self.run.folder/'render-run.json', 'run_sha256') == doc, '拍摄来源记录变化')
                 if doc['still_run_version'] == 'project-2':
                     from project_capture import active_selection
-                    active_selection(self.run, None, review=self.review)
+                    active_selection(self.run, None, review=self.review, reading=self.paths)
                     if 'review' in self.manifest:
                         require(review_state(self.run) == self.manifest['review'], '制作审稿变化，请重开')
                     return 'current'
                 if self.preview is None:
                     self.preview = ObjectPreview(self.review, self.store, self.blender, readonly=True)
-                current = load_review(Path(doc['paths']['snapshot']))
+                current = load_review(Path(self.paths['snapshot']))
                 require(current['snapshot_sha256'] == doc['binding']['review'], '整屋记录变化')
                 binding, source, _, _ = bind(self.preview, doc['source']['revision'], self.run.plan, cached=True)
                 if binding == doc['binding'] and source == doc['source']:

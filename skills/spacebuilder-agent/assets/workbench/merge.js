@@ -77,7 +77,7 @@ export function mergeBrowser({place,modal,node,button,title,data,exportChoice}) 
     });
     function card(id,summary,detail,onchange) {
       const wrap = node(current?'div':'label','','mChoice'), words=node('div');
-      if(!current) {
+      if(!current && !state.readonly) {
         const input=node('input');
         input.type='checkbox';
         input.onchange=()=>{onchange(input.checked);reset();};
@@ -99,8 +99,8 @@ export function mergeBrowser({place,modal,node,button,title,data,exportChoice}) 
     if(manual && (!current || current.manual)) card(manual.id,'保留手改 · '+title(manual.id),
       manual.sha.slice(0,12)+'\nX '+manual.x+' / Y '+manual.y+' mm',enabled=>{keep=enabled;});
     if(!current) {
-      controls.append(check,save);
-      reset();
+      if(state.readonly) info('只读交接 · 未找到当前合版。');
+      else { controls.append(check,save); reset(); }
     } else {
       const revision=current.revision;
       const action=adopted?'withdraw':'adopt';
@@ -110,9 +110,10 @@ export function mergeBrowser({place,modal,node,button,title,data,exportChoice}) 
         if(window.prompt('仅登记此副本的决定，独立版保持原样。请输入下方文字\n'+confirm)===confirm)
           command(action,{revision,confirm});
       });
-      controls.append(button('查看合版场景',()=>inspect(current),'primary'),decide);
+      controls.append(button('查看合版场景',()=>inspect(current),'primary'));
+      if(!state.readonly) controls.append(decide);
       if(state.selection && !state.busy) controls.append(exportChoice(state.selection,'导出合版拍摄选择'));
-      if(!adopted) controls.append(button('回到底版',()=>{
+      if(!adopted && !state.readonly) controls.append(button('回到底版',()=>{
         if(window.confirm('保留全部文件和历史，回到合版前的底版？')) command('undo',{revision});
       }));
       info('原生副本已重开 · '+current.model.slice(0,12)+' · '+(adopted?prefix+'已采用':'尚未采用'));

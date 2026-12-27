@@ -198,6 +198,7 @@
     "scripts/project_walkthrough.py",
     "scripts/project_review.py",
     "scripts/project_intake.py",
+    "scripts/project_handoff.py",
     "scripts/project_quality.py",
     "scripts/project_swap.py",
     "scripts/project_merge.py",

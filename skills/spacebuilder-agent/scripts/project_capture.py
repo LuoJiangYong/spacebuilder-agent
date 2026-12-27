@@ -137,18 +137,20 @@ def initialise_selection(args):
     return seal(args.run/'render-run.json', definition, 'run_sha256')
 
 
-def active_selection(run, blender, *, review=None):
+def active_selection(run, blender, *, review=None, reading=None):
     doc = run.definition
-    paths = doc['paths']
+    require(reading is None or (review is not None and blender is None), '迁移定位仅支持只读核对')
+    paths = doc['paths'] if reading is None else reading
     record = run.folder/'render-run.json'
     require(sealed(record, 'run_sha256') == doc, '拍摄任务已变化')
     if blender is not None:
         require(Path(blender).resolve() == Path(paths['blender']) and Path(blender).is_file(), '拍摄环境与选版记录不同')
-    if not hasattr(run, 'preview'):
+    if not hasattr(run, 'preview') or getattr(run, '_reading', None) != reading:
         snapshot = Path(paths['snapshot'])
         source = review or Review(load_review(snapshot), Path(paths['root']))
         run.preview = Capture(source, snapshot, paths['index'], doc['binding']['selection'],
                               merge_store=paths.get('merge'), blender=paths['blender'])
+        run._reading = reading
     binding, source, config, path = run.preview.bind(run.plan, cached=review is not None)
     require(binding == doc['binding'] and source == doc['source'] and sealed(record, 'run_sha256') == doc,
             '拍摄期间选版或机位有变化，请留存历史并另建任务')

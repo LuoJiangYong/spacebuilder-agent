@@ -174,7 +174,8 @@ class ProjectWalk(unittest.TestCase):
 
     def test_source_drift_marks_history_but_mismatched_gallery_refused(self):
         walk = self.receipts()
-        gallery = SimpleNamespace(run=self.photo, manifest={}, state=lambda:'current')
+        gallery = SimpleNamespace(run=self.photo, manifest={}, state=lambda:'current',
+                                  portable=False, paths=dict(snapshot=None))
         player = project.ProjectMovie(walk.folder, gallery)
         self.assertEqual(player.state(), 'current')
         self.assertEqual(player.manifest['contacts'], 1)

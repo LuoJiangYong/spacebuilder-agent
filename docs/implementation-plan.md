@@ -1,7 +1,7 @@
 # spacebuilder agent — 开发实施规划
 
 日期：2026-09-15
-当前接续（2026-12-26）　[11G 跨空间漫游与完整展示体验](stepwise-implementation-plan-2026-10-29.md#28-跨空间漫游与完整展示体验)从 [11F 合版效果图](contracts/project-visual-review.md)和[原生短片](contracts/project-walkthrough-review.md)接续，核实开口、障碍、导览和图影交付。保留 [11A–11H 顺序](stepwise-implementation-plan-2026-10-29.md#18-整屋工作台与后续顺序)，11H 另行批准，第 12 项暂缓。
+当前接续（2026-12-27）　[11H 完整用户工作流与通用性验收](contracts/project-handoff-review.md)覆盖建档、质量、版本、实物交付和迁移重开。交接入口只读，继续编辑沿用 [11G 版本、图影和归档](contracts/project-tour-review.md)。保留 [11A–11H 顺序](stepwise-implementation-plan-2026-10-29.md#18-整屋工作台与后续顺序)，新真实案例另议，第 12 项暂缓。
 依赖：../AGENTS.md、../CONSTITUTION.md、decisions/ADR-001-spatialforge-skill.md。
 
 ## 当前执行顺序：首版工作流优先

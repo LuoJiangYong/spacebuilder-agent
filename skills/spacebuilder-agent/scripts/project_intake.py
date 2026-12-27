@@ -70,11 +70,21 @@ def describe(root, project, sources, *, review=None, previous=None, plan=None, r
 
 
 def verify(record, root):
-    current = describe(root, record['project'], record['sources'],
-                       review=(record['review'] or {}).get('ref'),
-                       previous=(record['previous'] or {}).get('ref'),
-                       plan=record['plan'], registration=record['registration'])
-    require(current == record, '来源或前一档案已变化，请恢复后重核或另建版本')
+    """Check original sources all the way to the earliest linked intake."""
+    seen = set()
+    while True:
+        require(record['digest'] not in seen, '前档引用重复')
+        seen.add(record['digest'])
+        prior = record['previous']
+        current = describe(root, record['project'], record['sources'],
+                           review=(record['review'] or {}).get('ref'),
+                           previous=(prior or {}).get('ref'),
+                           plan=record['plan'], registration=record['registration'])
+        require(current == record, '来源或前一档案已变化，请恢复后重核或另建版本')
+        if not prior:
+            return len(seen)
+        record = read_archive(local(root, prior['ref']))
+        require(record['digest'] == prior['digest'], '核对期间前档发生变化')
 
 
 def create(folder, root, project, sources, **options):

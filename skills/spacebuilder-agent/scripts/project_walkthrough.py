@@ -13,7 +13,7 @@ from walkthrough_path import pose
 from workbench import ASSETS, digest, encoded, local, read_json
 
 
-def anchor(stills, view, plan):
+def anchor(stills, view, plan, *, snapshot=None):
     """Only a selected and twice-rendered scene view can identify this shot."""
     require(stills.project and view in stills.known, '请选择整屋静帧机位')
     sample, final, repeat = (stills.receipt(k) for k in ('sample', 'final', 'repeat'))
@@ -31,7 +31,7 @@ def anchor(stills, view, plan):
         from project_tour import bind_views, passage
         from project_review import load_review
         info = bind_views(stills, view, plan)
-        data = load_review(Path(stills.definition['paths']['snapshot']))['data']
+        data = load_review(Path(snapshot or stills.definition['paths']['snapshot']))['data']
         info['passage'] = passage(plan, data, plan['subjects']+info['subjects'])
         info['labels'] = [stills.known[k]['label'] for k in info['views']]
         result['tour'] = info
@@ -191,11 +191,9 @@ def movie(run, *, receiver=False):
     return public, assets
 
 
-def package(run, output):
-    blender = Path(Stills(run.definition['stills']).definition['paths']['blender'])
-    run.active(blender)
+def receiver_files(run, stills):
     document, assets = movie(run, receiver=True)
-    label = run.stills.known[run.definition['anchor']['view']]['label']
+    label = stills.known[run.definition['anchor']['view']]['label']
     require(re.fullmatch(r'[\u3400-\u9fffA-Za-z0-9 ·（）—-]{1,60}', label), '请核对静帧展示名称')
     if 'chapters' not in document:
         document['label'] = label
@@ -209,6 +207,13 @@ def package(run, output):
                 '漫游交付文件发生变化')
         files[name] = raw
     with_launcher(files, movie=True)
+    return document, files
+
+
+def package(run, output):
+    blender = Path(Stills(run.definition['stills']).definition['paths']['blender'])
+    run.active(blender)
+    document, files = receiver_files(run, run.stills)
     with staged(output) as folder:
         for name, data in files.items():
             (folder/name).write_bytes(data)
@@ -224,7 +229,11 @@ class ProjectMovie:
         self.run = Walkthrough(folder)
         self.gallery = gallery
         doc = self.run.definition
-        require(self.run.project and Path(doc['stills']) == gallery.run.folder
+        photo = Path(doc['stills'])
+        if gallery.portable:
+            from project_gallery import relocated
+            photo = relocated(gallery.review.root, gallery.run.definition['paths']['root'], doc['stills'])
+        require(self.run.project and photo == gallery.run.folder
                 and doc['source'] == gallery.run.definition['source']
                 and doc['binding'] == gallery.run.definition['binding']
                 and doc['anchor']['run'] == gallery.run.definition['run_sha256'], '漫游与指定图库来源不同')
@@ -238,7 +247,8 @@ class ProjectMovie:
         doc = self.run.definition
         try:
             if (sealed(self.run.folder/'walkthrough-run.json', 'run_sha256') != doc
-                    or anchor(self.gallery.run, doc['anchor']['view'], self.run.plan) != doc['anchor']):
+                    or anchor(self.gallery.run, doc['anchor']['view'], self.run.plan,
+                              snapshot=self.gallery.paths['snapshot']) != doc['anchor']):
                 return 'history'
         except (OSError, ValueError, KeyError, TypeError, IndexError):
             return 'history'

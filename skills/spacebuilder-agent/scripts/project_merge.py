@@ -64,18 +64,22 @@ class Merge(ProjectChanges):
         self.config = config = read_json(local(self.directory, 'binding.json'))
         self.base = digest(config)
         self.original = resume.base
-        self.blender = Path(blender).resolve()
+        self.blender = Path(blender).resolve() if blender is not None else None
         require(set(config) == {'version','index','mode','quality','trials','manual'} and config['version'] == 1
                 and config['index'] == resume.signature and config['mode'] in ('rehearsal','project')
                 and isinstance(config['trials'], list) and 1 <= len(config['trials']) <= 8, '合版与工程目录不符')
         self.quality = Quality(self.review, local(self.review.root, config['quality'])) if config['quality'] else None
         self.trials, self.slots, self.verified = {}, {}, {}
+        if self.blender is None:
+            self.verified = getattr(self.review, 'handoff_checks', {})
         for pin in config['trials']:
             folder = local(self.review.root, pin['store'])
             require(set(pin) == {'store','binding','head','revision'} and re.fullmatch('i[a-f0-9]{16}', pin['revision'])
                     and pin['revision'] not in self.trials and digest(read_json(folder/'binding.json')) == pin['binding']
                     and (folder/pin['binding']).is_dir(), '请指定已重开的单件试摆')
             trial = SwapTrials(self.review, folder, self.blender)
+            if self.blender is None:
+                trial.verified = self.verified
             require(trial.original == self.original and trial.base == pin['binding'], '试摆底版不同')
             self.model = trial.model
             self.trials[pin['revision']] = trial
@@ -86,7 +90,10 @@ class Merge(ProjectChanges):
                     and (manual['x'] or manual['y']) and manual['sha'] != self.original
                     and local(self.review.root,manual['file']).suffix.lower() == '.blend', '请指定另存的独立平移副本')
         self.folder = self.directory/self.base
-        self.folder.mkdir(exist_ok=True)
+        if self.blender is None:
+            require(self.folder.is_dir(), '只读合版记录缺失')
+        else:
+            self.folder.mkdir(exist_ok=True)
         require(self.folder.resolve() == self.folder, '合版目录异常')
         resume.catalog['merge'] = True
 
@@ -155,6 +162,7 @@ class Merge(ProjectChanges):
         return dict(row, glb=str(raw), **texture_source(data))
 
     def build(self, rows, manual):
+        require(self.blender is not None, '交接时仅可查看合版')
         require(shutil.disk_usage(self.folder).free > self.model.stat().st_size*1.4, '副本空间不足')
         trials = []
         for row in rows:
@@ -256,6 +264,7 @@ class Merge(ProjectChanges):
         raise ValueError('未知合版资源')
 
     def save(self, command):
+        require(self.blender is not None, '交接时仅可查看合版')
         fields = {'check':{'selected','manual'}, 'apply':{'selected','manual','check'},
                   'adopt':{'revision','confirm'}, 'withdraw':{'revision','confirm'}, 'undo':{'revision'}}
         require(isinstance(command,dict) and command.get('action') in fields

@@ -302,8 +302,15 @@ def build(project_file, root, output):
 def make_server(output, root, port=0, *, route_store=None, edit_store=None, blender=None, production_run=None,
                 wall_store=None, delivery_root=None, library_store=None, furniture_store=None, opening_store=None,
                 comparison=None, preview_store=None, still_run=None, walkthrough_run=None, resume=None, quality_store=None,
-                merge_store=None):
+                merge_store=None, handoff=None):
     root = Path(root).resolve()
+    if handoff is not None:
+        if (any(arg is not None for arg in (route_store,edit_store,blender,production_run,wall_store,
+                delivery_root,library_store,furniture_store,opening_store,comparison,preview_store,still_run,
+                walkthrough_run,resume,quality_store,merge_store)) or not handoff.resume
+                or handoff.root != root or handoff.snapshot != Path(output).resolve()):
+            raise ValueError('交接只读入口不允许叠加其他工程或操作存储')
+        resume = handoff.resume.index
     if merge_store is not None and (not resume or not blender or quality_store is not None):
         raise ValueError('合版需要工程目录、独立存储和后台 Blender')
     if resume is not None and (not (Path(output)/'review.json').exists() or any(x is not None for x in
@@ -319,7 +326,9 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
                 production_run, wall_store, delivery_root)):
             raise ValueError('Unsupported project review mode')
         snapshot = load_review(output)
-        review = Review(snapshot, root)
+        if handoff is not None and snapshot != handoff.review.snapshot:
+            raise ValueError('交接期间整屋记录发生变化')
+        review = handoff.review if handoff is not None else Review(snapshot, root)
     else:
         snapshot = load_snapshot(output)
     quality = None
@@ -351,8 +360,10 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
         comparison = Comparison(review, comparison)
     if resume is not None:
         from project_resume import Resume
-        comparison = Resume(review, output, resume)
+        comparison = handoff.resume if handoff is not None else Resume(review, output, resume)
     merge = None
+    if handoff is not None:
+        quality, merge = handoff.quality, handoff.merge
     if merge_store is not None:
         from project_merge import Merge
         merge = Merge(comparison.merge_source(), merge_store, blender)
@@ -577,17 +588,26 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
                 prefix = '/' + token + '/'
                 if not self.path.startswith(prefix):
                     return self.respond(404)
+                if handoff is not None and self.path == prefix+'handoff':
+                    return self.respond(200, encoded(handoff.inspect()), 'application/json')
                 if self.path == prefix+'quality':
                     try:
-                        return self.respond(200, encoded(quality.report() if quality else None), 'application/json')
+                        result = quality.report() if quality else None
+                        if handoff is not None:
+                            result['readonly'] = True
+                        return self.respond(200, encoded(result), 'application/json')
                     except (ValueError, OSError, KeyError, TypeError, AttributeError, IndexError):
                         return self.respond(409)
                 if resume is not None and self.path == prefix+'versions':
-                    return self.respond(200, encoded(comparison.report()), 'application/json')
+                    versions = comparison.settled() if handoff else comparison.report()
+                    return self.respond(200, encoded(versions), 'application/json')
                 if merge and (self.path == prefix+'merge' or self.path.startswith(prefix+'merge/model/')):
                     try:
                         if self.path == prefix+'merge':
-                            return self.respond(200, encoded(merge.state()), 'application/json')
+                            result = merge.state()
+                            if handoff is not None:
+                                result['readonly'] = True
+                            return self.respond(200, encoded(result), 'application/json')
                         sha = self.path.removeprefix(prefix+'merge/model/')
                         return self.respond(200, merge.media(sha), 'model/gltf-binary')
                     except (ValueError, OSError, KeyError, TypeError, AttributeError, IndexError):
@@ -712,6 +732,8 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
             self.respond(404)
 
         def do_POST(self):
+            if handoff is not None:
+                return self.respond(405)
             if review:
                 editing = {'/'+token+'/quality': quality, '/'+token+'/furniture': furniture, '/'+token+'/opening': opening,
                            '/'+token+'/preview': preview, '/'+token+'/merge': merge}.get(self.path)
@@ -918,8 +940,7 @@ def main():
                 from project_review import Review, load_review
                 review = Review(load_review(args.output), args.project_root.resolve())
                 project = Resume(review, args.output, args.resume)
-                review.wait_ready(600)
-                report = project.report()
+                report = project.settled()
                 script = Path(__file__).resolve()
                 report.update(script=str(script), script_sha256=file_hash(script), differences=len(review.failed))
                 print(encoded(report).decode('utf-8'), end='')

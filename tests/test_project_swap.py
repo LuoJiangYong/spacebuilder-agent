@@ -32,6 +32,7 @@ class TrialTests(unittest.TestCase):
         self.contact = dict(mode='floor', state='touch', hits=5, total=5, sign=-1, axis=2, host='floor')
         self.offer = dict(self.item, key='blue', sha='b'*64, state='reuse', shape='passed')
         f = self.f = SwapTrials.__new__(SwapTrials)
+        f.blender = directory/'simulated-blender'
         f.rows = {'chair2':self.slot}
         f.options = {'chair2':{'original':self.slot,'blue':self.source}}
         f.data = dict(rows=[self.slot,self.source], layout=dict(floor=[[0,0],[10,0],[10,10],[0,10]],walls=[],glass=[]))

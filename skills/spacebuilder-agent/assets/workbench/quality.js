@@ -126,6 +126,10 @@ export async function qualityBrowser({data,modal,show,node,button,names,byID,cal
         if(e.at)event.append(node('small',new Date(e.at).toLocaleString()));
         card.append(event);
       }
+      if(report.readonly) {
+        card.append(node('p','交接只读。请在原工程的质量档案中追加跟进。','qRecord'));
+        return;
+      }
       const note=node('textarea');
       const draft=drafts.get(item.key)||{text:'',source:''};
       note.value=draft.text;

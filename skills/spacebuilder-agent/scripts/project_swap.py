@@ -95,12 +95,14 @@ class SwapTrials(Furniture):
                                        ('reopen.json','reopen'), ('apply.json','applied')]
 
     def __init__(self, review, store, blender):
-        self.review, self.directory, self.blender = review, Path(store).resolve(), Path(blender).resolve()
+        self.review, self.directory = review, Path(store).resolve()
+        self.blender = Path(blender).resolve() if blender is not None else None
         config = read_json(local(self.directory, 'binding.json'))
         snap = review.snapshot
         self.data = data = snap['data']
         require(set(config) == {'version','review','model','instances'} and config['version'] == 2
-                and config['review'] == snap['snapshot_sha256'] and self.blender.is_file(), '试摆绑定不符')
+                and config['review'] == snap['snapshot_sha256']
+                and (self.blender is None or self.blender.is_file()), '试摆绑定不符')
         self.base = digest(config)
         self.model = local(review.root, config['model'])
         self.original = snap['watch'][config['model']]
@@ -153,7 +155,10 @@ class SwapTrials(Furniture):
                 options[asset] = donor
         require(self.inputs <= snap['watch'].keys(), '缺少试摆来源')
         self.folder = self.directory/self.base
-        self.folder.mkdir(exist_ok=True)
+        if self.blender is None:
+            require(self.folder.is_dir(), '只读试摆记录缺失')
+        else:
+            self.folder.mkdir(exist_ok=True)
         require(self.folder.resolve() == self.folder, '试摆目录异常')
         self.verified = {}
 
@@ -166,6 +171,7 @@ class SwapTrials(Furniture):
         return result
 
     def save(self, command, **kwargs):
+        require(self.blender is not None, '交接时仅可查看试摆')
         self.review.scan()
         require(self.review.wait_ready(10), '核对未完成或来源已变化')
         return super().save(command, **kwargs)
@@ -181,6 +187,7 @@ class SwapTrials(Furniture):
         return check_space(self.data, dict(slot, bounds=footprint(slot, source)), {k:values[k] for k in NEUTRAL}, {})
 
     def apply(self, stack, draft):
+        require(self.blender is not None, '交接时仅可查看试摆')
         key, values = draft['id'], draft['values']
         matrix = self.check_draft(key, values, {r['id']:r for r in stack})
         self.verify(stack)
