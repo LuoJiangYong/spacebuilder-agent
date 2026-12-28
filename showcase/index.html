@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; connect-src 'none'">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="app.css">
+  <title>日光客厅 · SpaceBuilder 交互演示</title>
+  <script defer src="scene.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="#work/chair/0/iso" aria-label="SpaceBuilder，回到初始场景">
+      <svg viewBox="0 0 36 36" aria-hidden="true"><path d="M18 2 34 11 18 20 2 11Z M2 16 16 24 16 34 2 26Z M20 24 34 16 34 26 20 34Z"/></svg>SpaceBuilder
+    </a>
+    <nav aria-label="演示章节">
+      <a data-page="work" href="#work">工作台</a>
+      <a data-page="panel" href="#panel">Blender 面板</a>
+      <a data-page="compare" href="#compare">方案对比</a>
+      <a data-page="results" href="#results">成果</a>
+    </nav>
+    <button id="help" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12.4 12 14m0 3v.05"/></svg>演示说明</button>
+  </header>
+  <main>
+    <section id="stage" aria-label="日光客厅展示区">
+      <div id="surface" class="surface">
+        <img src="media/iso-base.webp" alt="原版日光客厅，窗前的陶土橙休闲椅与燕麦白沙发" width="1440" height="1200">
+      </div>
+      <div id="caption"><h1>日光客厅</h1><span id="subtitle">合成场景 · 01</span></div>
+      <button id="expand" aria-label="放大展示区" title="放大展示区" aria-pressed="false" hidden></button>
+      <div id="views" class="bar" role="group" aria-label="选择视角" hidden></div>
+      <div id="failure" hidden><p role="alert">画面未能加载，请重试或切换视角。</p><button id="retry">重试</button></div>
+    </section>
+    <aside id="inspector" aria-label="操作和说明">
+      <h2>日光客厅静态预览</h2>
+      <p>休闲椅、沙发和地毯可以分别试色。交互需要 JavaScript 和同目录中的展示文件。</p>
+      <p><a href="media/room-base.webp">查看原版室内图</a> · <a href="media/iso-chair-1.webp">查看深海青方案</a> · <a href="media/daylight.mp4">观看原版短片</a></p>
+    </aside>
+  </main>
+  <p class="sr" role="status" id="notice"></p>
+  <dialog id="guide" aria-labelledby="about">
+    <form method="dialog"><button aria-label="关闭说明" autofocus>×</button></form>
+    <h2 id="about">体验日光客厅</h2>
+    <p>从同一件家具出发，看看一次修改怎样回到原生场景，再变成可以交付的画面。</p>
+    <ol>
+      <li><b>工作台</b>　点白色标记或缩略图选物，再点色样。每次只改一件，切换物件会回到原配色。</li>
+      <li><b>Blender 面板</b>　逐步看真实侧栏截图和副本重开结果。保留原色时，演示会选用第二种颜色作对照。</li>
+      <li><b>方案对比</b>　左右拖动分隔线，或用方向键查看同机位的前后差异。</li>
+      <li><b>成果</b>　查看选中版本的图集和原版的四秒镜头。</li>
+    </ol>
+    <p>按 Tab 切换控件，Esc 退出放大或说明。地址栏保留当前物件、配色和视角，可通过浏览器返回上一页。</p>
+    <p class="note">合成示例 · Blender 5.3.0 · SpaceBuilder 0.1.0-rc2<br>所有视角均为预先渲染。页面只切换本地画面，不调用 Blender、不保存修改，也不上传文件。尺寸来自模型，现场条件待核。</p>
+  </dialog>
+</body>
+</html>

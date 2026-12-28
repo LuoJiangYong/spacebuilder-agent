@@ -1,30 +1,96 @@
-# spacebuilder agent
+# SpaceBuilder Agent
 
-基于统一空间规划组织核心建模资产：资料分析 → 拆分 → 可选参考图 → 独立生产 → 回收检查 → Blender组装与可编辑交付。
+从一张户型图开始，逐件整理家具、检查摆放，把方案交成还能继续改的 Blender 工程。你可以只换一把椅子的颜色，也可以沿用同一版房间制作效果图和漫游短片。
 
-当前隔离候选 0.1.0-rc2，尚未发布。见[安装、升级与回退](docs/INSTALL.md)、[Skill 入口](skills/spacebuilder-agent/SKILL.md)、[运行说明](skills/spacebuilder-agent/references/runtime.md)和[实施计划](docs/implementation-plan.md)。
+**0.1.0-rc2 · 本地预演**　首图链接预留给 GitHub Pages，线上入口尚未开放。现在可下载源码并直接打开 [showcase/index.html](showcase/index.html)，无需安装 Skill 或 Blender。
 
-F1-A新增[显式平面配准](skills/spacebuilder-agent/references/plan-registration.md)：以原图hash、已识读平面C1和控制点/尺度说明生成统一C1、来源副本、正逆变换及尺寸链报告。未知保持未知，冲突保留问题；不包含OCR/任意DWG解析或三维基底构建。证据见[F1-A验收](docs/contracts/F1-A-review.md)。
+<a href="https://luojiangyong.github.io/spacebuilder-agent/#work/chair/0/iso">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/daylight.webp">
+    <img width="100%" src="docs/media/daylight.gif" alt="进入日光客厅交互演示。选中窗前的休闲椅，换成深海青，拖动分隔线对比原版与试色版，再看室内成图。">
+  </picture>
+</a>
 
-F1-B已贯通同一C1到[有界可编辑空间基底](skills/spacebuilder-agent/references/space-building.md)：冻结框架/输入、实际后台构建和独立求值/参数扰动/重开；完成单房间合成例，见[F1-B验收](docs/contracts/F1-B-review.md)。尚无任意户型自动布墙/封角、真实现场验收或共享编辑协议。
+[进入交互演示](https://luojiangyong.github.io/spacebuilder-agent/#work/chair/0/iso) · [查看静态图](docs/media/daylight.webp) · [安装与回退](docs/INSTALL.md) · [Skill 入口](skills/spacebuilder-agent/SKILL.md)
 
-F1-C首批已实现[只读共享空间上下文](skills/spacebuilder-agent/references/spatial-context.md)：明确每任务房间范围，可选只读核已有原生基底，实际进入两个C2交接段落；未知/问题保留，详见[F1-C只读验收](docs/contracts/F1-C-readonly-review.md)。参数能力/有界编辑、完整几何邻接/净空仍未实现。
+## 动手试一下
 
-工作台与下游预览的设计准备见[DESIGN.md](DESIGN.md)，其中统一苹果美学启发、瑞士式信息组织与有限磨砂层，链接各自页面设计。当前为设计初稿，尚未实现界面或完成视觉验收。
+在「日光客厅」里，把窗前的椅子从陶土橙改成深海青。看看改变了什么，也看看哪些东西应该保持原样。
 
-后续顺序、F0/F1与只读微批次状态见[分步计划](docs/stepwise-implementation-plan-2026-10-29.md)；各功能按实际缺口开展案例检索和小样验证，规划不等于授权。当前按用户要求逐批本地验收，远端CI继续延期后续集中核验，不能记作已通过。
+| 进入演示 | 可以试的操作 |
+| --- | --- |
+| [工作台](https://luojiangyong.github.io/spacebuilder-agent/#work/chair/0/iso) | 点休闲椅的白色标记或缩略图，选深海青，切到俯视看看它与地毯的位置。沙发和地毯也能单独试色。 |
+| [Blender 面板](https://luojiangyong.github.io/spacebuilder-agent/#panel/chair/1/iso/0) | 按「选中面料 → 调整颜色 → 重开核对」回看原生操作。放大「空间构建」侧栏，核对实例 CH-01、颜色和变换。 |
+| [方案对比](https://luojiangyong.github.io/spacebuilder-agent/#compare/chair/1/room) | 拖动分隔线，或用左右方向键比较同一机位的两张实渲图。再试试琥珀黄。 |
+| [成果](https://luojiangyong.github.io/spacebuilder-agent/#results/chair/1/room) | 查看选中版本的轴测、俯视和室内图。切到[四秒短片](https://luojiangyong.github.io/spacebuilder-agent/#results/chair/1/room/tour)时，会看到拍摄时的原版配色。 |
 
-## 本地验证
+页面使用独立搭建的合成客厅、原生面板截图和预先渲染的画面。访客每次试一件，浏览器仅切换画面。它不会连接本机工程、写入 Blender 或替你采用方案。演示不提供住宅工程下载。
 
-Python依赖位于skills/spacebuilder-agent/scripts/requirements.txt。已有兼容依赖时运行：
+## 用自己的资料做一个项目
 
-```text
-python -X utf8 -m unittest discover -s tests
-python -X utf8 tests/package_skill.py --output dist/new-candidate
+把项目文件放在独立目录。用普通中文说明想完成的事情，也可以点名 `$spacebuilder-agent`。可以从中间环节接续。
+
+**只有一张图。**
+
+> 按这张户型图整理客厅。窗边墙长是我量的 3.6 米，其他尺寸先标出依据和缺口。先给我拆件清单。
+
+**已有场景，想动一件家具。**
+
+> 打开项目入口，找到餐区第二把椅子。在独立副本里向桌子平移 5 厘米，保留第一把椅子的位置。先核对支撑和冲突，保存后重新打开对比。
+
+**要交给他人看。**
+
+> 沿用我指定的方案和客厅机位，先出样张。把我选定的成图和短片放进接收包，原生工程、位置依据和未决事项留在制作端。
+
+| 环节 | 留下的结果 | 操作指引 |
+| --- | --- | --- |
+| 资料和空间 | 区分实测、推断和未知，保留原图定位与尺度依据 | [资料路由](skills/spacebuilder-agent/references/intake-routing.md) · [平面配准](skills/spacebuilder-agent/references/plan-registration.md) |
+| 构件和家具 | 将墙、板、开口和独立物件绑定到同一空间，记录安装面与需要补齐的资产 | [可编辑基底](skills/spacebuilder-agent/references/space-building.md) · [拆件交接](skills/spacebuilder-agent/references/asset-handoff.md) |
+| 生产和回收 | 逐件决定复用、Blender 制作、人工交接或已接通的外部路线，检查资产与实例 | [生产准备](skills/spacebuilder-agent/references/production-preparation.md) · [回收组装](skills/spacebuilder-agent/references/scene-assembly.md) |
+| 审查和修改 | 从整屋定位单件，在支持的范围内移动、旋转、改色或换件，保留版本差异与回退入口 | [整屋工作台](skills/spacebuilder-agent/references/workbench-readonly.md) · [实例编辑](skills/spacebuilder-agent/references/instance-editing.md) |
+| 原生接续 | 继续修改节点、材质和位置。核对手改与来源冲突，再决定是否合版及采用 | [原生控制](skills/spacebuilder-agent/references/blender-editability.md) · [手改交接](skills/spacebuilder-agent/references/editing-delivery.md) |
+| 成果交付 | 按版选机位、审样、复渲，分别交付制作记录与可浏览媒体 | [静帧](skills/spacebuilder-agent/references/still-rendering.md) · [漫游](skills/spacebuilder-agent/references/walkthrough-rendering.md) |
+
+## 安装与维护
+
+| 使用场景 | 环境 |
+| --- | --- |
+| 浏览此演示 | 现代浏览器即可。静态站无 WebGL 依赖，短片使用 H.264。 |
+| 本机 Skill 与工作台 | 支持 Skill 的 Codex 宿主、Python 3.11 或更新版、[Python 依赖](skills/spacebuilder-agent/scripts/requirements.txt)。完整三维工作台需要 WebGL 2。 |
+| 原生制作与复验 | [Blender 5.3.0 指定构建](skills/spacebuilder-agent/assets/blender-lock.json)。已核 Windows 本机与 Windows、Ubuntu 后台测试。macOS 尚未实测。 |
+
+当前可从可信源码在独立环境构建候选。在仓库根目录执行，输出目录须尚不存在。
+
+```sh
+python -m pip install -r skills/spacebuilder-agent/scripts/requirements.txt
+python -B skills/spacebuilder-agent/scripts/skill_info.py
+python -B tests/package_skill.py --output dist/new-candidate
 ```
 
-Blender专项测试接受显式--blender路径，见tests/workflow_check.py和tests/blender_pipeline_check.py。测试环境与证据见docs/contracts/V1-B-review.md。
+1. **首次安装**　核对 ZIP 和外置维护工具的摘要，按[安装指南](docs/INSTALL.md)检查主目录和同名入口，再安装。新开会话，确认实际选中路径。
+2. **升级**　先保留当前包与修改，检查目录摘要，执行 `update`，记录返回的备份编号。重开原项目核实来源与版本。
+3. **回退或卸载**　用已核对的回执和摘要执行 `restore`，或用 `uninstall` 撤出所选安装。旧工程指定的版本仍可独立保留。不要把客户工程放进 Skill 安装目录。
 
-## 源码与私有输入
+## 常见问题
 
-仓库不包含test/中的图纸、照片、模型和本地实验，dist/候选包由显式清单重建。文档中的本地测试链接在远端可能不可访问，是本地证据定位而非随仓库交付的附件。
+**能从任意 DWG 自动得到精确户型吗？**
+
+平面配准需要可识读的资料和控制点。尺寸不足时可以保留相对关系，现场结构、安装净空和施工条件需要分别核实。
+
+**工作台和 Blender 怎么分工？**
+
+工作台负责选物、回查、对比和支持范围内的修改。原生工程保留可继续编辑的层级、节点和材质。查看旧图、保存副本与正式采用是三个独立动作。
+
+**重开后找不到某个面板怎么办？**
+
+核对项目入口、实际加载的 Skill 路径和 Blender 构建。工作台的「功能导航」只列当前工程支持的入口。原生侧栏需加载匹配的模块，在 3D 视图按 N 查看「空间构建」。详见[运行诊断](skills/spacebuilder-agent/references/runtime.md)。
+
+**资料会发到外部吗？**
+
+此演示只请求同站静态文件。真实项目使用的宿主和可选外部生成服务有各自的数据边界。使用外部路线前需明确输入、用途、授权和费用，准备交接不会自动提交任务。
+
+## 验证与许可
+
+可运行 `python -X utf8 -m unittest discover -s tests` 验证通用行为。另见[候选验收](docs/contracts/release-candidate-review.md)、[演示复现与验收](docs/contracts/showcase-review.md)和[实施计划](docs/stepwise-implementation-plan-2026-10-29.md#18-整屋工作台与后续顺序)。
+
+项目尚未指定统一的公开分发许可。第三方组件保留各自声明，包括 [Three.js](skills/spacebuilder-agent/assets/instance-editor/vendor/LICENSE) 和 [Spark](skills/spacebuilder-agent/assets/delivery/spark/LICENSE)。原始资料、工程、客户模型和测试归档均不随演示发布。公开前另行核对源码、界面截图、展示媒体的权限和署名。
