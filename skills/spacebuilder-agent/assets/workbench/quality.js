@@ -19,7 +19,7 @@ export async function qualityBrowser({data,modal,show,node,button,names,byID,cal
   }
   try {report=await read();if(!report)return;} catch {report=null;}
   entry.hidden=false;
-  document.querySelector('header .tag').textContent='底版只读';
+  if (!data.example) document.querySelector('header .tag').textContent='底版只读';
   const title=item=>names.get(byID.get(item.instance))||item.label;
   const enabled=()=>report && report.state==='current' && !busy;
   function health(value) {
@@ -57,7 +57,7 @@ export async function qualityBrowser({data,modal,show,node,button,names,byID,cal
     if(report.state==='history')bar.append(button('查看异常来源',()=>document.getElementById('history').click()));
     const basis=node('details'), summary=report.summary, metrics=node('div','','qMetrics');
     basis.append(node('summary','建档依据 · '+report.sources.length+' 份指定资料'+(report.previous?' · 有前一档案':'')),
-      node('p','当前档案 '+report.version),node('p','底版快照 '+data.revision));
+      node('p','当前档案 '+report.version),node('p','底版快照 '+(data.example?.selection.review || data.revision)));
     if(report.previous)basis.append(node('p','前一档案 '+report.previous.digest));
     for(const text of [...report.sources,...report.missing])basis.append(node('p',text));
     for(const [label,n,note] of [

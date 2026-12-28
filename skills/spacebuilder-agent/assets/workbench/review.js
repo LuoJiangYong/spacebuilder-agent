@@ -86,6 +86,7 @@ const data = await fetch('data')
     $('loading').textContent = '项目读取失败，请检查服务后重开';
     throw Error('Missing project');
   });
+const example = data.example && (await import('./example.js')).exampleView(data);
 const { rooms, layout, rows, batches, revision } = data;
 const byID = new Map(rows.map((r) => [r.id, r]));
 const defs = [...new Map(rows.filter((r) => r.asset).map((r) => [r.batch + '/' + r.asset, r])).values()];
@@ -345,6 +346,8 @@ function inspect() {
     box(
       caption(rooms[r.room] + '  /  ' + batch.label),
       node('h2', names.get(r)),
+      ...(example?.changes.has(r.id) ? [node('div','合版变更 · '+example.changes.get(r.id).revision+
+          '。当前摆放取自合版，以下检查、图证与来源沿用底版。','notice')] : []),
       ...(quality?.has(r) ? [button('本实例质量问题', () => quality.open(r), 'issue')] : []),
       ...(versions ? [button('相关版本与成果', () => versions.open(r.id), 'primary')] : []),
       isolate,
@@ -1168,6 +1171,7 @@ if (data.calibration) {
   $('calibrate').onclick = () => calibrationView('opening');
 }
 
+example?.mount({button, node, show, modal, names, byID, select});
 const editor = await furnitureEditor(data, current);
 if (data.calibration) openingStudy(data);
 compare = comparison(data, openComparison, catalog => {
@@ -1309,7 +1313,7 @@ try {
   sync(false, true);
   const bad = await viewer.load((done, total) => {
     $('loading').textContent = '读取三维资源　' + done + ' / ' + total;
-  });
+  }, example?.models, example?.resource);
   $('loading').textContent = bad.length ? bad.length + ' 个三维资源失效 · 保留平面和图证' : '';
   if (bad.length) {
     console.warn('失效资源', bad);

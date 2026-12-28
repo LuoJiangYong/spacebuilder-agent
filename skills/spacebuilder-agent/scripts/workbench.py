@@ -302,8 +302,13 @@ def build(project_file, root, output):
 def make_server(output, root, port=0, *, route_store=None, edit_store=None, blender=None, production_run=None,
                 wall_store=None, delivery_root=None, library_store=None, furniture_store=None, opening_store=None,
                 comparison=None, preview_store=None, still_run=None, walkthrough_run=None, resume=None, quality_store=None,
-                merge_store=None, handoff=None):
+                merge_store=None, handoff=None, example=None):
     root = Path(root).resolve()
+    if example is not None and (root != example.root or Path(output).resolve() != root or
+            any(arg is not None for arg in (route_store, edit_store, blender, production_run, wall_store,
+                delivery_root, library_store, furniture_store, opening_store, comparison, preview_store,
+                still_run, walkthrough_run, resume, quality_store, merge_store, handoff))):
+        raise ValueError('本地示例不可混用其他来源或操作存储')
     if handoff is not None:
         if (any(arg is not None for arg in (route_store,edit_store,blender,production_run,wall_store,
                 delivery_root,library_store,furniture_store,opening_store,comparison,preview_store,still_run,
@@ -320,7 +325,10 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
     if walkthrough_run is not None and still_run is None:
         raise ValueError('整屋漫游需同时指定对应静帧任务')
     review = None
-    if (Path(output)/'review.json').exists():
+    if example is not None:
+        review = example.review
+        snapshot = review.snapshot
+    elif (Path(output)/'review.json').exists():
         from project_review import Review, load_review
         if any((route_store, edit_store, blender and not (furniture_store or opening_store or preview_store or merge_store),
                 production_run, wall_store, delivery_root)):
@@ -569,6 +577,8 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
                 self.respond(409, '房间参考缺失、已变化或不属于当前任务。'.encode('utf-8'))
 
         def do_HEAD(self):
+            if example is not None and self.path == '/' + token + '/show/walkthrough.mp4' and self.allowed():
+                return example.get('show/walkthrough.mp4', self)
             movie_view = comparison.movie if resume is not None else movie
             if resume is not None and self.allowed():
                 for route, tour in comparison.tours.items():
@@ -588,6 +598,8 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
                 prefix = '/' + token + '/'
                 if not self.path.startswith(prefix):
                     return self.respond(404)
+                if example is not None:
+                    return example.get(self.path[len(prefix):], self)
                 if handoff is not None and self.path == prefix+'handoff':
                     return self.respond(200, encoded(handoff.inspect()), 'application/json')
                 if self.path == prefix+'quality':
@@ -732,7 +744,7 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
             self.respond(404)
 
         def do_POST(self):
-            if handoff is not None:
+            if handoff is not None or example is not None:
                 return self.respond(405)
             if review:
                 editing = {'/'+token+'/quality': quality, '/'+token+'/furniture': furniture, '/'+token+'/opening': opening,

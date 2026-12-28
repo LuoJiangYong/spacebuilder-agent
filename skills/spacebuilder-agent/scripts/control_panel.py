@@ -38,18 +38,46 @@ def spacebuilder_load_post(_):
         bpy.app.timers.register(open_control_sidebar,first_interval=.25)
 
 
+def shared_slot(slot, mesh):
+    # A material may have just one DATA user, shared by several chairs.
+    return slot.material.users > 1 or (slot.link == 'DATA' and mesh.data.users > 1)
+
+
+def controls_for(selected):
+    root = selected
+    parent = selected
+    while parent is not None:
+        if parent.type == 'EMPTY' and parent.get('asset_id'):
+            root = parent
+            break
+        parent = parent.parent
+    mesh = selected if selected.type == 'MESH' else None
+    if mesh is None and root.type == 'EMPTY':
+        children = [c for c in root.children_recursive if c.type == 'MESH']
+        if len(children) == 1:
+            mesh = children[0]
+    return root, mesh
+
+
 class SPACEBUILDER_OT_unique_material(bpy.types.Operator):
     bl_idname='spacebuilder.unique_material'
     bl_label='独立当前材质 / Make Material Unique'
     bl_options={'REGISTER','UNDO'}
 
     @classmethod
-    def poll(cls,context): return bool(context.object and context.object.active_material)
+    def poll(cls,context):
+        if not context.object or context.mode != 'OBJECT': return False
+        _, obj = controls_for(context.object)
+        return bool(obj and not obj.library and obj.active_material
+                    and shared_slot(obj.material_slots[obj.active_material_index], obj))
 
     def execute(self,context):
-        obj=context.object
-        obj.material_slots[obj.active_material_index].link='OBJECT'
-        obj.active_material=obj.active_material.copy()
+        _, obj = controls_for(context.object)
+        index = obj.active_material_index
+        # Keep DATA slots compatible with subsequent native inspection.
+        if obj.material_slots[index].link == 'DATA' and (obj.data.users > 1 or obj.data.library):
+            obj.data = obj.data.copy()
+        obj.material_slots[index].material = obj.material_slots[index].material.copy()
         return {'FINISHED'}
 
 
@@ -71,17 +99,24 @@ class SPACEBUILDER_PT_controls(bpy.types.Panel):
             layout.prop(context.scene,'["spacebuilder_auto_panel"]',text=tr('打开工程时显示面板','Show panel when opening project'))
         if selected is None:
             layout.label(text=tr('选择一个构件或资产','Select a component or asset')); return
-        obj=selected
-        parent=selected
-        while parent is not None:
-            if parent.get('asset_id') and parent.type=='EMPTY': obj=parent; break
-            parent=parent.parent
+        obj, mesh = controls_for(selected)
         layout.label(text=obj.name)
         route=obj.get('spacebuilder_geometry_route','preserved_mesh_or_modifiers')
         names={'geometry_nodes':tr('几何节点','Geometry Nodes'),'driver_mesh':tr('驱动器与修改器','Drivers and modifiers'),
                'preserved_mesh_or_modifiers':tr('保留原网格／修改器','Preserved mesh/modifiers'),'imported_asset':tr('导入资产：整体变换','Imported asset: root transform')}
         layout.label(text=names.get(route,route))
-        for param in json.loads(obj.get('spacebuilder_ui_parameters','[]')):
+        self_draw = SPACEBUILDER_PT_controls.draw_geometry
+        self_draw(layout, obj, tr, True)
+        if mesh and mesh != obj and (mesh.get('spacebuilder_ui_parameters') or mesh.modifiers):
+            layout.label(text=mesh.name)
+            self_draw(layout, mesh, tr, False)
+        if mesh:
+            SPACEBUILDER_PT_controls.draw_materials(layout, mesh, tr)
+
+    @staticmethod
+    def draw_geometry(layout, obj, tr, root):
+        params = json.loads(obj.get('spacebuilder_ui_parameters','[]'))
+        for param in params:
             if param['key'] in obj: layout.prop(obj,'["'+param['key']+'"]',text=param['label'])
         for mod in obj.modifiers:
             if mod.type!='NODES' or not mod.node_group: continue
@@ -101,15 +136,22 @@ class SPACEBUILDER_PT_controls(bpy.types.Panel):
                 driven=bool(obj.animation_data and any(fc.data_path==path for fc in obj.animation_data.drivers))
                 if driven: continue  # The authoritative controls are the object parameters above.
                 row=box.row(); row.prop(owner,prop,text=socket.name)
-        if not obj.get('spacebuilder_ui_parameters'):
+        if root and not params:
             box=layout.box(); box.label(text=tr('整体位置／旋转／比例','Object transform'))
             box.prop(obj,'location',text=tr('位置','Location')); box.prop(obj,'rotation_euler',text=tr('旋转','Rotation')); box.prop(obj,'scale',text=tr('比例','Scale'))
-        mats=[s.material for s in selected.material_slots if s.material] if selected.type=='MESH' else []
-        for material in dict.fromkeys(mats):
+    @staticmethod
+    def draw_materials(layout, mesh, tr):
+        for index, slot in enumerate(mesh.material_slots):
+            material = slot.material
+            if not material: continue
             box=layout.box(); box.label(text=material.name)
-            if material.users>1:
+            if shared_slot(slot, mesh):
                 box.label(text=tr('共享材质，修改影响其他构件','Shared material affects other objects'))
-                if material==selected.active_material: box.operator('spacebuilder.unique_material',text=tr('独立当前材质','Make Material Unique'))
+                if index == mesh.active_material_index:
+                    box.operator('spacebuilder.unique_material',text=tr('独立当前材质','Make Material Unique'))
+                else:
+                    box.label(text=tr('请先选中该材质槽','Select this material slot first'))
+                continue
             node=material.node_tree.nodes.get('SB_Surface') if material.use_nodes else None
             if node:
                 for socket in node.inputs:
@@ -117,6 +159,13 @@ class SPACEBUILDER_PT_controls(bpy.types.Panel):
             elif material.use_nodes:
                 bsdf=next((n for n in material.node_tree.nodes if n.type=='BSDF_PRINCIPLED'),None)
                 if bsdf:
+                    tint = material.node_tree.nodes.get('SpaceBuilder · 单件色调')
+                    colour = bsdf.inputs['Base Color']
+                    if (tint and tint.type == 'MIX_RGB' and tint.blend_type == 'MULTIPLY'
+                            and not tint.mute and colour.is_linked and colour.links[0].from_node == tint
+                            and not tint.inputs[0].is_linked and tint.inputs[0].default_value == 1
+                            and tint.inputs[1].is_linked and not tint.inputs[2].is_linked):
+                        box.prop(tint.inputs[2], 'default_value', text=tr('单件贴图色调','Texture tint'))
                     for key,title in [('Base Color',tr('颜色','Color')),('Roughness',tr('粗糙度','Roughness')),('Metallic',tr('金属度','Metallic'))]:
                         if not bsdf.inputs[key].is_linked: box.prop(bsdf.inputs[key],'default_value',text=title)
                 box.label(text=tr('原贴图节点保留；更多参数见着色器编辑器','Original textures retained; see Shader Editor'))

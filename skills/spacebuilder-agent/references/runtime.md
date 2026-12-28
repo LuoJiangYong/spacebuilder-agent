@@ -88,4 +88,6 @@ Blender统一面板可手动执行工程内嵌脚本；自动启动模块是单�
 
 全链路入口见[工作流](workflow-map.md)，协作依[交接职责](collaboration.md)，生产/审稿读[标准与有界修复](review-and-scoring.md)，只做工作台/下游读[当前交接边界](workbench-downstream.md)。使用第三方 3D 服务时按[Hi3D MCP 执行](hi3d-mcp-execution.md)核当前宿主连接、请求与费用，回收时用独立后台 Blender。
 
+本地编辑示例见[副本与回读](workbench-readonly.md#本地示例与原生另存)。普通 Python 与 Blender 进程分开，后者核对 `assets/blender-lock.json` 的版本和构建。迁移时连同配套运行目录一起保留，不修改日常安装。
+
 首版工作流和隔离案例通过不等于所有真实资产都已验证。后续按实践问题修订Skill，用户项目文件和原始模型留在项目输出目录，不放进Skill安装目录。
