@@ -598,6 +598,13 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
                 prefix = '/' + token + '/'
                 if not self.path.startswith(prefix):
                     return self.respond(404)
+                if self.path == prefix+'runtime':
+                    from skill_info import public_info
+                    return self.respond(200, encoded(public_info()), 'application/json')
+                if self.path == prefix+'status':
+                    with review.lock:
+                        result = encoded(dict(pending=review.pending, failed=review.failed, completed=review.completed))
+                    return self.respond(200, result, 'application/json')
                 if example is not None:
                     return example.get(self.path[len(prefix):], self)
                 if handoff is not None and self.path == prefix+'handoff':
@@ -631,10 +638,6 @@ def make_server(output, root, port=0, *, route_store=None, edit_store=None, blen
                         film = comparison.tours.get(route)
                         return film.get(name[5:], self) if film else self.respond(404)
                     return extra.get(name, self.respond) if extra and sep else self.respond(404)
-                if resume is not None and self.path == prefix+'status':
-                    with review.lock:
-                        result = encoded(dict(pending=review.pending, failed=review.failed, completed=review.completed))
-                    return self.respond(200, result, 'application/json')
                 film = comparison.movie if resume is not None else movie
                 photos = comparison.gallery if resume is not None else gallery
                 if self.path == prefix+'walkthrough':

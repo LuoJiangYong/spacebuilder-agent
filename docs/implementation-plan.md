@@ -1,7 +1,7 @@
 # spacebuilder agent — 开发实施规划
 
 日期：2026-09-15
-当前接续（2026-12-28）　[11I 本地独立可编辑示例](contracts/project-example-review.md)可在本机从独立目录浏览、另存和核对改动。[11H 交接核对](contracts/project-handoff-review.md)只读，持续演进仍沿用 [11G 版本、图影和归档](contracts/project-tour-review.md)。[后续安排](stepwise-implementation-plan-2026-10-29.md#18-整屋工作台与后续顺序)已取消 11J 和 189 文件上传，不建示例仓库。11K 负责发行候选，11L 聚焦交互 Pages 和丰富的 README，第 12 项正式分发另批。
+当前接续（2026-12-28）　[11K 发行候选](contracts/release-candidate-review.md)已在隔离环境验收。[11I 本地示例](contracts/project-example-review.md)、[11H 交接核对](contracts/project-handoff-review.md)和 [11G 持续演进](contracts/project-tour-review.md)保持各自入口。见[安装说明](INSTALL.md)与[后续安排](stepwise-implementation-plan-2026-10-29.md#18-整屋工作台与后续顺序)。11J 和 189 文件上传已取消。11L 聚焦交互 Pages 和 README，第 12 项正式分发另批。
 依赖：../AGENTS.md、../CONSTITUTION.md、decisions/ADR-001-spatialforge-skill.md。
 
 ## 当前执行顺序：首版工作流优先

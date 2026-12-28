@@ -1235,6 +1235,86 @@ qualityBrowser({data,modal,show,node,button,names,byID,calibrationView,recheck,
     select(row);
   }
 }).then(panel=>{quality=panel;if(panel && current()) inspect();});
+
+// Use the same enabled controls as the header, including late arrivals from the version catalogue.
+const sections = [
+  ['工程与接续', 'handoff versions exampleScene history resume'],
+  ['检查与素材', 'quality calibrate inventory recheck'],
+  ['调整与对照', 'furniture opening compare preview'],
+  ['成果回看', 'exampleShow visual tour stills walkthrough'],
+  ['视图设置', 'prefs'],
+];
+const navigate = $('navigate');
+const header = navigate.closest('header');
+function fitHeader() {
+  // Keep the original action available to the navigation dialog even when its shortcut does not fit.
+  const shortcuts = Array.from(header.querySelectorAll('button:not([hidden])')).filter(el=>el!==navigate);
+  for (const el of shortcuts) el.classList.remove('viaNavigation');
+  while (shortcuts.length && header.scrollWidth > header.clientWidth) {
+    const action = shortcuts.pop();
+    if (action === document.activeElement) navigate.focus();
+    action.classList.add('viaNavigation');
+  }
+}
+new MutationObserver(fitHeader).observe(header,{subtree:true,childList:true,attributeFilter:['hidden']});
+new ResizeObserver(fitHeader).observe(header);
+fitHeader();
+navigate.disabled = false;
+navigate.onclick = async () => {
+  const identity = node('small','正在读取运行版本…'), progress = node('div','','navProgress');
+  const grid = node('div','','navGroups');
+  const update = () => {
+    progress.textContent = [$('health').textContent, $('loading').textContent].filter(Boolean).join('　·　');
+    progress.classList.toggle('warn', !$('stale').hidden);
+  };
+  const entries = new Map();
+  for (const [label, keys] of sections) {
+    const group = node('section');
+    group.append(node('h3',label));
+    grid.append(group);
+    for (const key of keys.split(' ')) {
+      const item = button('', () => {
+        const target = $(key);
+        if (!target || target.hidden || target.disabled) return;
+        modal.close();
+        target.click();
+      });
+      item.dataset.target = key;
+      entries.set(key,item);
+      group.append(item);
+    }
+  }
+  const syncGroups = () => {
+    for (const [key,item] of entries) {
+      const target = $(key);
+      item.hidden = !target || target.hidden;
+      if (!item.hidden) {
+        item.textContent = target.textContent.trim() || target.getAttribute('aria-label');
+        item.disabled = target.disabled;
+      }
+    }
+    for (const group of grid.children) group.hidden = !group.querySelector('button:not([hidden])');
+  };
+  syncGroups();
+  update();
+  show('功能导航', progress, grid, identity);
+  modal.classList.add('navigation');
+  const observer = new MutationObserver(() => {
+    if (!modal.open || !grid.isConnected) return observer.disconnect();
+    update();
+    syncGroups();
+  });
+  observer.observe(header, {subtree:true,childList:true,attributeFilter:['disabled','hidden']});
+  for (const key of ['health','loading']) observer.observe($(key),{childList:true});
+  modal.addEventListener('close',()=>observer.disconnect(),{once:true});
+  try {
+    const info = await fetch('runtime').then(r=>r.json());
+    identity.textContent = 'Skill '+info.version+'　·　面板 '+info.panel.slice(0,12)+
+      '　·　原生要求 Blender '+info.blender.version+' / '+info.blender.build;
+  } catch {
+    identity.textContent = '运行版本读取失败，请核对所选候选。';
+  }
+};
 let timer;
 async function health(which = 'status') {
   clearTimeout(timer);

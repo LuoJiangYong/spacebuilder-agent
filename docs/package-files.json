@@ -1,8 +1,9 @@
 {
   "package": "spacebuilder-agent",
-  "version": "0.1.0-rc1",
+  "version": "0.1.0-rc2",
   "files": [
     "assets/blender-lock.json",
+    "assets/release.json",
     "assets/delivery/atlas-chisel-input.html",
     "assets/delivery/atlas-chisel-input.js",
     "assets/delivery/atlas.html",
@@ -172,6 +173,7 @@
     "scripts/build_space.py",
     "scripts/build_spatial_context.py",
     "scripts/control_panel.py",
+    "scripts/skill_info.py",
     "scripts/create_preparation_demo.py",
     "scripts/delivery_view.py",
     "scripts/edit_wall_height.py",

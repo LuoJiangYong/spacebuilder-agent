@@ -1,6 +1,7 @@
 """No project data, Blender installation or browser needed for these boundaries."""
 from contextlib import closing
 from http.client import HTTPConnection
+import json
 from pathlib import Path
 import sys
 import tempfile
@@ -135,6 +136,11 @@ class LocalExample(unittest.TestCase):
             try:
                 for target in ('','data','example.js','status','show/','example-edits'):
                     request(target,200)
+                runtime = json.loads(request('runtime',200))
+                self.assertEqual(runtime['panel'], self.example.manifest['panel'])
+                self.assertNotIn('root',runtime)
+                self.assertNotIn('interpreter',runtime)
+                self.assertEqual(json.loads(request('status',200))['completed'],len(self.example.watch))
                 self.assertIn(b'"readonly": true',request('quality',200))
                 for target in (SCENE,'show/../source.json','manifest.json','edits','models/%2e%2e','show/other'):
                     request(target,404)

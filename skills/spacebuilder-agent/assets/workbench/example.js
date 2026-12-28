@@ -22,7 +22,6 @@ export function exampleView(data) {
     const entry = document.getElementById('quality');
     document.querySelector('#project + .tag').textContent = title + ' · 只读';
     entry.textContent = '底版质量';
-    entry.closest('header').classList.add('exampleHeader');
     const showcase = () => window.open('show/', '_blank', 'noopener');
     const label = id => names.get(byID.get(id)) || id;
     function locate(id) {
@@ -85,7 +84,10 @@ export function exampleView(data) {
         node('div','需要修改时，请从本地启动菜单另存编辑，保存退出后核对工作编号。','notice'),
         button('查看工作副本与参数差异',edits,'active'),button('打开合版图集与漫游 ↗',showcase));
     }
-    entry.before(button(title+'与手改',open,'primary'), button('图集与漫游 ↗',showcase));
+    const scene = button(title+'与手改',open,'primary'), media = button('图集与漫游 ↗',showcase);
+    scene.id='exampleScene';
+    media.id='exampleShow';
+    entry.before(scene, media);
   }
   return {mount, changes, models, resource:key => view.models[key] || 'media/'+key};
 }

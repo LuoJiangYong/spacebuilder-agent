@@ -2,7 +2,7 @@
 
 基于统一空间规划组织核心建模资产：资料分析 → 拆分 → 可选参考图 → 独立生产 → 回收检查 → Blender组装与可编辑交付。
 
-当前首版候选0.1.0-rc1。入口见[SKILL.md](skills/spacebuilder-agent/SKILL.md)，环境及能力边界见[运行说明](skills/spacebuilder-agent/references/runtime.md)，开发进度见[实施计划](docs/implementation-plan.md)。复杂校准由AI结合Blender具体执行；不宣称已有万能自动建模、Web或动画系统。
+当前隔离候选 0.1.0-rc2，尚未发布。见[安装、升级与回退](docs/INSTALL.md)、[Skill 入口](skills/spacebuilder-agent/SKILL.md)、[运行说明](skills/spacebuilder-agent/references/runtime.md)和[实施计划](docs/implementation-plan.md)。
 
 F1-A新增[显式平面配准](skills/spacebuilder-agent/references/plan-registration.md)：以原图hash、已识读平面C1和控制点/尺度说明生成统一C1、来源副本、正逆变换及尺寸链报告。未知保持未知，冲突保留问题；不包含OCR/任意DWG解析或三维基底构建。证据见[F1-A验收](docs/contracts/F1-A-review.md)。
 
