@@ -54,12 +54,14 @@ def validate(site):
     return json.loads((site/'scene.js').read_text('utf8').split('const catalog = ',1)[1].strip().removesuffix(';'))
 
 
-def build(output):
+def build(output, *, workbench=False):
     # Only this developer preview needs a Markdown renderer. The static site has no dependencies.
     from markdown_it import MarkdownIt
     validate(SITE)
     output.mkdir(parents=True,exist_ok=False)
     public = output/PROJECT
+    if workbench:
+        public = public/'studio'
     for name in sorted(paths()):
         target = public/name
         target.parent.mkdir(exist_ok=True,parents=True)
@@ -69,9 +71,10 @@ def build(output):
     def local(match):
         attr,ref = match.groups()
         if ref.startswith(PAGES):
-            ref = PROJECT+'/index.html'+ref[len(PAGES):]
+            suffix = ref[len(PAGES):]
+            ref = PROJECT+'/index.html'+suffix
         elif ref=='showcase/index.html':
-            ref = PROJECT+'/index.html'
+            ref = PROJECT+('/studio' if workbench else '')+'/index.html'
         elif '://' not in ref:
             ref = Path(os.path.relpath(ROOT/ref,output)).as_posix()
         return f'{attr}="{ref}"'

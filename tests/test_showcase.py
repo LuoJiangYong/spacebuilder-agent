@@ -46,7 +46,7 @@ class Showcase(unittest.TestCase):
 
     def test_readme_motion_and_direct_destination(self):
         text=(ROOT/'README.md').read_text('utf8')
-        target = preview.PAGES+'#work/chair/0/iso'
+        target = preview.PAGES
         hero=re.search(r'<a href="([^"]+)">\s*<picture>(.*?)</picture>\s*</a>',text,re.S)
         self.assertEqual(hero[1],target)
         self.assertIn(']('+target+')',text)

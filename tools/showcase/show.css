@@ -1,0 +1,59 @@
+header #case {
+  order: -1;
+  background: var(--paper);
+  color: var(--accent);
+  font-weight: 600;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 7px 9px;
+  max-width: 28vw;
+  cursor: pointer;
+}
+header .mark, header .brand, header i { order: -2; }
+body>header #guide { font-weight: 600; }
+dialog.guide { width: min(96vw,710px); }
+.guide #dialogBody, .steps { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; }
+.steps section { display: grid; gap: 6px; border-top: 1px solid var(--line); padding-top: 12px; }
+.steps h3 { font-size: 15px; }
+.steps section>div, .shotKeys,.shotBar { display: flex; flex-wrap: wrap; align-items:center; gap:6px; }
+.steps button { color: var(--accent); background: var(--tint); }
+.steps button:hover { background: var(--pale); }
+dialog.screening { width: 96vw; max-width:none; height:94dvh; max-height:96dvh; padding:0; }
+dialog.screening[open] { display:grid; grid-template-rows: auto minmax(0,1fr); }
+.screening #dialogBody { display:block; min-height:0; padding:0; }
+.screening iframe { display:block; width:100%; height:100%; border:none; }
+.shots #dialogBody { display:grid; grid-template: auto minmax(0,1fr) auto auto / minmax(0,1fr); padding:12px; gap:10px; }
+.shotBar input { flex:1; min-width:110px; }
+.showSpace { overflow:hidden; background:var(--sky); border-radius:10px; }
+.showSpace canvas { display:block; }
+.nativePanel #dialogBody { display:grid; grid-template: auto minmax(0,1fr) / minmax(0,1fr) clamp(218px,20vw,290px); gap:12px; padding:14px; }
+.nativePanel .shotKeys { grid-column:1/-1; }
+.nativeFrame { overflow:auto; display:grid; place-items:center; border-radius:8px; background:#222; }
+.nativeFrame img { display:block; min-height:0; max-width:100%; width:100%; height:100%; object-fit:contain; }
+.nativeFrame.crop { display:block; }
+.nativeFrame.crop img { width:max(1470px,160%); height:auto; max-width:none; }
+.panelNotes { overflow:auto; display:flex; flex-direction:column; gap:12px; }
+.panelNotes section { padding:10px; border-radius:8px; background:var(--pale); word-break:break-word; }
+.panelNotes section b { color:var(--accent); }
+.feedbackDemo { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-block:10px; }
+.feedbackDemo label,.feedbackDemo small { width:100%; }
+.feedbackDemo input { vertical-align:middle; }
+@media(max-width:770px){
+  .nativePanel #dialogBody{grid-template:auto minmax(220px,1fr) minmax(136px,.85fr) / minmax(0,1fr);padding:9px;}
+  .nativeFrame.crop img{width:1400px}
+}
+body>header .tag { font-size:0; }
+body>header .tag:after { content:'演练'; font-size:12px; }
+@media(max-width:900px){
+  body>header .brand,body>header .tag,body>header i{display:none}
+  header #case { max-width:42vw; }
+}
+@media(max-width:620px){
+  body>header {padding:0 8px;gap:5px;}
+  header #case {max-width:48vw;padding:7px 4px;}
+  header .mark,body>header .grow {display:none;}
+  header #navigate,header #guide {padding:7px 6px;}
+  .shots #dialogBody {gap:4px;}
+  dialog.screening {width:100vw;height:100dvh;max-height:100dvh;border:0;border-radius:0;}
+}
+@media(max-width:355px){header #navigate svg { display:none; }}

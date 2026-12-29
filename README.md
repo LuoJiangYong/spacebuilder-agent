@@ -2,20 +2,25 @@
 
 从一张户型图开始，逐件整理家具、检查摆放，把方案交成还能继续改的 Blender 工程。你可以只换一把椅子的颜色，也可以沿用同一版房间制作效果图和漫游短片。
 
-**0.1.0-rc2 · 本地预演**　首图链接预留给 GitHub Pages，线上入口尚未开放。现在可下载源码并直接打开 [showcase/index.html](showcase/index.html)，无需安装 Skill 或 Blender。
+**0.1.0-rc2 · 本地预演**　首图链接预留给 GitHub Pages，线上入口尚未开放。下载源码后可以直接打开[日光客厅轻量演示](showcase/index.html)，也可以[构建完整工作台预演](docs/contracts/showcase-review.md#完整工作台预演)。
 
-<a href="https://luojiangyong.github.io/spacebuilder-agent/#work/chair/0/iso">
+<a href="https://luojiangyong.github.io/spacebuilder-agent/">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/daylight.webp">
     <img width="100%" src="docs/media/daylight.gif" alt="进入日光客厅交互演示。选中窗前的休闲椅，换成深海青，拖动分隔线对比原版与试色版，再看室内成图。">
   </picture>
 </a>
 
-[进入交互演示](https://luojiangyong.github.io/spacebuilder-agent/#work/chair/0/iso) · [查看静态图](docs/media/daylight.webp) · [安装与回退](docs/INSTALL.md) · [Skill 入口](skills/spacebuilder-agent/SKILL.md)
+[进入完整工作台](https://luojiangyong.github.io/spacebuilder-agent/) · [查看静态图](docs/media/daylight.webp) · [安装与回退](docs/INSTALL.md) · [Skill 入口](skills/spacebuilder-agent/SKILL.md)
 
 ## 动手试一下
 
-在「日光客厅」里，把窗前的椅子从陶土橙改成深海青。看看改变了什么，也看看哪些东西应该保持原样。
+工作台左边是空间目录，中央可以旋转看整屋、切平面或调剖切高度，右边的检查器跟着选择变化。点顶栏的**功能导航**找面板，或点**操作导览**按顺序试一遍。
+
+1. 在整屋中定位餐车，查看待处理问题，打开「修复复验」切换原件和候选。
+2. 在「家具调整与试摆」选择第二把餐椅，改位置和角度，保存草稿、应用到演示版，再撤销。切到茶几可以换模型。
+3. 在「方案比较」拖动分界线，在「工程版本」查看手改和合版。在「跨空间漫游」切换路线位置。
+4. 在左上角切换到**日光客厅**，试试首图里的操作，把休闲椅从陶土橙改成深海青。
 
 | 进入演示 | 可以试的操作 |
 | --- | --- |
@@ -24,7 +29,7 @@
 | [方案对比](https://luojiangyong.github.io/spacebuilder-agent/#compare/chair/1/room) | 拖动分隔线，或用左右方向键比较同一机位的两张实渲图。再试试琥珀黄。 |
 | [成果](https://luojiangyong.github.io/spacebuilder-agent/#results/chair/1/room) | 查看选中版本的轴测、俯视和室内图。切到[四秒短片](https://luojiangyong.github.io/spacebuilder-agent/#results/chair/1/room/tour)时，会看到拍摄时的原版配色。 |
 
-页面使用独立搭建的合成客厅、原生面板截图和预先渲染的画面。访客每次试一件，浏览器仅切换画面。它不会连接本机工程、写入 Blender 或替你采用方案。演示不提供住宅工程下载。
+可分发的页面使用自建合成整屋和日光客厅，沿用产品工作台、原生面板实拍和渲染成果。访客无需安装 Skill 或 Blender。试改、跟进和选版只留在当前页面，刷新或换案例会重置，浏览器会记住查看位置。网页不写入 Blender、不登记正式采用，也不提供住宅工程下载。
 
 ## 用自己的资料做一个项目
 

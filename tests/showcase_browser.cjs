@@ -64,7 +64,7 @@ async function main() {
     assert.match(await hero.evaluate(el=>el.currentSrc),/daylight\.gif$/);
     assert.equal(await hero.evaluate(el=>el.naturalWidth),1152);
     const dest=await p.locator('a:has(picture)').getAttribute('href');
-    assert.equal(dest,'spacebuilder-agent/index.html#work/chair/0/iso');
+    assert.equal(dest,'spacebuilder-agent/index.html');
     assert.ok(await p.locator('a[href="'+dest+'"]:not(:has(picture))').count()>=1);
     await hero.click({position:{x:10,y:12}});
     await ready(p,'#pin-chair');
