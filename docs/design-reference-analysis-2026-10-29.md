@@ -4,7 +4,7 @@
 
 ## 1. 当前文件与实际阅读范围
 
-用户给定两个真实目录：`C:/Users/钱多多/Desktop/UI组件规则梳理`；`C:/Users/钱多多/Desktop/Skill-Vibe coding/【00】重要Skill插件备份/awesome-design-md-main/design-md/apple`。
+用户提供了两份本地设计参考，分别为「UI 组件规则梳理」和 `awesome-design-md` 的 Apple 设计说明。
 
 |目录|真实内容|本轮检查|
 |---|---|---|

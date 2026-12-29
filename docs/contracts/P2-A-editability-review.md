@@ -32,7 +32,7 @@
 
 ## 自动面板交付方式
 
-已按用户要求在本机安装启动模块：`C:/Users/钱多多/AppData/Roaming/Blender Foundation/Blender/5.1/scripts/startup/spacebuilder_controls.py`，与Skill源码内容hash一致。当前已打开的Blender需重启一次或手动运行内嵌Spacebuilder_Controls.py；之后标记工程自动显示面板。面板中的自动显示开关可关闭并随工程保存。未更改全局脚本自动执行偏好，未安装完整Skill。
+已按用户要求在本机安装启动模块：`%APPDATA%/Blender Foundation/Blender/5.1/scripts/startup/spacebuilder_controls.py`，与Skill源码内容hash一致。当前已打开的Blender需重启一次或手动运行内嵌Spacebuilder_Controls.py；之后标记工程自动显示面板。面板中的自动显示开关可关闭并随工程保存。未更改全局脚本自动执行偏好，未安装完整Skill。
 
 其他机器需安装同一模块或手动运行内嵌脚本。面板不是参数存储，原生节点/修改器/属性仍可编辑。自动显示关闭和无标记场景的分支有代码限定，本批没有独立GUI行为测试；不宣称这些分支均已实测。
 

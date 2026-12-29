@@ -2,7 +2,7 @@
 
 从一张户型图开始，逐件整理家具、检查摆放，把方案交成还能继续改的 Blender 工程。你可以只换一把椅子的颜色，也可以沿用同一版房间制作效果图和漫游短片。
 
-**0.1.0-rc2 · 本地预演**　首图链接预留给 GitHub Pages，线上入口尚未开放。下载源码后可以直接打开[日光客厅轻量演示](showcase/index.html)，也可以[构建完整工作台预演](docs/contracts/showcase-review.md#完整工作台预演)。
+**0.1.0-rc2 · 本地预演**　[MIT 许可证](LICENSE)　首图链接预留给 GitHub Pages，线上入口尚未开放。下载源码后可以直接打开[日光客厅轻量演示](showcase/index.html)，也可以[构建完整工作台预演](docs/contracts/showcase-review.md#完整工作台预演)。
 
 <a href="https://luojiangyong.github.io/spacebuilder-agent/">
   <picture>
@@ -98,4 +98,4 @@ python -B tests/package_skill.py --output dist/new-candidate
 
 可运行 `python -X utf8 -m unittest discover -s tests` 验证通用行为。另见[候选验收](docs/contracts/release-candidate-review.md)、[演示复现与验收](docs/contracts/showcase-review.md)和[实施计划](docs/stepwise-implementation-plan-2026-10-29.md#18-整屋工作台与后续顺序)。
 
-项目尚未指定统一的公开分发许可。第三方组件保留各自声明，包括 [Three.js](skills/spacebuilder-agent/assets/instance-editor/vendor/LICENSE) 和 [Spark](skills/spacebuilder-agent/assets/delivery/spark/LICENSE)。原始资料、工程、客户模型和测试归档均不随演示发布。公开前另行核对源码、界面截图、展示媒体的权限和署名。
+本项目采用 [MIT 许可证](LICENSE)。分发本软件或其实质部分时，请保留版权与许可声明。第三方组件保留各自的许可和署名，包括 [Three.js](skills/spacebuilder-agent/assets/instance-editor/vendor/LICENSE) 和 [Spark](skills/spacebuilder-agent/assets/delivery/spark/LICENSE)。仓库不包含住宅工程、客户模型、原始资料或本机测试归档。

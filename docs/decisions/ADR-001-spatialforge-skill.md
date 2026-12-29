@@ -80,7 +80,7 @@ GPT-6 是用户期望的执行模型之一；实际运行能力由可用模型�
 - 原始规划：../SpatialForge_RealEstate_Modeling_Agent_V0.1.md（保留原文）。
 - 当前用户讨论：输入可不完整、多生产路径、可选生图、核心建模资产展示与编辑器接口等更新，以本ADR为产品取舍主源。
 - 方法论：[Hermes Skill 开发方法论](<D:/knowledge base/LuoJianyong knowledge base/00-Agent(工作流沉淀）/Hermes Skill 开发方法论.md>)，重点§2、§3.5、§6、§8、§10。
-- Skill组织参考：[skill-creator](<C:/Users/钱多多/.codex/skills/.system/skill-creator/SKILL.md>)。
+- Skill组织参考：`skill-creator`（`$CODEX_HOME/skills/.system/skill-creator/SKILL.md`）。
 后续改变已确认定义时追加新ADR并指明取代条目；不改写实验记录以制造通过证据。
 
 
