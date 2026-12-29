@@ -70,6 +70,16 @@ node tests/showcase_browser.cjs <Playwright模块路径> <Chrome路径> <预演�
 
 本机证据位于 `test/outputs/showcase-20261228/` 的 room/audit.json、proof、browser2/verified.json 和 ci 子目录。原始中间帧可按上述过程重建。同一版本的跨平台压缩文件可能有不同摘要，以对应平台和逐项内容核对。
 
+## 发布前复核
+
+2026-12-29 在独立目录从已验提交重建。原始 135 份站点文件与前次双合成案例预演逐字节相同。在 390 像素宽度阻断案例数据后发现，重试按钮放在了忽略点击事件的进度条内，而且启动失败时检查器仍覆盖在上面。现改用独立错误页，重试时保留原面板地址。改动只涉及站点启动模块和样式，其他 133 份文件保持原摘要。修正后共 12,328,496 字节，部署目录另有空的 `.nojekyll`。完整三维视图需要 WebGL 2，日光客厅轻量版可在无 WebGL 环境查看。
+
+浏览器验收增加 `recovery`。分别中断整屋数据、日光客厅数据和工作台模块，实点重试、按回车回到原面板、从错误页打开轻量版。每次从新文档启动。预期的故障请求单列，禁止放过其他页面错误或站外请求。发布入口另验 README 全图、低动态图片、安装文档、套件下载及摘要。实测为本机回环地址，不能据此宣称真实 GitHub 访问已开通。
+
+站点候选仅包含两个自建案例及需要的前端。独立制作对访客可见的 README，避免指向私有源码库的内部说明。拟用目录发布时，只选择 `docs/` 下的站点文件，禁用 Jekyll 处理，安装套件和校验清单留在目录外。若采用 Actions 部署，只上传该站点目录的内容。源码库、历史及开发日志保持独立。GitHub 对[不同套餐及仓库可见性](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages)有不同要求。[变更可见性](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/managing-repository-settings/setting-repository-visibility)还会影响 Actions 历史和日志。
+
+安装套件外层只含安装 ZIP、manifest.json、local_skill.py、INSTALL.md。解开外层后，维护命令的 `--archive` 使用内层安装 ZIP 的摘要。用浏览器实际取得的套件在独立主目录试装，核面板及锁定版 Blender 的版本，旧版 223 文件升级到 225 文件后按原摘要还原。另验再次升级、卸载、撤销卸载和异常停止。未操作日常安装或实际工程。
+
 ## 正式上线前
 
 1. 复核仓库历史、源码许可、第三方声明、Blender 界面截图和展示权。项目许可未定，不得根据私有仓库中有文件推断可公开。维持 189 文件不上传的决定。

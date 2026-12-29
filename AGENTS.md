@@ -90,6 +90,8 @@
 
 ## 接手顺序
 
+2026-12-29 用户认可双案例预演后继续。第 12 项先在本机复核渠道、候选与撤回，见[发布前复核](docs/contracts/showcase-review.md#发布前复核)和 test/outputs/release-preflight-20261229/发布前验收.md。仅修复预演的加载失败入口与浏览要求，通用变更按既定私有源码库验收。站点与安装候选分开，原仓库保持私有。真实住宅仅沿用上一条本机入口。未获准公开仓库、创建新仓库、授权作品、修改账户、启用 Pages、打标签、上传发布物或替换日常安装。
+
 2026-12-29 [11L 完整工作台预演](docs/contracts/showcase-review.md#完整工作台预演)本机重开见 test/outputs/workbench-pages-20261228/本地验收入口.md。先看「操作导览」，从「功能导航」进入各项。底版与合版分别查看，切换案例或刷新重置演练。私有快照只留本机，不从该目录构建站点。正式渠道、许可和发布未启动。
 
 2026-12-28 [11L 展示预演](docs/contracts/showcase-review.md)可从 showcase/index.html 直接查看，完整本机 README 点击体验在 test/outputs/showcase-20261228/preview/index.html。仅合成场景。原生面板截图与重开实渲分列。189 文件继续本机隔离。第 12 项前核准展示与分发权限、远端渠道、面板打开时序和回退版本，未启动正式发布。

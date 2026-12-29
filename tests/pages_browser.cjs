@@ -13,10 +13,11 @@ async function run(){
   fs.mkdirSync(proof,{recursive:true});
   const browser=await chromium.launch({executablePath:chrome,headless:true,args:[
     '--disable-background-networking','--enable-unsafe-swiftshader',...(part==='fallback'?['--disable-webgl']:[])]});
-  const p=await browser.newPage({viewport:part==='mobile'?{width:390,height:844}:{width:1440,height:900},
+  const p=await browser.newPage({viewport:['mobile','recovery'].includes(part)?{width:390,height:844}:{width:1440,height:900},
     acceptDownloads:false,reducedMotion:part==='readme'?'no-preference':'reduce'});
   const readme=new URL('../',base);
   const landing=new Set(['','daylight.gif','daylight.webp'].map(name=>new URL(name,readme).href));
+  let interrupt='', expectedFailure=false;
   p.setDefaultTimeout(30000);
   await p.route(/^https?:/,r=>{
     const url=r.request().url();
@@ -24,11 +25,17 @@ async function run(){
       results.blocked.push(new URL(r.request().url()).pathname);
       return r.abort();
     }
+    if(interrupt && url===new URL(interrupt,base).href){
+      interrupt='';
+      expectedFailure=true;
+      return r.abort('failed');
+    }
     return r.continue();
   });
   p.on('pageerror',err=>results.errors.push(err.message));
   p.on('response',r=>{if(r.status()>=400) results.errors.push(r.status()+' '+new URL(r.url()).pathname)});
   p.on('console',m=>{
+    if(expectedFailure && m.type()==='error' && /net::ERR_FAILED|TypeError: Failed to fetch/.test(m.text()))return;
     if(['warning','error'].includes(m.type()) && !/stall|WebGL.*context|[Rr]eadPixels|Error creating WebGL/i.test(m.text())) results.errors.push(m.text().slice(0,140));
   });
   const $=s=>p.locator(s);
@@ -48,6 +55,32 @@ async function run(){
     await click('.navigation [data-target="'+id+'"]');
   }
   try{
+    if(part==='recovery'){
+      const panel='#panel/chair/1/iso/0';
+      for(const file of ['home.json','daylight.json','review.js']){
+        // Changing only a fragment in an open workbench would skip module loading.
+        await p.goto('about:blank');
+        interrupt=file;
+        const hash=file==='home.json'?'':panel;
+        await p.goto(base.href+hash);
+        await visible('#loadFailure');
+        assert.equal(interrupt,'');
+        assert.equal(new URL(p.url()).hash,hash);
+        assert.equal(await $('#loadFailure button:focus').count(),1);
+        expectedFailure=false;
+        if(file==='review.js'){
+          await click('#loadFailure a');
+          await visible('nav [data-page=panel][aria-current=page]');
+        }else{
+          if(file==='home.json')await click('#loadFailure button');
+          else await p.keyboard.press('Enter');
+          await ready(hash?8:55);
+          if(hash)await p.frameLocator('.screening iframe').locator('nav [data-page=panel][aria-current=page]').waitFor();
+        }
+        done('recovered '+file);
+      }
+      return;
+    }
     if(part==='readme'){
       assert.equal(base.pathname,'/spacebuilder-agent/');
       for(const [motion,image] of [['no-preference','gif'],['reduce','webp']]){

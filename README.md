@@ -7,7 +7,7 @@
 <a href="https://luojiangyong.github.io/spacebuilder-agent/">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/daylight.webp">
-    <img width="100%" src="docs/media/daylight.gif" alt="进入日光客厅交互演示。选中窗前的休闲椅，换成深海青，拖动分隔线对比原版与试色版，再看室内成图。">
+    <img width="100%" src="docs/media/daylight.gif" alt="进入整屋工作台。动图展示第二个案例日光客厅，选中窗前的休闲椅，换成深海青，拖动分隔线对比原版与试色版，再看室内成图。">
   </picture>
 </a>
 
@@ -60,7 +60,7 @@
 
 | 使用场景 | 环境 |
 | --- | --- |
-| 浏览此演示 | 现代浏览器即可。静态站无 WebGL 依赖，短片使用 H.264。 |
+| 浏览此演示 | 完整三维视图需要 WebGL 2。无法加载三维时可查看平面和部分面板，或打开[日光客厅轻量版](showcase/index.html)。轻量版无需 WebGL，短片使用 H.264。 |
 | 本机 Skill 与工作台 | 支持 Skill 的 Codex 宿主、Python 3.11 或更新版、[Python 依赖](skills/spacebuilder-agent/scripts/requirements.txt)。完整三维工作台需要 WebGL 2。 |
 | 原生制作与复验 | [Blender 5.3.0 指定构建](skills/spacebuilder-agent/assets/blender-lock.json)。已核 Windows 本机与 Windows、Ubuntu 后台测试。macOS 尚未实测。 |
 

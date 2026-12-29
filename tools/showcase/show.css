@@ -1,3 +1,21 @@
+#loadFailure {
+  grid-row: 1 / -1;
+  place-self: safe center;
+  width: min(100%, 430px);
+  padding: 24px;
+  font-size: 15px;
+}
+#loadFailure h1 { margin: 0 0 8px; font-size: 24px; }
+#loadFailure p { margin-bottom: 20px; color: var(--ink); }
+#loadFailure button, #loadFailure a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 14px;
+  color: var(--accent);
+}
+#loadFailure button { background: var(--accent); color: var(--paper); }
+#loadFailure button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 header #case {
   order: -1;
   background: var(--paper);
