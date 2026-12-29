@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-izzJO1cU/dlG+yHCp23i151ZmPOE/QbSGzPOAsW3USo='; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' blob:; frame-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,"><link rel="stylesheet" href="review.css">
+<link rel="stylesheet" href="library.css">
+<link rel="stylesheet" href="recheck.css">
+<link rel="stylesheet" href="furniture.css">
+<link rel="stylesheet" href="opening.css">
+<link rel="stylesheet" href="compare.css">
+<link rel="stylesheet" href="versions.css">
+<link rel="stylesheet" href="quality.css">
+<link rel="stylesheet" href="preview.css">
+<script type="importmap">{"imports":{"three":"./vendor/build/three.module.js"}}</script>
+<title>SpaceBuilder · 整屋工作台</title>
+<link rel="stylesheet" href="show.css">
+</head>
+<body>
+<header>
+ <select id="case" aria-label="切换演示案例">
+  <option value="home">合成整屋</option>
+  <option value="daylight">日光客厅</option>
+ </select>
+ <svg class="mark" viewBox="0 0 36 36" aria-hidden="true"><path d="M18 2 34 11 18 20 2 11Z M2 16 16 24 16 34 2 26Z M20 24 34 16 34 26 20 34Z"/></svg>
+ <b class="brand">SpaceBuilder</b><i></i><strong id="project">整屋工作台</strong><span class="tag">只读</span>
+ <div class="grow"></div>
+ <button id="guide" aria-haspopup="dialog">操作导览</button>
+ <button id="navigate" data-icon="plan" aria-haspopup="dialog" disabled>功能导航</button>
+ <button id="exampleLink" hidden>合版与手改</button>
+ <button id="native">Blender 面板</button>
+ <button id="studio">试色与成图</button>
+ <button id="shots" hidden>整屋机位</button>
+ <button id="travel" hidden>跨空间漫游</button>
+ <button id="movie" hidden>原版短片</button>
+ <button id="quality" hidden>工程质量</button>
+ <button id="versions" hidden>工程版本</button>
+ <button id="compare" hidden>方案比较</button>
+ <button id="preview" hidden>预览与反馈</button>
+ <button id="stills" hidden>静帧图库</button>
+ <button id="walkthrough" hidden>漫游短片</button>
+ <button id="calibrate" hidden>空间校准</button>
+ <button id="inventory" hidden>项目素材库</button>
+ <button id="recheck" hidden>修复复验</button>
+ <button id="furniture" hidden>调整家具</button>
+ <button id="opening" hidden>开口联动</button>
+ <button id="history" data-icon="stack">版本与来源</button>
+ <button id="resume" data-icon="link">接续位置</button>
+ <button id="prefs" data-icon="sun" title="显示设置" aria-label="显示设置"></button>
+</header>
+<main>
+ <aside id="directory">
+  <div class="sidehead"><strong>空间目录</strong><button data-icon="left" id="closeLeft" title="收起目录" aria-label="收起目录"></button></div>
+  <label class="search"><span data-icon="search"></span><input id="find" type="search" autocomplete="off" placeholder="搜索房间、物件或 ID" aria-label="搜索房间、物件或 ID"></label>
+  <select id="filter" aria-label="筛选外形状态"><option value="">全部检查状态</option><option value="failed">外形失败</option><option value="not_checked">外形未检查</option><option value="passed">外形通过</option><option value="native">单独原生登记</option></select>
+  <div class="tree" id="tree"></div>
+ </aside>
+ <section id="stage" aria-label="空间主画布">
+  <div id="viewport" tabindex="0" aria-label="三维空间，拖动旋转，滚轮缩放"></div>
+  <svg id="plan" tabindex="0" role="group" aria-label="草稿平面，可选择登记实例" hidden></svg>
+  <div id="labels"></div>
+  <div id="comparison" class="glass" hidden aria-label="原位复验"></div>
+  <div class="bar glass" id="views">
+   <button data-mode="plan" data-icon="plan">平面</button><button data-mode="iso" data-icon="cube">轴测</button>
+   <button data-mode="perspective" data-icon="eye">透视</button><button data-mode="top" data-icon="top">俯视</button>
+  </div>
+  <button class="glass openL" id="openLeft" data-icon="tree">目录</button>
+  <button class="glass openR" id="openRight" data-icon="panel">检查</button>
+  <div class="tools glass">
+   <button data-icon="stack" id="layers" aria-expanded="false" title="图层与剖切" aria-label="图层与剖切"></button>
+   <button data-icon="focus" id="focus" title="聚焦当前选择" aria-label="聚焦当前选择"></button>
+   <button data-icon="home" id="reset" title="整屋复位" aria-label="整屋复位"></button>
+   <button data-icon="plus" id="plus" title="放大" aria-label="放大"></button>
+   <button data-icon="minus" id="minus" title="缩小" aria-label="缩小"></button>
+  </div>
+  <section id="options" class="glass" hidden>
+   <strong>图层与显示</strong>
+   <label><input type="checkbox" id="objects" checked>登记物件</label>
+   <label><input type="checkbox" id="walls" checked>墙体与玻璃草稿</label>
+   <label><input type="checkbox" id="tags" checked>房间标签</label>
+   <div id="threeOptions">
+    <label><input type="checkbox" id="white">白模诊断</label>
+    <label><input type="checkbox" id="cut">建筑剖切 <output id="height"></output></label>
+    <input type="range" id="level" min="0.1" step="0.05" aria-label="建筑剖切高度">
+   </div>
+   <div id="planOptions" hidden>
+    <label hidden id="measurementLayer"><input type="checkbox" id="measurements">校准标记</label>
+    <label><input type="checkbox" id="overlay">叠加 示意底图</label>
+    <input type="range" min="0" max="100" id="alpha" aria-label="底图不透明度">
+    <button id="original">查看完整底图</button><p id="residual"></p>
+   </div>
+  </section>
+  <div id="context" class="glass"></div>
+  <div id="stale" role="alert" hidden>来源有变化 · 以下为历史记录</div>
+  <div id="loading" role="status"></div>
+  <div id="hint"></div>
+ </section>
+ <aside id="inspector">
+  <div class="sidehead"><strong>检查器</strong><button id="closeRight" data-icon="right" title="收起检查器" aria-label="收起检查器"></button></div>
+  <div id="detail"></div>
+ </aside>
+</main>
+<footer><button id="health" title="刷新演示记录" data-icon="refresh">核对中</button><button id="problems"></button><span class="grow"></span><span id="stats"></span><span id="scope">草稿 · 安装待核</span></footer>
+<dialog id="modal"><form method="dialog"><strong id="dialogTitle"></strong><button aria-label="关闭" data-icon="close"></button></form><div id="dialogBody"></div></dialog>
+<script type="module" src="start.js"></script>
+</body></html>
