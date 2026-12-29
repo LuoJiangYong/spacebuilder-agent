@@ -50,6 +50,9 @@ class Showcase(unittest.TestCase):
         hero=re.search(r'<a href="([^"]+)">\s*<picture>(.*?)</picture>\s*</a>',text,re.S)
         self.assertEqual(hero[1],target)
         self.assertIn(']('+target+')',text)
+        for suffix in ('?case=daylight','studio/','#work/chair/0/iso','#panel/chair/1/iso/0',
+                       '#compare/chair/1/room','#results/chair/1/room','#results/chair/1/room/tour'):
+            self.assertIn(']('+target+suffix+')',text)
         self.assertRegex(hero[2],r'prefers-reduced-motion: reduce')
         gif=ROOT/re.search(r'<img[^>]+src="([^"]+)"',hero[2])[1]
         poster=ROOT/re.search(r'srcset="([^"]+)"',hero[2])[1]

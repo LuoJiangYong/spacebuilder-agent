@@ -99,6 +99,14 @@ async function run(){
       await p.frameLocator('.screening iframe').locator('nav [data-page=panel][aria-current=page]').waitFor();
       assert.equal(await $('#case').inputValue(),'daylight');
       done('README native panel deep link');
+      await p.goto(readme.href);
+      await click('a[href$="?case=daylight"]');await ready(8);
+      assert.equal(await $('#case').inputValue(),'daylight');
+      done('README daylight workbench');
+      await p.goto(readme.href);
+      await $('a[href$="/studio/index.html"]').first().click();
+      await visible('nav [data-page=work][aria-current=page]');
+      done('README lightweight view');
       return;
     }
     await p.goto(base.href);

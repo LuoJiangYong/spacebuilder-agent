@@ -2,16 +2,18 @@
 
 从一张户型图开始，逐件整理家具、检查摆放，把方案交成还能继续改的 Blender 工程。你可以只换一把椅子的颜色，也可以沿用同一版房间制作效果图和漫游短片。
 
-**0.1.0-rc2 · 本地预演**　[MIT 许可证](LICENSE)　首图链接预留给 GitHub Pages，线上入口尚未开放。下载源码后可以直接打开[日光客厅轻量演示](showcase/index.html)，也可以[构建完整工作台预演](docs/contracts/showcase-review.md#完整工作台预演)。
+**[打开整屋工作台](https://luojiangyong.com/spacebuilder-agent/)** · [日光客厅](https://luojiangyong.com/spacebuilder-agent/?case=daylight) · [轻量版](https://luojiangyong.com/spacebuilder-agent/studio/) · [MIT 许可证](LICENSE)
 
-<a href="https://luojiangyong.github.io/spacebuilder-agent/">
+点击动图即可探索整屋的 11 个空间和 55 个可选对象，无需安装 Skill 或 Blender。想试试图中的换色操作，可以直接打开「日光客厅」。
+
+<a href="https://luojiangyong.com/spacebuilder-agent/">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/daylight.webp">
     <img width="100%" src="docs/media/daylight.gif" alt="进入整屋工作台。动图展示第二个案例日光客厅，选中窗前的休闲椅，换成深海青，拖动分隔线对比原版与试色版，再看室内成图。">
   </picture>
 </a>
 
-[进入完整工作台](https://luojiangyong.github.io/spacebuilder-agent/) · [查看静态图](docs/media/daylight.webp) · [安装与回退](docs/INSTALL.md) · [Skill 入口](skills/spacebuilder-agent/SKILL.md)
+[查看静态图](docs/media/daylight.webp) · [安装与回退](docs/INSTALL.md) · [Skill 入口](skills/spacebuilder-agent/SKILL.md) · [本地预演](docs/contracts/showcase-review.md#完整工作台预演)
 
 ## 动手试一下
 
@@ -24,12 +26,12 @@
 
 | 进入演示 | 可以试的操作 |
 | --- | --- |
-| [工作台](https://luojiangyong.github.io/spacebuilder-agent/#work/chair/0/iso) | 点休闲椅的白色标记或缩略图，选深海青，切到俯视看看它与地毯的位置。沙发和地毯也能单独试色。 |
-| [Blender 面板](https://luojiangyong.github.io/spacebuilder-agent/#panel/chair/1/iso/0) | 按「选中面料 → 调整颜色 → 重开核对」回看原生操作。放大「空间构建」侧栏，核对实例 CH-01、颜色和变换。 |
-| [方案对比](https://luojiangyong.github.io/spacebuilder-agent/#compare/chair/1/room) | 拖动分隔线，或用左右方向键比较同一机位的两张实渲图。再试试琥珀黄。 |
-| [成果](https://luojiangyong.github.io/spacebuilder-agent/#results/chair/1/room) | 查看选中版本的轴测、俯视和室内图。切到[四秒短片](https://luojiangyong.github.io/spacebuilder-agent/#results/chair/1/room/tour)时，会看到拍摄时的原版配色。 |
+| [休闲椅试色](https://luojiangyong.com/spacebuilder-agent/#work/chair/0/iso) | 点休闲椅的白色标记或缩略图，选深海青，切到俯视看看它与地毯的位置。沙发和地毯也能单独试色。 |
+| [Blender 面板](https://luojiangyong.com/spacebuilder-agent/#panel/chair/1/iso/0) | 按「选中面料 → 调整颜色 → 重开核对」回看原生操作。放大「空间构建」侧栏，核对实例 CH-01、颜色和变换。 |
+| [方案对比](https://luojiangyong.com/spacebuilder-agent/#compare/chair/1/room) | 拖动分隔线，或用左右方向键比较同一机位的两张实渲图。再试试琥珀黄。 |
+| [成果](https://luojiangyong.com/spacebuilder-agent/#results/chair/1/room) | 查看选中版本的轴测、俯视和室内图。切到[四秒短片](https://luojiangyong.com/spacebuilder-agent/#results/chair/1/room/tour)时，会看到拍摄时的原版配色。 |
 
-可分发的页面使用自建合成整屋和日光客厅，沿用产品工作台、原生面板实拍和渲染成果。访客无需安装 Skill 或 Blender。试改、跟进和选版只留在当前页面，刷新或换案例会重置，浏览器会记住查看位置。网页不写入 Blender、不登记正式采用，也不提供住宅工程下载。
+两个案例都使用自建场景。整屋可以试摆、换件、比较方案和漫游。日光客厅还提供 Blender 面板实拍和渲染成果。试改、跟进和选版只留在当前页面，刷新或换案例会重置，浏览器会记住查看位置。网页不写入 Blender、不登记正式采用，也不提供住宅工程下载。
 
 ## 用自己的资料做一个项目
 
@@ -60,11 +62,11 @@
 
 | 使用场景 | 环境 |
 | --- | --- |
-| 浏览此演示 | 完整三维视图需要 WebGL 2。无法加载三维时可查看平面和部分面板，或打开[日光客厅轻量版](showcase/index.html)。轻量版无需 WebGL，短片使用 H.264。 |
+| 浏览此演示 | 完整三维视图需要 WebGL 2。无法加载三维时可查看平面和部分面板，或打开[日光客厅轻量版](https://luojiangyong.com/spacebuilder-agent/studio/)。下载源码后可直接打开 [showcase/index.html](showcase/index.html) 离线体验轻量版。短片使用 H.264。 |
 | 本机 Skill 与工作台 | 支持 Skill 的 Codex 宿主、Python 3.11 或更新版、[Python 依赖](skills/spacebuilder-agent/scripts/requirements.txt)。完整三维工作台需要 WebGL 2。 |
 | 原生制作与复验 | [Blender 5.3.0 指定构建](skills/spacebuilder-agent/assets/blender-lock.json)。已核 Windows 本机与 Windows、Ubuntu 后台测试。macOS 尚未实测。 |
 
-当前可从可信源码在独立环境构建候选。在仓库根目录执行，输出目录须尚不存在。
+当前安装候选为 `0.1.0-rc2`，尚未发布安装包。可从可信源码在独立环境构建。在仓库根目录执行，输出目录须尚不存在。
 
 ```sh
 python -m pip install -r skills/spacebuilder-agent/scripts/requirements.txt

@@ -9,7 +9,7 @@ import shutil
 ROOT = Path(__file__).resolve().parents[2]
 SITE = ROOT/'showcase'
 PROJECT = 'spacebuilder-agent'
-PAGES = f'https://luojiangyong.github.io/{PROJECT}/'
+PAGES = f'https://luojiangyong.com/{PROJECT}/'
 ITEMS = ('chair','sofa','rug')
 VIEWS = ('iso','plan','room')
 
@@ -70,11 +70,11 @@ def build(output, *, workbench=False):
 
     def local(match):
         attr,ref = match.groups()
-        if ref.startswith(PAGES):
+        if ref in ('showcase/index.html', PAGES+'studio/'):
+            ref = PROJECT+('/studio' if workbench else '')+'/index.html'
+        elif ref.startswith(PAGES):
             suffix = ref[len(PAGES):]
             ref = PROJECT+'/index.html'+suffix
-        elif ref=='showcase/index.html':
-            ref = PROJECT+('/studio' if workbench else '')+'/index.html'
         elif '://' not in ref:
             ref = Path(os.path.relpath(ROOT/ref,output)).as_posix()
         return f'{attr}="{ref}"'

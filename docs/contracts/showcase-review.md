@@ -1,4 +1,21 @@
-# 11L · 完整工作台、双案例与 README 预演
+# 完整工作台、双案例与 GitHub Pages
+
+## GitHub Pages 上线
+
+2026-12-29，第 12 项的站点部分已上线。访客从 [README](../../README.md) 的动图、低动态静态图或文字进入[合成整屋](https://luojiangyong.com/spacebuilder-agent/)，也可直达[日光客厅](https://luojiangyong.com/spacebuilder-agent/?case=daylight)和[轻量版](https://luojiangyong.com/spacebuilder-agent/studio/)。[GitHub 默认地址](https://luojiangyong.github.io/spacebuilder-agent/)会跳转到账号原有域名。项目已启用强制 HTTPS，未改域名或 DNS。
+
+### 站点来源
+
+从源码 `d9385ee` 重新构建，两个案例的 135 个文件与发布前复核版逐字节一致。只取下文构建的 `spacebuilder-agent/` 子目录，保留 `vendor/LICENSE`，加入仓库根目录的 [MIT 许可](../../LICENSE)和空文件 `.nojekyll`。站点共 137 个文件、12,329,565 字节。另用独立索引核对每个 Git 对象，将[站点提交 657a656](https://github.com/LuoJiangYong/spacebuilder-agent/tree/657a65601447d327a6f495dfe3e9518a80c5cfa7)推到同仓库 `gh-pages` 的根目录。站点不含住宅数据、原生工程、开发目录或安装包。
+
+### 匿名验收
+
+- [Pages 任务](https://github.com/LuoJiangYong/spacebuilder-agent/actions/runs/52466132702)的构建、部署和状态回报均成功。构建有一条 GitHub 托管的 `actions/upload-artifact@v4` 从 Node.js 20 切换至 24 的警告。站点运行不依赖 Node.js。
+- HTTPS 回读全部 137 个路径，均返回 200 且 SHA-256 一致。首页缓存上限为 600 秒。短片的前 256 字节分段请求返回 206。默认域名跳转保留了第二案例的查询参数，HTTP 入口转到 HTTPS。
+- 未登录 Chrome 从 GitHub 的 1152 × 720 动图和 1440 × 900 低动态图片进入整屋，逐项验证试色、面板、比较、成图和短片链接。README 现使用跳转后的地址。本地预演另验日光客厅和轻量版入口，重建后站点内容保持一致。
+- 线上工作台通过 18 项桌面检查、7 项 390 像素窄屏检查、1 项无 WebGL 检查和 3 项中断恢复检查。覆盖 20 项功能导航、换案例、家具调整与撤销、换型、开口、合版、五组对比、六个机位和漫游。分别中断两个案例的数据和工作台模块，验证重试与轻量版回退。窄屏为浏览器模拟，未覆盖实体手机。
+
+本机核对清单位于 `test/outputs/pages-live-20261229/` 的 manifest.json、hosted.json、deployment 和浏览器报告中。后续更新保留上一次站点、对应的源码和 README 提交。先验新目录和匿名入口，再调整 README。以下保留 11L 和第 12 项本地预演的历史记录。
 
 ## 完整工作台预演
 
@@ -80,8 +97,8 @@ node tests/showcase_browser.cjs <Playwright模块路径> <Chrome路径> <预演�
 
 安装套件外层只含安装 ZIP、manifest.json、local_skill.py、INSTALL.md。解开外层后，维护命令的 `--archive` 使用内层安装 ZIP 的摘要。用浏览器实际取得的套件在独立主目录试装，核面板及锁定版 Blender 的版本，旧版 223 文件升级到 225 文件后按原摘要还原。另验再次升级、卸载、撤销卸载和异常停止。未操作日常安装或实际工程。
 
-## 正式上线前
+## 站点维护与回退
 
 1. 仓库采用 [MIT 许可证](../../LICENSE)。随软件分发时保留版权和许可声明，另核第三方声明、Blender 界面截图及展示权。维持 189 文件不上传的决定。
-2. 确认站点渠道、仓库可见性和域名。先在候选环境试部署白名单目录，保留旧站、旧版 README 和旧安装包。移除预演提示前用匿名浏览器核实真实动图点击、文字和静态替代、媒体路径、深链接和手机端体验。
-3. 若站点、链接或许可出现问题，撤下有问题的展示，回到先前站点和 README。首次发布无旧站时关闭站点并恢复预演前入口。产品安装回退另按[安装指南](../INSTALL.md)，与网页回退分开。
+2. 更新站点时，将核验后的静态文件作为 `gh-pages` 的后续提交，保持分支历史。核对准确提交、部署状态、媒体摘要及浏览器实际访问。域名或项目子路径变更时，同步 README 和 [预演地址映射](../../tools/showcase/preview.py)，重新验证低动态、文字和轻量入口。
+3. 若站点或许可出现问题，通过新提交恢复上一版站点及相应 README。首次上线没有旧站，可先停用 Pages，恢复 `d9385ee` 的本地预演说明和地址映射，撤下失效的线上链接。停站不会清除公开历史。安装回退另按[安装指南](../INSTALL.md)执行。
