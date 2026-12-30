@@ -15,7 +15,9 @@
   </picture>
 </a>
 
-11 个空间 · 55 个可选对象 · 两个自建案例 · 无需安装　[查看静态图](docs/media/home-chair.webp) · [轻量版](https://luojiangyong.com/spacebuilder-agent/studio/)
+11 个空间 · 55 个可选对象 · 两个自建案例
+
+无需安装 · [查看静态图](docs/media/home-chair.webp) · [轻量版](https://luojiangyong.com/spacebuilder-agent/studio/)
 
 ## 四把餐椅，只动第二把
 
@@ -25,7 +27,9 @@
 
 [![同机位前后对照。左图是原位，右图中只有绿色选框内的第二把椅子移动并转向，邻椅保持原位。](docs/media/chair-change.webp)](https://luojiangyong.com/spacebuilder-agent/#still-subject=chair-02)
 
-[直接定位第二把餐椅](https://luojiangyong.com/spacebuilder-agent/#still-subject=chair-02) · [放大对照图](docs/media/chair-change.webp)　从定位链接进入后，选「在副本中调整这件家具」。手机上先点「检查」，向下滚动查看操作按钮。
+[直接定位第二把餐椅](https://luojiangyong.com/spacebuilder-agent/#still-subject=chair-02) · [放大对照图](docs/media/chair-change.webp)
+
+从定位链接进入后，选「在副本中调整这件家具」。手机上先点「检查」，向下滚动查看操作按钮。
 
 整屋有 55 个对象可查，其中 46 个可以试摆。演示中的修改、反馈和选版只在当前页面生效，刷新或换案例会清空。浏览器可以记住查看位置。网页不会写入 Blender、登记正式采用或提供住宅工程下载。
 
@@ -42,13 +46,19 @@
 
 [![Blender 的空间构建侧栏选中休闲椅 CH-01，面料色已调成深海青。](showcase/media/panel-chair-1.webp)](https://luojiangyong.com/spacebuilder-agent/#panel/chair/1/iso/0)
 
-**01　原生面板实拍**　[回看三步操作](https://luojiangyong.com/spacebuilder-agent/#panel/chair/1/iso/0) · [放大面板](showcase/media/panel-chair-1.webp)　选中面料、改色、另存后重开，核对 CH-01 的位置、旋转和比例。
+**01　面板实拍** · [回看三步操作](https://luojiangyong.com/spacebuilder-agent/#panel/chair/1/iso/0) · [看大图](showcase/media/panel-chair-1.webp)
+
+在 Blender 原生面板选中面料、改色，另存后重开，核对 CH-01 的位置、旋转和比例。
 
 [![日光客厅的室内实渲图。窗边的休闲椅换成深海青，沙发和地毯保留原来的颜色。](showcase/media/room-chair-1.webp)](https://luojiangyong.com/spacebuilder-agent/#compare/chair/1/room)
 
-**02　同机位实渲**　[拖动对比陶土橙与深海青](https://luojiangyong.com/spacebuilder-agent/#compare/chair/1/room) · [放大成图](showcase/media/room-chair-1.webp)　两张图由 Blender Cycles 预先渲染。也可用左右方向键移动分隔线。
+**02　同机位实渲** · [对比两版](https://luojiangyong.com/spacebuilder-agent/#compare/chair/1/room) · [看大图](showcase/media/room-chair-1.webp)
 
-**03　看交付效果**　[轴测、俯视和室内图](https://luojiangyong.com/spacebuilder-agent/#results/chair/1/room) · [四秒原版短片](https://luojiangyong.com/spacebuilder-agent/#results/chair/1/room/tour)　短片沿用拍摄时的陶土橙配色。整屋的十秒漫游是另一段浏览器实时预览。
+拖动分隔线或用左右方向键，对照陶土橙与深海青。两张图均由 Blender Cycles 预先渲染。
+
+**03　交付成果** · [三个机位](https://luojiangyong.com/spacebuilder-agent/#results/chair/1/room) · [四秒原版短片](https://luojiangyong.com/spacebuilder-agent/#results/chair/1/room/tour)
+
+切换轴测、俯视和室内图。短片沿用拍摄时的陶土橙配色。整屋的十秒漫游是另一段浏览器实时预览。
 
 **[看完整画廊的 12 个画面与操作 →](docs/GALLERY.md)**
 

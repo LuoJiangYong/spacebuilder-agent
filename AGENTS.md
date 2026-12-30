@@ -4,7 +4,7 @@
 
 ## 当前批准范围
 
-2026-12-29 用户批准实施[双语项目展示](docs/contracts/showcase-review.md#双语项目展示)，介绍统一使用 Agent Skill。单 Agent。在原公开仓库更新中英文 README、画廊、英文安装指南、可复现的合成展示媒体、预演映射与测试，核对本地结果及主分支精确 SHA 双平台任务。更新简介、Website、Topics 和社交分享图，匿名复验 GitHub 与既有 Pages。仅使用公开的两个自建案例。保留 MIT、历史、站点分支、原有安装和 Blender 窗口。189 全部仅留本机。11J 仍取消，不部署、不发包、不打标签，止于展示验收。
+2026-12-30 用户批准实施[双语项目展示](docs/contracts/showcase-review.md#双语项目展示)，介绍统一使用 Agent Skill。单 Agent。在原公开仓库更新中英文 README、画廊、英文安装指南、可复现的合成展示媒体、预演映射与测试，核对本地结果及主分支精确 SHA 双平台任务。更新简介、Website、Topics 和社交分享图，匿名复验 GitHub 与既有 Pages。仅使用公开的两个自建案例。保留 MIT、历史、站点分支、原有安装和 Blender 窗口。189 全部仅留本机。11J 仍取消，不部署、不发包、不打标签，止于展示验收。
 
 2026-12-29 用户批准在原公开仓库启用 [GitHub Pages](docs/contracts/showcase-review.md#github-pages-上线)。单 Agent。先从通用源码重建两个合成案例，只将核验过的站点文件和许可交给本仓库的 `gh-pages` 分支。验证匿名访问后更新 README 与预演映射，按主分支精确 SHA 核双平台任务。保留原仓库、历史、日常安装、Blender 窗口和唯一演进工程。不上传 189 的任何文件、快照或媒体，不新建仓库、不打标签、不发布 Release 或安装包。止于第 12 项的站点上线。
 

@@ -15,9 +15,9 @@ An Agent Skill for interior designers and 3D artists. Build rooms from known dim
   </picture>
 </a>
 
-11 spaces · 55 selectable objects · Two original scenes · No installation required
+11 spaces · 55 objects · 2 demo scenes
 
-[Static image](docs/media/home-chair.webp) · [Lightweight viewer](https://luojiangyong.com/spacebuilder-agent/studio/)
+No install · [Static image](docs/media/home-chair.webp) · [Lite viewer](https://luojiangyong.com/spacebuilder-agent/studio/)
 
 ## Four chairs. Move just one.
 
