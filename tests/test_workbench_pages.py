@@ -100,6 +100,12 @@ class Pages(unittest.TestCase):
                 self.assertEqual(case,book['comparison/'+str(i)])
                 self.assertEqual(case['signature'],book['versions']['signature'])
             if full:
+                chairs={key for key,row in rows.items() if row['asset']=='chair'}
+                self.assertEqual(chairs,{'chair-01','chair-02','chair-03','chair-04'})
+                self.assertEqual(len({rows[key]['model'] for key in chairs}),1)
+                self.assertEqual(len({str(rows[key]['placement']) for key in chairs}),4)
+                self.assertIn('chair-02',book['furniture']['ids'])
+                self.assertEqual(len(book['furniture']['ids']),46)
                 self.assertEqual(len(book['comparison']['cases']),5)
                 self.assertEqual(len(book['merge']['current']['objects']),3)
                 self.assertEqual(len(book['furniture']['trials']['CT-01']),2)

@@ -61,7 +61,7 @@ async function main() {
     await p.goto(entry);
     const hero = p.locator('picture img');
     await hero.evaluate(el=>el.decode());
-    assert.match(await hero.evaluate(el=>el.currentSrc),/daylight\.gif$/);
+    assert.match(await hero.evaluate(el=>el.currentSrc),/home-chair\.gif$/);
     assert.equal(await hero.evaluate(el=>el.naturalWidth),1152);
     const dest=await p.locator('a:has(picture)').getAttribute('href');
     assert.equal(dest,'spacebuilder-agent/index.html');
@@ -73,10 +73,18 @@ async function main() {
     await p.goBack();
     await p.emulateMedia({reducedMotion:'reduce'});
     await p.reload();
-    assert.match(await hero.evaluate(el=>el.currentSrc),/daylight\.webp$/);
+    assert.match(await hero.evaluate(el=>el.currentSrc),/home-chair\.webp$/);
     await p.locator('a[href="'+dest+'"]:not(:has(picture))').first().click();
     await ready(p,'#pin-chair');
     checks.push('reduced motion poster and text entry');
+    await p.goto(entry);
+    await p.locator('a[href="README.en.html"]').click();
+    await hero.evaluate(el=>el.decode());
+    assert.match(await hero.evaluate(el=>el.currentSrc),/home-chair\.webp$/);
+    await p.locator('a[href="docs/GALLERY.en.html"]').first().click();
+    await p.locator('img[src$="iso-chair-1.webp"]').click();
+    await ready(p,'nav [data-page=panel][aria-current=page]');
+    checks.push('offline English gallery to reopened render');
     await p.goto(url+'#work/chair/0/iso');
     await ready(p,'#pin-chair');
     assert.match(await p.title(),/SpaceBuilder/);

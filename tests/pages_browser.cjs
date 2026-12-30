@@ -16,7 +16,9 @@ async function run(){
   const p=await browser.newPage({viewport:['mobile','recovery'].includes(part)?{width:390,height:844}:{width:1440,height:900},
     acceptDownloads:false,reducedMotion:part==='readme'?'no-preference':'reduce'});
   const readme=new URL('../',base);
-  const landing=new Set(['','daylight.gif','daylight.webp'].map(name=>new URL(name,readme).href));
+  const landing=new Set(['','index.html','README.en.html','docs/GALLERY.html','docs/GALLERY.en.html',
+    'docs/INSTALL.html','docs/INSTALL.en.html',...['home-chair.gif','home-chair.webp','chair-change.webp',
+      'home-compare.webp','home-opening.webp','home-merge.webp','home-tour.webp','daylight.webp'].map(n=>'docs/media/'+n)].map(name=>new URL(name,readme).href));
   let interrupt='', expectedFailure=false;
   p.setDefaultTimeout(30000);
   await p.route(/^https?:/,r=>{
@@ -83,19 +85,62 @@ async function run(){
     }
     if(part==='readme'){
       assert.equal(base.pathname,'/spacebuilder-agent/');
-      for(const [motion,image] of [['no-preference','gif'],['reduce','webp']]){
-        await p.emulateMedia({reducedMotion:motion});
-        await p.goto(readme.href);
-        await p.waitForFunction(ext=>{
-          const img=document.querySelector('picture img');
-          return img?.naturalWidth>0 && img.currentSrc.endsWith('daylight.'+ext);
-        },image);
-        await click('picture img');await ready();
-        assert.equal(await $('#case').inputValue(),'home');
-        done('README '+image+' to whole workbench');
+      const checkPage=async (lang,count)=>{
+        await p.evaluate(async ([lang,n])=>{
+          if(document.documentElement.lang!==lang || document.images.length!==n)
+            throw Error('Unexpected page language or image count');
+          await Promise.all(Array.from(document.images,i=>i.decode()));
+          if(document.documentElement.scrollWidth>window.innerWidth)throw Error('Page overflow');
+        },[lang,count]);
+      };
+      for(const [lang,ext] of [['zh-CN',''],['en','.en']]){
+        const url=new URL(ext?'README.en.html':'',readme).href;
+        for(const [motion,image] of [['no-preference','gif'],['reduce','webp']]){
+          await p.emulateMedia({reducedMotion:motion,colorScheme:motion==='reduce'?'dark':'light'});
+          await p.goto(url);
+          await checkPage(lang,4);
+          assert((await $('picture img').evaluate(i=>i.currentSrc)).endsWith('home-chair.'+image));
+          await click('picture img');await ready();
+          assert.equal(await $('#case').inputValue(),'home');
+          done(lang+' README '+image+' to whole workbench');
+        }
+        await p.goto(url);
+        await $('a[href$="GALLERY'+ext+'.html"]').first().click();
+        await checkPage(lang,11);
+        assert.equal(await $('h3').count(),12);
+        await click('img[src$="iso-chair-1.webp"]');
+        await p.frameLocator('.screening iframe').locator('#surface img[src$="iso-chair-1.webp"]').waitFor();
+        assert.equal(await $('#case').inputValue(),'daylight');
+        done(lang+' gallery to reopened render');
+        await p.goto(url);
+        await $('a[href$="INSTALL'+ext+'.html"]').first().click();
+        await checkPage(lang,0);
+        done(lang+' installation');
       }
+      for(const [hash,selector] of [['#still-subject=chair-02','#detail .issue'],['#compare','#pc-controls'],
+        ['#preview','#pv-list'],['#versions=open','[data-phase=saved]']]){
+        await p.goto(readme.href);
+        await $('a[href$="'+hash+'"]').first().click();
+        await ready();
+        await visible(selector);
+        if(hash.includes('chair'))assert.match(await $('#detail').innerText(),/chair-02|餐椅/);
+        done('README '+hash);
+      }
+      await p.setViewportSize({width:390,height:844});
       await p.goto(readme.href);
-      await click('a[href*="#panel/"]');
+      await click('a[href="README.en.html"]');
+      await checkPage('en',4);
+      await $('a[href="docs/GALLERY.en.html"]').first().click();
+      await checkPage('en',11);
+      await click('a[href="GALLERY.html"]');
+      await checkPage('zh-CN',11);
+      await $('a[href="../index.html"]').first().click();
+      await checkPage('zh-CN',4);
+      await click('details summary');
+      await checkPage('zh-CN',4);
+      done('390px language, gallery, return and workflow');
+      await p.setViewportSize({width:1440,height:900});
+      await $('a[href*="#panel/"]').first().click();
       await p.frameLocator('.screening iframe').locator('nav [data-page=panel][aria-current=page]').waitFor();
       assert.equal(await $('#case').inputValue(),'daylight');
       done('README native panel deep link');

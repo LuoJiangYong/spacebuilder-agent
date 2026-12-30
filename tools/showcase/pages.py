@@ -175,13 +175,6 @@ def build(output, meshes):
     allowed=check_meshes(meshes)
     readme(output,workbench=True)
     site=output/PROJECT
-    # Keep README links valid under the Pages project prefix.
-    for name in ('daylight.gif','daylight.webp'):
-        shutil.copyfile(ROOT/'docs/media'/name,output/name)
-    page=output/'index.html'
-    html=page.read_text('utf8')
-    html=re.sub(r'(\.\./)+docs/media/(daylight\.\w+)',r'\2',html)
-    page.write_text(html,encoding='utf8')
     shell(site)
     media=site/'media'
     media.mkdir()

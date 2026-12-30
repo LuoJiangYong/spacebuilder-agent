@@ -12,6 +12,8 @@ PROJECT = 'spacebuilder-agent'
 PAGES = f'https://luojiangyong.com/{PROJECT}/'
 ITEMS = ('chair','sofa','rug')
 VIEWS = ('iso','plan','room')
+PREVIEW_MEDIA = ('daylight.webp','daylight.gif','home-chair.webp','home-chair.gif','chair-change.webp',
+                 'home-compare.webp','home-opening.webp','home-merge.webp','home-tour.webp')
 
 
 def paths():
@@ -62,36 +64,65 @@ def build(output, *, workbench=False):
     public = output/PROJECT
     if workbench:
         public = public/'studio'
-    for name in sorted(paths()):
+    files = paths()
+    for name in sorted(files):
         target = public/name
         target.parent.mkdir(exist_ok=True,parents=True)
         shutil.copyfile(SITE/name,target)
-    html = MarkdownIt('commonmark',{'html':True}).enable('table').render((ROOT/'README.md').read_text('utf8'))
+    md = MarkdownIt('commonmark', {'html':True}).enable('table')
+    documents = {'README.md':'index.html', 'README.en.md':'README.en.html'}
+    for name in ('GALLERY','INSTALL'):
+        for lang in ('','.en'):
+            stem = f'docs/{name}{lang}'
+            documents[stem+'.md'] = stem+'.html'
+
+    # These belong to the README preview, outside the publishable site.
+    for name in PREVIEW_MEDIA:
+        target = output/'docs/media'/name
+        target.parent.mkdir(exist_ok=True,parents=True)
+        shutil.copyfile(ROOT/'docs/media'/name,target)
 
     def local(match):
         attr,ref = match.groups()
-        if ref in ('showcase/index.html', PAGES+'studio/'):
-            ref = PROJECT+('/studio' if workbench else '')+'/index.html'
+        if ref == PAGES+'studio/':
+            destination, tail = public/'index.html', ''
         elif ref.startswith(PAGES):
-            suffix = ref[len(PAGES):]
-            ref = PROJECT+'/index.html'+suffix
-        elif '://' not in ref:
-            ref = Path(os.path.relpath(ROOT/ref,output)).as_posix()
-        return f'{attr}="{ref}"'
+            destination, tail = output/PROJECT/'index.html', ref[len(PAGES):]
+        elif '://' in ref or ref.startswith('#'):
+            return match[0]
+        else:
+            name, mark, fragment = ref.partition('#')
+            tail = mark+fragment
+            destination = (source.parent/name).resolve()
+            relative = destination.relative_to(ROOT).as_posix()
+            if relative in documents:
+                destination = output/documents[relative]
+            elif relative.startswith('docs/media/') and destination.name in PREVIEW_MEDIA:
+                destination = output/relative
+            elif relative.startswith('showcase/') and relative[9:] in files:
+                destination = public/relative[9:]
+            elif attr != 'href':
+                raise ValueError(f'Unknown preview asset: {ref}')
+        path = Path(os.path.relpath(destination,page.parent)).as_posix()
+        return f'{attr}="{path}{tail}"'
 
-    html = re.sub(r'(href|src|srcset)="([^"]+)"',local,html)
-    page = output/'index.html'
-    page.write_text("""<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+    for name,target in documents.items():
+        source, page = ROOT/name, output/target
+        lang = 'en' if name.endswith('.en.md') else 'zh-CN'
+        html = md.render(source.read_text('utf8'))
+        html = re.sub(r'(href|src|srcset)="([^"]+)"',local,html)
+        page.write_text(f'<!doctype html><html lang="{lang}"><meta charset="utf-8">'+"""
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; base-uri 'none'">
-<title>SpaceBuilder Agent · README 本地预演</title><link rel="icon" href="data:,">
-<style>body{font:16px/1.65 system-ui,sans-serif;color:#1f2328;max-width:980px;padding:2vw 4vw;margin:auto}
+<title>SpaceBuilder Agent · Preview</title><link rel="icon" href="data:,">
+<style>body{font:16px/1.65 system-ui,sans-serif;color:#1f2328;max-width:838px;padding:2vw 4vw;margin:auto;overflow-wrap:anywhere}
 a{color:#0969da}h1,h2{padding-bottom:.25em;border-bottom:1px solid #d1d9e0}h2{margin-top:2em}
 table{border-collapse:collapse}td,th{padding:.5em .9em;border:1px solid #d1d9e0}code,pre{background:#f6f8fa;overflow:auto}
 blockquote{color:#59636e;border-left:4px solid #d1d9e0;margin-left:0;padding-left:1em}img{max-width:100%}
+@media(prefers-color-scheme:dark){body{background:#0d1117;color:#e6edf3}a{color:#58a6ff}code,pre{background:#161b22}blockquote{color:#a4afbb}}
 </style><body>"""+html+'</body></html>',encoding='utf8')
-    print(page)
+    print(output/'index.html')
 
 
 if __name__=='__main__':
